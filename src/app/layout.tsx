@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
+// Configure Inter font with optimal settings
+const inter = Inter({
+  subsets: ["latin", "vietnamese"],
+  display: "swap", // Improves loading performance
+  variable: "--font-inter", // CSS variable for custom usage
+  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"], // All weight variants
+});
+
 export const metadata: Metadata = {
-  title: "HoaLacRiviu - Review Quán ăn khắp Việt Nam",
-  description:
-    "Khám phá và chia sẻ những trải nghiệm ẩm thực tuyệt vời khắp Việt Nam",
+  title: "GuEmLaAi?",
+  description: "Phối đồ thông minh với sự trợ giúp của AI",
 };
 
 export default function RootLayout({
@@ -19,10 +27,7 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body
-        className="antialiased"
-        style={{
-          fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif',
-        }}
+        className={`${inter.className} antialiased`}
         suppressHydrationWarning={true}
       >
         {children}

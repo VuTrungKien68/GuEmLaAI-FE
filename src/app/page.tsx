@@ -1,10 +1,43 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "./contexts/AuthContext";
 import { CapCutDashboard } from "./components";
 import { ActionData } from "./types/capcut";
 
 export default function Home() {
+  const router = useRouter();
+  const { setUser } = useAuth();
+
+  useEffect(() => {
+    // Check if there are Google auth parameters in the URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const accessToken = urlParams.get("accessToken");
+    const displayName = urlParams.get("displayName");
+    const id = urlParams.get("id");
+    const role = urlParams.get("role");
+
+    if (accessToken && displayName && id && role) {
+      // Google authentication data found in URL
+      const userData = {
+        id: parseInt(id),
+        username: displayName, // Map displayName to username for internal consistency
+        email: urlParams.get("email") || "",
+        role: parseInt(role),
+        accessToken: accessToken,
+      };
+
+      // Store in localStorage and auth context
+      localStorage.setItem("user", JSON.stringify(userData));
+      localStorage.setItem("accessToken", accessToken);
+      setUser(userData);
+
+      // Clean URL by removing auth parameters
+      const cleanUrl = window.location.origin + window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  }, [setUser]);
   // Handler for all CapCut dashboard actions
   const handleCapCutAction = (section: string, data?: ActionData) => {
     console.log(`CapCut ${section} action:`, data);

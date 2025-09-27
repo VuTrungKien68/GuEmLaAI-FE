@@ -1,14 +1,40 @@
-import { LoginCredentials, User } from '../types/auth';
+import { LoginCredentials, RegisterData, RegisterResponse, User } from '../types/auth';
 
 // Google OAuth configuration
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const GOOGLE_REDIRECT_URI = process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/auth/google/callback';
 
-// Mock authentication functions - replace with real API calls
+// Your API base URL
+const API_BASE_URL = 'http://localhost:7016/api';
+
+// Authentication service
 export const authService = {
+  async register(data: RegisterData): Promise<RegisterResponse> {
+    const response = await fetch(`${API_BASE_URL}/Authentication/Register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({
+        username: data.username,
+        password: data.password,
+        confirmPassword: data.confirmPassword,
+        email: data.email,
+      }),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error(errorData || 'Registration failed');
+    }
+    
+    return response.json();
+  },
+
   async login(credentials: LoginCredentials): Promise<User> {
-    // TODO: Replace with actual API call
-    const response = await fetch('/api/auth/login', {
+    // TODO: Replace with actual login API call
+    const response = await fetch(`${API_BASE_URL}/Authentication/Login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(credentials),
@@ -22,23 +48,12 @@ export const authService = {
   },
 
   async loginWithGoogle(): Promise<void> {
-    // TODO: Replace with actual Google OAuth implementation
-    // For now, redirect to Google OAuth URL
-    if (!GOOGLE_CLIENT_ID) {
-      throw new Error('Google Client ID not configured');
-    }
-
-    const params = new URLSearchParams({
-      client_id: GOOGLE_CLIENT_ID,
-      redirect_uri: GOOGLE_REDIRECT_URI,
-      response_type: 'code',
-      scope: 'openid email profile',
-      access_type: 'offline',
-      prompt: 'consent',
-    });
-
-    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-    window.location.href = googleAuthUrl;
+    // Simple redirect approach - let the backend handle everything
+    // The key is to tell the backend to redirect back to our domain
+    const returnUrl = encodeURIComponent(window.location.origin);
+    
+    // Direct redirect to backend Google OAuth
+    window.location.href = `https://localhost:7016/api/Authentication/login-google?returnUrl=${returnUrl}`;
   },
 
   async logout(): Promise<void> {

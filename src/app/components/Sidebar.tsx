@@ -1,4 +1,5 @@
 import React from "react";
+import { useRouter } from "next/navigation";
 import {
   Play,
   FileText,
@@ -8,8 +9,10 @@ import {
   Wrench,
   Plus,
   Users,
+  LogIn,
 } from "lucide-react";
 import { NavigationItem, Space } from "../types/capcut";
+import { useAuth } from "../contexts/AuthContext";
 
 interface SidebarProps {
   navigationItems?: NavigationItem[];
@@ -37,11 +40,14 @@ const Sidebar: React.FC<SidebarProps> = ({
   onInviteMembers,
   onCreateSpace,
 }) => {
+  const { user } = useAuth();
+  const router = useRouter();
+
   const defaultSpace: Space = {
     id: "personal",
-    name: "Lê Nhật Huy Ti...",
+    name: user ? user.username : "Đăng Nhập",
     type: "personal",
-    initial: "L",
+    initial: user ? user.username.charAt(0).toUpperCase() : "L",
     color: "bg-cyan-400",
   };
 
@@ -85,42 +91,57 @@ const Sidebar: React.FC<SidebarProps> = ({
         </ul>
       </nav>
 
-      {/* Spaces Section */}
+      {/* Spaces Section or Login Prompt */}
       <div className="p-4 border-t border-gray-200">
-        <h3 className="text-sm font-medium text-gray-600 mb-3">Spaces</h3>
+        {user ? (
+          <>
+            <h3 className="text-sm font-medium text-gray-600 mb-3">Spaces</h3>
 
-        {/* Current Space */}
-        <div className="flex items-center space-x-2 p-2 bg-cyan-50 rounded-lg">
-          <div
-            className={`w-6 h-6 ${space.color} rounded flex items-center justify-center text-white text-xs font-bold`}
-          >
-            {space.initial}
-          </div>
-          <div>
-            <div className="text-sm font-medium">{space.name}</div>
-            <div className="text-xs text-gray-500">
-              {space.type === "personal" ? "Personal space" : "Team space"}
+            {/* Current Space */}
+            <div className="flex items-center space-x-2 p-2 bg-cyan-50 rounded-lg">
+              <div
+                className={`w-6 h-6 ${space.color} rounded flex items-center justify-center text-white text-xs font-bold`}
+              >
+                {space.initial}
+              </div>
+              <div>
+                <div className="text-sm font-medium">{space.name}</div>
+                <div className="text-xs text-gray-500">
+                  {space.type === "personal" ? "Personal space" : "Team space"}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        {/* Space Actions */}
-        <div className="mt-4 space-y-2">
-          <button
-            className="w-full flex items-center space-x-2 px-2 py-1 text-left hover:bg-gray-100 rounded text-sm transition-colors"
-            onClick={onInviteMembers}
-          >
-            <Users size={16} />
-            <span>Invite members</span>
-          </button>
-          <button
-            className="w-full flex items-center space-x-2 px-2 py-1 text-left hover:bg-gray-100 rounded text-sm transition-colors"
-            onClick={onCreateSpace}
-          >
-            <Plus size={16} />
-            <span>Create new space</span>
-          </button>
-        </div>
+            {/* Space Actions */}
+            <div className="mt-4 space-y-2">
+              <button
+                className="w-full flex items-center space-x-2 px-2 py-1 text-left hover:bg-gray-100 rounded text-sm transition-colors"
+                onClick={onInviteMembers}
+              >
+                <Users size={16} />
+                <span>Invite members</span>
+              </button>
+              <button
+                className="w-full flex items-center space-x-2 px-2 py-1 text-left hover:bg-gray-100 rounded text-sm transition-colors"
+                onClick={onCreateSpace}
+              >
+                <Plus size={16} />
+                <span>Create new space</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          /* Login Prompt */
+          <div className="text-center">
+            <button
+              className="w-full flex items-center justify-center space-x-2 p-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-lg font-medium hover:from-cyan-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all"
+              onClick={() => router.push("/login")}
+            >
+              <LogIn size={18} />
+              <span>Login your account here!</span>
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );

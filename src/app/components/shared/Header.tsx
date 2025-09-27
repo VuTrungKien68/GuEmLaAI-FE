@@ -1,5 +1,16 @@
+"use client";
+
 import React from "react";
-import { Download, Settings, Bell, HelpCircle, User } from "lucide-react";
+import {
+  Download,
+  Settings,
+  Bell,
+  HelpCircle,
+  User,
+  LogOut,
+} from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
+import { useRouter } from "next/navigation";
 
 interface HeaderProps {
   onUpgrade?: () => void;
@@ -18,6 +29,14 @@ const Header: React.FC<HeaderProps> = ({
   onHelp,
   onProfile,
 }) => {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    logout();
+    router.push("/login");
+  };
+
   return (
     <header className="bg-white border-b border-gray-200 px-6 py-4">
       <div className="flex items-center justify-between">
@@ -71,6 +90,15 @@ const Header: React.FC<HeaderProps> = ({
           >
             <User size={16} />
           </button>
+          {user && (
+            <button
+              className="btn btn-ghost btn-sm text-red-600 hover:text-red-700"
+              onClick={handleLogout}
+              title="Logout"
+            >
+              <LogOut size={16} />
+            </button>
+          )}
         </div>
       </div>
     </header>

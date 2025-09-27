@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { authService } from "../../lib/auth";
+import { useAuth } from "../../contexts/AuthContext";
 
 // Google SVG Icon Component
 const GoogleIcon = () => (
@@ -27,6 +29,8 @@ const GoogleIcon = () => (
 );
 
 export const LoginForm = () => {
+  const router = useRouter();
+  const { setUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -37,13 +41,87 @@ export const LoginForm = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    // TODO: Implement login logic
-    console.log("Login attempt:", { email, password });
+    try {
+      // Try HTTPS first, then fallback to HTTP if it fails
+      let response;
+      let apiUrl = "https://localhost:7016/api/Authentication/Login";
 
-    // Simulate API call
-    setTimeout(() => {
+      try {
+        response = await fetch(apiUrl, {
+          method: "POST",
+          mode: "cors",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            email,
+            password,
+          }),
+        });
+      } catch (httpsError) {
+        // Fallback to HTTP
+        apiUrl = "http://localhost:7016/api/Authentication/Login";
+        response = await fetch(apiUrl, {
+          method: "POST",
+          mode: "cors",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            email,
+            password,
+          }),
+        });
+      }
+
+      if (response.ok) {
+        const responseText = await response.text();
+        const data = responseText ? JSON.parse(responseText) : {};
+
+        // Store user data and token in localStorage
+        const userData = {
+          id: data.id,
+          username: data.username,
+          email: email,
+          role: data.role,
+          accessToken: data.accessToken,
+        };
+
+        localStorage.setItem("user", JSON.stringify(userData));
+        localStorage.setItem("accessToken", data.accessToken);
+
+        // Update auth context
+        setUser(userData);
+
+        // Show success message and redirect
+        alert(`Login successful! Welcome back ${data.username}!`);
+
+        // Redirect to homepage
+        setTimeout(() => {
+          router.push("/");
+        }, 1000);
+      } else {
+        const errorText = await response.text();
+        let errorMessage;
+
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.title || "Login failed";
+        } catch {
+          errorMessage = errorText || "Login failed";
+        }
+
+        alert(`Login failed: ${errorMessage}`);
+      }
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Network error occurred";
+      alert(`Login failed: ${errorMessage}`);
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   const handleGoogleLogin = async () => {
@@ -52,9 +130,8 @@ export const LoginForm = () => {
     try {
       await authService.loginWithGoogle();
     } catch (error) {
-      console.error("Google login failed:", error);
+      alert("Google login failed. Please try again.");
       setIsGoogleLoading(false);
-      // TODO: Show error message to user
     }
   };
 
@@ -162,7 +239,7 @@ export const LoginForm = () => {
           >
             Forgot password?
           </a>
-          <a href="/register" className="text-blue-600 hover:text-blue-500">
+          <a href="/signup" className="text-blue-600 hover:text-blue-500">
             Create account
           </a>
         </div>

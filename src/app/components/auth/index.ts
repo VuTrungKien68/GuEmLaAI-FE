@@ -1,4 +1,4 @@
 export { LoginForm } from './LoginForm';
+export { SignUpForm } from './SignUpForm';
 // Export other auth components here as you create them
-// export { SignUpForm } from './SignUpForm';
 // export { AuthProvider } from './AuthProvider';

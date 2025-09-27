@@ -1,7 +1,9 @@
 export interface User {
-  id: string;
-  email: string;
-  name: string;
+  id: number;
+  username: string;
+  email?: string;
+  role: number;
+  accessToken?: string;
   avatar?: string;
   provider?: 'email' | 'google' | 'github'; // Track auth provider
 }
@@ -12,9 +14,17 @@ export interface LoginCredentials {
 }
 
 export interface RegisterData {
-  email: string;
+  username: string;
   password: string;
-  name: string;
+  confirmPassword: string;
+  email: string;
+}
+
+export interface RegisterResponse {
+  accessToken: string;
+  username: string;
+  id: number;
+  role: number;
 }
 
 export interface AuthState {

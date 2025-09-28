@@ -94,22 +94,19 @@ export const SignUpForm = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch(
-        "https://localhost:7016/api/Authentication/Register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            username,
-            password,
-            confirmPassword,
-            email,
-          }),
-        }
-      );
+      const response = await fetch("https://localhost:7016/api/auth/Register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          username,
+          password,
+          confirmPassword,
+          email,
+        }),
+      });
 
       if (response.ok) {
         let data;
@@ -127,8 +124,8 @@ export const SignUpForm = () => {
 
         console.log("✅ Registration successful:", data);
         // Show success message briefly then redirect
-        const welcomeMessage = data.username
-          ? `Registration successful! Welcome ${data.username}! Redirecting to login...`
+        const welcomeMessage = data.displayName
+          ? `Registration successful! Welcome ${data.displayName}! Redirecting to login...`
           : "Registration successful! Redirecting to login...";
         alert(welcomeMessage);
 

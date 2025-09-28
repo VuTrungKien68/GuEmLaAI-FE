@@ -44,7 +44,7 @@ export const LoginForm = () => {
     try {
       // Try HTTPS first, then fallback to HTTP if it fails
       let response;
-      let apiUrl = "https://localhost:7016/api/Authentication/Login";
+      let apiUrl = "https://localhost:7016/api/auth/Login";
 
       try {
         response = await fetch(apiUrl, {
@@ -61,7 +61,7 @@ export const LoginForm = () => {
         });
       } catch (httpsError) {
         // Fallback to HTTP
-        apiUrl = "http://localhost:7016/api/Authentication/Login";
+        apiUrl = "https://localhost:7016/api/auth/Login";
         response = await fetch(apiUrl, {
           method: "POST",
           mode: "cors",
@@ -83,7 +83,7 @@ export const LoginForm = () => {
         // Store user data and token in localStorage
         const userData = {
           id: data.id,
-          username: data.username,
+          displayName: data.displayName, // Changed from username to displayName
           email: email,
           role: data.role,
           accessToken: data.accessToken,
@@ -96,7 +96,7 @@ export const LoginForm = () => {
         setUser(userData);
 
         // Show success message and redirect
-        alert(`Login successful! Welcome back ${data.username}!`);
+        alert(`Login successful! Welcome back ${data.displayName}!`);
 
         // Redirect to homepage
         setTimeout(() => {

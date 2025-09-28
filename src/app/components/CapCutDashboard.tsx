@@ -1,5 +1,6 @@
 // Main CapCut Dashboard Layout Component
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
 import Header from "./shared/Header";
 import Sidebar from "./Sidebar";
 import HeroSection from "./HeroSection";
@@ -13,6 +14,7 @@ interface CapCutDashboardProps {
 
 const CapCutDashboard: React.FC<CapCutDashboardProps> = ({ onToolAction }) => {
   const [activeTab, setActiveTab] = useState<"video" | "image">("video");
+  const pathname = usePathname();
 
   // Handler functions for different actions
   const handleHeaderAction = (action: string) => {
@@ -44,7 +46,6 @@ const CapCutDashboard: React.FC<CapCutDashboardProps> = ({ onToolAction }) => {
     console.log("Image action:", action, data);
     onToolAction?.("image", { action, data });
   };
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}

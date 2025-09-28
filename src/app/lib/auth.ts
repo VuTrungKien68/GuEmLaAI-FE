@@ -53,7 +53,7 @@ export const authService = {
     const returnUrl = encodeURIComponent(window.location.origin);
     
     // Direct redirect to backend Google OAuth
-    window.location.href = `https://localhost:7016/api/Authentication/login-google?returnUrl=${returnUrl}`;
+    window.location.href = `https://localhost:7016/api/auth/login-google?returnUrl=${returnUrl}`;
   },
 
   async logout(): Promise<void> {

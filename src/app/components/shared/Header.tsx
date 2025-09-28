@@ -43,10 +43,12 @@ const Header: React.FC<HeaderProps> = ({
         {/* Logo Section */}
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">CC</span>
+            <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-sm">AI</span>
             </div>
-            <span className="text-xl font-semibold text-gray-900">CapCut</span>
+            <span className="text-xl font-semibold text-gray-900">
+              GuEmLaAI
+            </span>
           </div>
         </div>
 

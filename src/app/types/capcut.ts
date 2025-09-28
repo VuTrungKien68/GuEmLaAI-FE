@@ -23,6 +23,9 @@ export interface NavigationItem {
   icon: string | React.ComponentType<any>;
   label: string;
   active?: boolean;
+  subItems?: NavigationItem[];
+  expanded?: boolean;
+  parentId?: string;
 }
 
 export interface Space {

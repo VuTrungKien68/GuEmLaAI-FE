@@ -10,8 +10,8 @@ interface HeroSectionProps {
 }
 
 const HeroSection: React.FC<HeroSectionProps> = ({
-  title = "Create anything with AI, your way",
-  subtitle = "Starting with a blank slate, using templates, or some AI magic, you choose.",
+  title = "Create stunning fashion visuals with AI",
+  subtitle = "Transform your ideas into reality with AI-powered fashion design and virtual try-on technology.",
   onVideoClick,
   onImageClick,
   activeTab = "video",

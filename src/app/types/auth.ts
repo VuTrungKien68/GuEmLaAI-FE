@@ -1,6 +1,6 @@
 export interface User {
   id: number;
-  username: string;
+  displayName: string;  // Changed from username to displayName to match API
   email?: string;
   role: number;
   accessToken?: string;
@@ -22,7 +22,7 @@ export interface RegisterData {
 
 export interface RegisterResponse {
   accessToken: string;
-  username: string;
+  displayName: string;  // Changed from username to displayName
   id: number;
   role: number;
 }

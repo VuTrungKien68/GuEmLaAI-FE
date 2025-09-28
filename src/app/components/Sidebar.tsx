@@ -1,5 +1,5 @@
-import React from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Play,
   FileText,
@@ -10,6 +10,11 @@ import {
   Plus,
   Users,
   LogIn,
+  Shirt,
+  Camera,
+  RefreshCw,
+  ChevronRight,
+  ChevronDown,
 } from "lucide-react";
 import { NavigationItem, Space } from "../types/capcut";
 import { useAuth } from "../contexts/AuthContext";
@@ -24,12 +29,30 @@ interface SidebarProps {
 }
 
 const defaultNavigationItems: NavigationItem[] = [
-  { id: "start", icon: Play, label: "Start" },
-  { id: "templates", icon: FileText, label: "Templates" },
-  { id: "recent", icon: Clock, label: "Recent projects" },
-  { id: "ai-hub", icon: Palette, label: "AI asset hub" },
-  { id: "share", icon: Share2, label: "Share and schedule" },
-  { id: "ai-tools", icon: Wrench, label: "AI tools" },
+  { id: "home", icon: Play, label: "Home" },
+  {
+    id: "workshop",
+    icon: FileText,
+    label: "Workshop",
+    expanded: false,
+    subItems: [
+      { id: "tryon", icon: Shirt, label: "Try-On", parentId: "workshop" },
+      {
+        id: "product-to-model",
+        icon: Camera,
+        label: "Product to Model",
+        parentId: "workshop",
+      },
+      {
+        id: "model-swap",
+        icon: RefreshCw,
+        label: "Model Swap",
+        parentId: "workshop",
+      },
+    ],
+  },
+  { id: "wardrobe", icon: Clock, label: "Wardrobe" },
+  { id: "faq", icon: Palette, label: "FAQ" },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -42,12 +65,123 @@ const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+
+  // Debug: Log user state
+  console.log("Sidebar - user state:", user);
+  console.log("Sidebar - user exists:", !!user);
+
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(() => {
+    // Auto-expand Workshop if user is on a workshop-related page
+    const initialExpanded = new Set<string>();
+    if (pathname.startsWith("/workshop") || pathname === "/generate") {
+      initialExpanded.add("workshop");
+    }
+    return initialExpanded;
+  });
+
+  // Auto-expand relevant sections when route changes
+  useEffect(() => {
+    const newExpanded = new Set(expandedItems);
+    if (pathname.startsWith("/workshop") || pathname === "/generate") {
+      newExpanded.add("workshop");
+    }
+    setExpandedItems(newExpanded);
+  }, [pathname]);
+
+  // Function to determine if a navigation item is active
+  const isActiveItem = (itemId: string): boolean => {
+    switch (itemId) {
+      case "home":
+        return pathname === "/";
+      case "workshop":
+        return pathname.startsWith("/workshop") || pathname === "/generate";
+      case "tryon":
+        return pathname === "/generate";
+      case "product-to-model":
+        return pathname === "/workshop/product-to-model";
+      case "model-swap":
+        return pathname === "/workshop/model-swap";
+      case "wardrobe":
+        return pathname === "/wardrobe";
+      case "faq":
+        return pathname === "/faq";
+      default:
+        return false;
+    }
+  };
+
+  // Function to check if a parent item should be expanded based on active sub-item
+  const shouldExpandItem = (item: NavigationItem): boolean => {
+    if (expandedItems.has(item.id)) return true;
+    if (item.subItems) {
+      return item.subItems.some((subItem) => isActiveItem(subItem.id));
+    }
+    return false;
+  };
+
+  // Toggle expanded state for items with sub-items
+  const toggleExpanded = (itemId: string) => {
+    const newExpanded = new Set(expandedItems);
+    if (newExpanded.has(itemId)) {
+      newExpanded.delete(itemId);
+    } else {
+      newExpanded.add(itemId);
+    }
+    setExpandedItems(newExpanded);
+  };
+
+  // Update navigation items with active state and expansion
+  const updatedNavigationItems = navigationItems.map((item) => ({
+    ...item,
+    active: isActiveItem(item.id),
+    expanded: shouldExpandItem(item),
+    subItems: item.subItems?.map((subItem) => ({
+      ...subItem,
+      active: isActiveItem(subItem.id),
+    })),
+  }));
+
+  const handleNavigationClick = (
+    itemId: string,
+    hasSubItems: boolean = false
+  ) => {
+    if (hasSubItems) {
+      // Toggle expansion for parent items
+      toggleExpanded(itemId);
+      return;
+    }
+
+    // Handle navigation routing
+    switch (itemId) {
+      case "home":
+        router.push("/");
+        break;
+      case "tryon":
+        router.push("/generate");
+        break;
+      case "product-to-model":
+        router.push("/workshop/product-to-model");
+        break;
+      case "model-swap":
+        router.push("/workshop/model-swap");
+        break;
+      case "wardrobe":
+        router.push("/wardrobe");
+        break;
+      case "faq":
+        router.push("/faq");
+        break;
+    }
+    onNavigationClick?.(itemId);
+  };
 
   const defaultSpace: Space = {
     id: "personal",
-    name: user ? user.username : "Đăng Nhập",
+    name: user ? user.displayName : "Đăng Nhập",
     type: "personal",
-    initial: user ? user.username.charAt(0).toUpperCase() : "L",
+    initial:
+      user && user.displayName ? user.displayName.charAt(0).toUpperCase() : "L",
     color: "bg-cyan-400",
   };
 
@@ -69,23 +203,100 @@ const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation Menu */}
       <nav className="flex-1 px-4">
         <ul className="space-y-2">
-          {navigationItems.map((item) => (
+          {updatedNavigationItems.map((item) => (
             <li key={item.id}>
+              {/* Parent Navigation Item */}
               <button
-                className={`w-full flex items-center space-x-3 px-3 py-2 text-left rounded-lg transition-colors ${
-                  item.active ? "bg-cyan-50 text-cyan-700" : "hover:bg-gray-100"
+                className={`w-full flex items-center space-x-3 px-3 py-2 text-left rounded-lg transition-colors relative ${
+                  item.active ||
+                  (item.subItems && item.subItems.some((sub) => sub.active))
+                    ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200 shadow-sm"
+                    : "hover:bg-gray-100 text-gray-700"
                 }`}
-                onClick={() => onNavigationClick?.(item.id)}
+                onClick={() => handleNavigationClick(item.id, !!item.subItems)}
               >
-                <span className="w-5 h-5 flex items-center justify-center">
+                {/* Active indicator dot */}
+                {(item.active ||
+                  (item.subItems &&
+                    item.subItems.some((sub) => sub.active))) && (
+                  <div className="absolute left-1 top-1/2 transform -translate-y-1/2 w-2 h-2 bg-cyan-500 rounded-full"></div>
+                )}
+                <span
+                  className={`w-5 h-5 flex items-center justify-center ${
+                    item.active ||
+                    (item.subItems && item.subItems.some((sub) => sub.active))
+                      ? "ml-2"
+                      : ""
+                  }`}
+                >
                   {typeof item.icon === "string" ? (
                     item.icon
                   ) : (
                     <item.icon size={18} />
                   )}
                 </span>
-                <span className="font-semibold">{item.label}</span>
+                <span
+                  className={`font-semibold flex-1 ${
+                    item.active ||
+                    (item.subItems && item.subItems.some((sub) => sub.active))
+                      ? "font-bold"
+                      : ""
+                  }`}
+                >
+                  {item.label}
+                </span>
+                {/* Expand/Collapse Icon for items with sub-items */}
+                {item.subItems && (
+                  <span className="w-4 h-4 flex items-center justify-center">
+                    {item.expanded ? (
+                      <ChevronDown size={16} />
+                    ) : (
+                      <ChevronRight size={16} />
+                    )}
+                  </span>
+                )}
               </button>
+
+              {/* Sub-items */}
+              {item.subItems && item.expanded && (
+                <ul className="ml-6 mt-1 space-y-1">
+                  {item.subItems.map((subItem) => (
+                    <li key={subItem.id}>
+                      <button
+                        className={`w-full flex items-center space-x-3 px-3 py-2 text-left rounded-lg transition-colors relative text-sm ${
+                          subItem.active
+                            ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200 shadow-sm"
+                            : "hover:bg-gray-100 text-gray-600"
+                        }`}
+                        onClick={() => handleNavigationClick(subItem.id)}
+                      >
+                        {/* Active indicator dot for sub-items */}
+                        {subItem.active && (
+                          <div className="absolute left-1 top-1/2 transform -translate-y-1/2 w-2 h-2 bg-cyan-500 rounded-full"></div>
+                        )}
+                        <span
+                          className={`w-4 h-4 flex items-center justify-center ${
+                            subItem.active ? "ml-2" : ""
+                          }`}
+                        >
+                          {typeof subItem.icon === "string" ? (
+                            subItem.icon
+                          ) : (
+                            <subItem.icon size={16} />
+                          )}
+                        </span>
+                        <span
+                          className={`font-medium ${
+                            subItem.active ? "font-semibold" : ""
+                          }`}
+                        >
+                          {subItem.label}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
@@ -93,7 +304,13 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Spaces Section or Login Prompt */}
       <div className="p-4 border-t border-gray-200">
-        {user ? (
+        {/* Debug info - remove this later */}
+        <div className="text-xs text-gray-400 mb-2">
+          Debug: user={user ? "exists" : "null"}, displayName=
+          {user?.displayName || "none"}
+        </div>
+
+        {user && user.displayName ? (
           <>
             <h3 className="text-sm font-medium text-gray-600 mb-3">Spaces</h3>
 

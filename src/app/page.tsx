@@ -22,7 +22,7 @@ export default function Home() {
       // Google authentication data found in URL
       const userData = {
         id: parseInt(id),
-        username: displayName, // Map displayName to username for internal consistency
+        displayName: displayName, // Use displayName consistently
         email: urlParams.get("email") || "",
         role: parseInt(role),
         accessToken: accessToken,

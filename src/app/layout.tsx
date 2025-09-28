@@ -12,8 +12,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "GuEmLaAi?",
-  description: "Phối đồ thông minh với sự trợ giúp của AI",
+  title: "GuEmLaAI - AI Fashion Design & Virtual Try-On",
+  description:
+    "Transform your fashion ideas with AI-powered design tools and virtual try-on technology",
 };
 
 export default function RootLayout({
@@ -23,10 +24,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </head>
       <body
         className={`${inter.className} antialiased`}
         suppressHydrationWarning={true}

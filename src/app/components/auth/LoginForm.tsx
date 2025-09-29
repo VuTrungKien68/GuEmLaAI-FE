@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { authService } from "../../lib/auth";
+import { API } from "../../lib/api";
 import { useAuth } from "../../contexts/AuthContext";
 
 // Google SVG Icon Component
@@ -42,39 +43,16 @@ export const LoginForm = () => {
     setIsLoading(true);
 
     try {
-      // Try HTTPS first, then fallback to HTTP if it fails
-      let response;
-      let apiUrl = "https://localhost:7016/api/auth/Login";
-
-      try {
-        response = await fetch(apiUrl, {
-          method: "POST",
-          mode: "cors",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            email,
-            password,
-          }),
-        });
-      } catch (httpsError) {
-        // Fallback to HTTP
-        apiUrl = "https://localhost:7016/api/auth/Login";
-        response = await fetch(apiUrl, {
-          method: "POST",
-          mode: "cors",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            email,
-            password,
-          }),
-        });
-      }
+      // Use direct fetch call like the original code, but with centralized endpoint
+      const response = await fetch(API.ENDPOINTS.AUTH.LEGACY_LOGIN, {
+        method: "POST",
+        mode: "cors",
+        headers: API.CONFIG.DEFAULT_HEADERS,
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      });
 
       if (response.ok) {
         const responseText = await response.text();
@@ -82,26 +60,28 @@ export const LoginForm = () => {
 
         // Store user data and token in localStorage
         const userData = {
-          id: data.id,
-          displayName: data.displayName, // Changed from username to displayName
+          id: data.id || Date.now().toString(),
+          displayName: data.displayName || email,
           email: email,
-          role: data.role,
+          role: data.role || "user",
           accessToken: data.accessToken,
         };
 
         localStorage.setItem("user", JSON.stringify(userData));
         localStorage.setItem("accessToken", data.accessToken);
+        localStorage.setItem("authToken", data.accessToken); // Also store as authToken for compatibility
 
         // Update auth context
         setUser(userData);
 
         // Show success message and redirect
-        alert(`Login successful! Welcome back ${data.displayName}!`);
+        alert(`Login successful! Welcome back ${data.displayName || email}!`);
 
         // Redirect to homepage
         setTimeout(() => {
           router.push("/");
         }, 1000);
+        return;
       } else {
         const errorText = await response.text();
         let errorMessage;

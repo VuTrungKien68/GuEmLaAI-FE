@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Upload, Sparkles, RotateCcw, Settings } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
+import { API } from "../../../lib/api";
 
 export default function TryOnComponent() {
   const { user, isAuthenticated } = useAuth();
@@ -11,6 +12,13 @@ export default function TryOnComponent() {
   const [error, setError] = useState<string | null>(null);
   const [model, setModel] = useState<string | null>(null);
   const [garment, setGarment] = useState<string | null>(null);
+  const [background, setBackground] = useState<string | null>(null); // New background input
+
+  // API Selection - now includes all 3 APIs
+  const [selectedAPI, setSelectedAPI] = useState<
+    "FASHN_TRY_ON" | "GEMINI_TRY_ON" | "GEMINI_TRY_ON_BG"
+  >("FASHN_TRY_ON");
+
   const [activeTab, setActiveTab] = useState<
     "auto" | "top" | "bottom" | "full-body"
   >("auto");
@@ -20,11 +28,14 @@ export default function TryOnComponent() {
   // Store processed images for result display
   const [processedModel, setProcessedModel] = useState<string | null>(null);
   const [processedGarment, setProcessedGarment] = useState<string | null>(null);
+  const [processedBackground, setProcessedBackground] = useState<string | null>(
+    null
+  ); // New processed background
 
   // Zoom functionality
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
-  // Performance mode selection
+  // Performance mode selection (only for FASHN_TRY_ON)
   const [selectedMode, setSelectedMode] = useState<
     "performance" | "balanced" | "quality"
   >("balanced");
@@ -53,7 +64,9 @@ export default function TryOnComponent() {
   // Test backend connectivity
   const testBackendConnection = async () => {
     try {
-      const response = await fetch("https://localhost:7016", { method: "GET" });
+      const response = await fetch(API.ENDPOINTS.WORKSHOP.HEALTH_CHECK, {
+        method: "GET",
+      });
       console.log("Backend connectivity test:", response.status);
       return response.ok;
     } catch (err) {
@@ -64,7 +77,7 @@ export default function TryOnComponent() {
 
   const handleUpload = (
     e: React.ChangeEvent<HTMLInputElement>,
-    type: "model" | "garment"
+    type: "model" | "garment" | "background"
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -89,6 +102,7 @@ export default function TryOnComponent() {
         console.log("Setting image for:", type);
         if (type === "model") setModel(result);
         if (type === "garment") setGarment(result);
+        if (type === "background") setBackground(result);
       } else {
         console.error("FileReader result is not a string:", typeof result);
       }
@@ -107,9 +121,15 @@ export default function TryOnComponent() {
       return;
     }
 
-    // Check if required images are uploaded
+    // Check if required images are uploaded based on selected API
     if (!model || !garment) {
       setError("Please upload both model and garment images");
+      return;
+    }
+
+    // Additional validation for background image when using GEMINI_TRY_ON_BG
+    if (selectedAPI === "GEMINI_TRY_ON_BG" && !background) {
+      setError("Please upload a background image for the selected API");
       return;
     }
 
@@ -159,6 +179,12 @@ export default function TryOnComponent() {
         if (!garment) {
           addDebugLog("ERROR: Garment image is missing");
           throw new Error("Garment image is required");
+        }
+        if (selectedAPI === "GEMINI_TRY_ON_BG" && !background) {
+          addDebugLog(
+            "ERROR: Background image is missing for GEMINI_TRY_ON_BG"
+          );
+          throw new Error("Background image is required for this API");
         }
         addDebugLog("Image validation passed");
 
@@ -210,6 +236,10 @@ export default function TryOnComponent() {
 
         const modelDataUrl = processBase64Image(model, "Model");
         const garmentDataUrl = processBase64Image(garment, "Garment");
+        const backgroundDataUrl =
+          selectedAPI === "GEMINI_TRY_ON_BG" && background
+            ? processBase64Image(background, "Background")
+            : null;
 
         // Validate data URL format for FASHN API
         const validateDataUrl = (dataUrl: string, imageName: string) => {
@@ -240,8 +270,11 @@ export default function TryOnComponent() {
 
         validateDataUrl(modelDataUrl, "Model");
         validateDataUrl(garmentDataUrl, "Garment");
+        if (selectedAPI === "GEMINI_TRY_ON_BG" && backgroundDataUrl) {
+          validateDataUrl(backgroundDataUrl, "Background");
+        }
 
-        addDebugLog(`📸 Final data URLs ready for FASHN API:`);
+        addDebugLog(`📸 Final data URLs ready for ${selectedAPI}:`);
         addDebugLog(
           `📸 Model: ${modelDataUrl.substring(0, 50)}... (${
             modelDataUrl.length
@@ -252,64 +285,76 @@ export default function TryOnComponent() {
             garmentDataUrl.length
           } chars)`
         );
+        if (backgroundDataUrl) {
+          addDebugLog(
+            `📸 Background: ${backgroundDataUrl.substring(0, 50)}... (${
+              backgroundDataUrl.length
+            } chars)`
+          );
+        }
         addDebugLog(`🏷️ Garment type: ${activeTab}`);
+        addDebugLog(`🤖 Selected API: ${selectedAPI}`);
 
         setStep("Preparing API request");
-
-        // Add option to test different payload formats
-        const useOldApiFormat = false; // Change to true to test old format
 
         let requestPayload;
         let apiEndpoint;
 
-        if (useOldApiFormat) {
-          // Old format from working prototype
-          addDebugLog("🔄 Using OLD API format (from working prototype)");
-          requestPayload = {
-            images: [modelDataUrl, garmentDataUrl], // Use full data URLs
-            prompt:
-              "Make the person wear the clothes. Keep the background unchanged.",
-          };
-          apiEndpoint = "https://localhost:7016/api/Workshop/multiTryOn";
-        } else {
-          // Current format - FASHN API expects full data URLs, not just base64
-          addDebugLog("🔄 Using CURRENT API format with full data URLs");
-          requestPayload = {
-            ModelBase64: modelDataUrl, // Send full data URL as required by FASHN
-            GarmentBase64: garmentDataUrl, // Send full data URL as required by FASHN
-            Mode: selectedMode,
-            GarmentType: activeTab,
-          };
-          apiEndpoint = "https://localhost:7016/api/Workshop/fashnTryOn";
+        // Configure API request based on selected API
+        switch (selectedAPI) {
+          case "FASHN_TRY_ON":
+            addDebugLog("🔄 Using FASHN_TRY_ON API format");
+            requestPayload = {
+              ModelBase64: modelDataUrl,
+              GarmentBase64: garmentDataUrl,
+              Mode: selectedMode, // Only FASHN_TRY_ON has mode options
+              GarmentType: activeTab,
+            };
+            apiEndpoint = API.ENDPOINTS.WORKSHOP.FASHN_TRY_ON;
+            break;
+
+          case "GEMINI_TRY_ON":
+            addDebugLog("🔄 Using GEMINI_TRY_ON API format");
+            requestPayload = {
+              Images: [modelDataUrl, garmentDataUrl], // Backend expects "Images" property with base64 data URLs
+            };
+            apiEndpoint = API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON;
+            break;
+
+          case "GEMINI_TRY_ON_BG":
+            addDebugLog("🔄 Using GEMINI_TRY_ON_BG API format with background");
+            requestPayload = {
+              Images: [modelDataUrl, garmentDataUrl, backgroundDataUrl!], // 3 images: model -> garment -> background
+            };
+            apiEndpoint = API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON_BG;
+            break;
+
+          default:
+            throw new Error(`Unsupported API: ${selectedAPI}`);
         }
 
         addDebugLog(`🌐 API Endpoint: ${apiEndpoint}`);
         addDebugLog(
           `📦 Payload keys: ${Object.keys(requestPayload).join(", ")}`
         );
-        if (useOldApiFormat) {
+
+        // Log payload details based on API type
+        if (selectedAPI === "FASHN_TRY_ON") {
+          addDebugLog(`📦 Mode: ${selectedMode}, GarmentType: ${activeTab}`);
           addDebugLog(
-            `📦 Payload: images array length=${
-              (requestPayload as any).images.length
-            }, prompt="${(requestPayload as any).prompt}"`
-          );
-          addDebugLog(
-            `📦 Image formats: ${(requestPayload as any).images
-              .map((img: string) => img.substring(0, 30) + "...")
-              .join(", ")}`
+            `📦 Model & Garment images sent as separate base64 fields`
           );
         } else {
+          // GEMINI APIs use Images array
           addDebugLog(
-            `📦 Model format: ${modelDataUrl.substring(0, 30)}... (${
-              modelDataUrl.length
-            } chars)`
+            `📦 Images array length: ${(requestPayload as any).Images.length}`
           );
-          addDebugLog(
-            `📦 Garment format: ${garmentDataUrl.substring(0, 30)}... (${
-              garmentDataUrl.length
-            } chars)`
-          );
-          addDebugLog(`📦 Mode: ${selectedMode}, GarmentType: ${activeTab}`);
+          addDebugLog(`📦 Backend TryOnRequest format: { Images: base64[] }`);
+          if (selectedAPI === "GEMINI_TRY_ON") {
+            addDebugLog(`📦 Order: [Model, Garment]`);
+          } else {
+            addDebugLog(`📦 Order: [Model, Garment, Background]`);
+          }
         }
         addDebugLog(
           `🔐 Authorization: Bearer ${accessToken.substring(0, 20)}...`
@@ -356,30 +401,55 @@ export default function TryOnComponent() {
           `Response data: ${JSON.stringify(data, null, 2).substring(0, 200)}...`
         );
 
-        if (data.imageUrl) {
+        // Check for both imageUrl (FASHN API) and imageBase64 (Gemini APIs)
+        const imageData = data.imageUrl || data.imageBase64;
+
+        if (imageData) {
           // Store the processed images for result display before clearing
           setProcessedModel(model);
           setProcessedGarment(garment);
+          if (selectedAPI === "GEMINI_TRY_ON_BG" && background) {
+            setProcessedBackground(background);
+          }
 
-          // Set the result from real API - backend returns imageUrl (could be URL or base64)
-          // Check if it's already a data URL or just base64
-          const resultImage = data.imageUrl.startsWith("data:")
-            ? data.imageUrl
-            : data.imageUrl.startsWith("http")
-            ? data.imageUrl
-            : `data:image/png;base64,${data.imageUrl}`;
+          // Set the result from real API - handle different response formats
+          // FASHN API returns imageUrl, Gemini APIs return imageBase64
+          let resultImage: string;
+
+          if (imageData.startsWith("data:")) {
+            // Already a complete data URL
+            resultImage = imageData;
+            addDebugLog("Image data is already a complete data URL");
+          } else if (imageData.startsWith("http")) {
+            // HTTP/HTTPS URL
+            resultImage = imageData;
+            addDebugLog("Image data is an HTTP URL");
+          } else {
+            // Raw base64 - add data URL prefix
+            resultImage = `data:image/png;base64,${imageData}`;
+            addDebugLog("Image data is raw base64, adding data URL prefix");
+          }
 
           setResult(resultImage);
 
           // Clear the uploaded images after successful processing
           setModel(null);
           setGarment(null);
+          if (background) setBackground(null);
           setError(null);
 
+          addDebugLog("Real API processing completed successfully");
           console.log("Real API processing completed successfully");
         } else {
+          addDebugLog(
+            `ERROR: No image data found in response. Available keys: ${Object.keys(
+              data
+            ).join(", ")}`
+          );
           throw new Error(
-            data.error || data.message || "Try-on processing failed"
+            data.error ||
+              data.message ||
+              "Try-on processing failed - no image data returned"
           );
         }
       } else {
@@ -425,9 +495,12 @@ export default function TryOnComponent() {
         ctx!.textAlign = "center";
         ctx!.fillText("DUMMY RESULT", 200, 280);
         ctx!.font = "16px Arial";
-        ctx!.fillText(`Mode: ${selectedMode.toUpperCase()}`, 200, 320);
-        ctx!.fillText(`Type: ${activeTab.toUpperCase()}`, 200, 340);
-        ctx!.fillText("(Test Mode)", 200, 360);
+        if (selectedAPI === "FASHN_TRY_ON") {
+          ctx!.fillText(`Mode: ${selectedMode.toUpperCase()}`, 200, 320);
+        }
+        ctx!.fillText(`API: ${selectedAPI}`, 200, 340);
+        ctx!.fillText(`Type: ${activeTab.toUpperCase()}`, 200, 360);
+        ctx!.fillText("(Test Mode)", 200, 380);
 
         const dummyResultBase64 = canvas
           .toDataURL("image/png")
@@ -436,6 +509,9 @@ export default function TryOnComponent() {
         // Store the processed images for result display before clearing
         setProcessedModel(model);
         setProcessedGarment(garment);
+        if (selectedAPI === "GEMINI_TRY_ON_BG" && background) {
+          setProcessedBackground(background);
+        }
 
         // Set the dummy result
         setResult(`data:image/png;base64,${dummyResultBase64}`);
@@ -443,9 +519,12 @@ export default function TryOnComponent() {
         // Clear the uploaded images after successful processing
         setModel(null);
         setGarment(null);
+        if (selectedAPI === "GEMINI_TRY_ON_BG") {
+          setBackground(null);
+        }
         setError(null);
 
-        console.log("Dummy API processing completed");
+        console.log(`Dummy ${selectedAPI} processing completed`);
       }
     } catch (err: any) {
       console.error("🚨 Try-on error occurred:");
@@ -503,11 +582,13 @@ export default function TryOnComponent() {
     if (loading) return; // Prevent resetting during processing
     setModel(null);
     setGarment(null);
+    setBackground(null);
     setResult(null);
     setError(null);
     // Clear processed images for result display
     setProcessedModel(null);
     setProcessedGarment(null);
+    setProcessedBackground(null);
     // Clear zoom state
     setZoomedImage(null);
     // Reset performance mode to balanced
@@ -523,7 +604,7 @@ export default function TryOnComponent() {
     title: string;
     image: string | null;
     onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    type: "model" | "garment";
+    type: "model" | "garment" | "background";
   }) => (
     <div className="relative">
       <input
@@ -579,6 +660,7 @@ export default function TryOnComponent() {
                     e.stopPropagation();
                     if (type === "model") setModel(null);
                     if (type === "garment") setGarment(null);
+                    if (type === "background") setBackground(null);
                   }}
                   className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-75 hover:opacity-100 transition-opacity"
                 >
@@ -639,7 +721,13 @@ export default function TryOnComponent() {
             </div>
 
             <div className="bg-gray-50 rounded-lg p-4 mb-6">
-              <div className="grid grid-cols-2 gap-4 text-xs">
+              <div
+                className={`grid gap-4 text-xs ${
+                  selectedAPI === "GEMINI_TRY_ON_BG"
+                    ? "grid-cols-3"
+                    : "grid-cols-2"
+                }`}
+              >
                 <div>
                   <p className="text-gray-500 mb-2">Model Image:</p>
                   <div className="w-full h-20 bg-gray-200 rounded overflow-hidden flex items-center justify-center">
@@ -666,6 +754,34 @@ export default function TryOnComponent() {
                     )}
                   </div>
                 </div>
+                {selectedAPI === "GEMINI_TRY_ON_BG" && (
+                  <div>
+                    <p className="text-gray-500 mb-2">Background Image:</p>
+                    <div className="w-full h-20 bg-gray-200 rounded overflow-hidden flex items-center justify-center">
+                      {background && (
+                        <img
+                          src={background}
+                          alt="Background preview"
+                          className="max-w-full max-h-full object-contain"
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 pt-4 border-t border-gray-200 text-xs text-gray-600">
+                <div>
+                  <strong>AI Engine:</strong> {selectedAPI}
+                </div>
+                <div>
+                  <strong>Garment Type:</strong> {activeTab}
+                </div>
+                {selectedAPI === "FASHN_TRY_ON" && (
+                  <div>
+                    <strong>Performance Mode:</strong> {selectedMode}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -742,6 +858,72 @@ export default function TryOnComponent() {
       <div className="min-h-screen bg-gray-50 p-8">
         <div className="max-w-6xl mx-auto">
           {/* Enhanced Debug Panel */}
+          {/* API Selection Panel */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm mb-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              🤖 AI Engine Selection
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              {[
+                {
+                  key: "FASHN_TRY_ON",
+                  label: "FASHN AI",
+                  description: "Advanced mode control",
+                  inputs: "Model + Garment",
+                  features: "Performance modes",
+                },
+                {
+                  key: "GEMINI_TRY_ON",
+                  label: "Gemini Basic",
+                  description: "Fast & reliable",
+                  inputs: "Model + Garment",
+                  features: "Standard quality",
+                },
+                {
+                  key: "GEMINI_TRY_ON_BG",
+                  label: "Gemini Background",
+                  description: "Custom backgrounds",
+                  inputs: "Model + Garment + Background",
+                  features: "Scene integration",
+                },
+              ].map((api) => (
+                <button
+                  key={api.key}
+                  onClick={() => setSelectedAPI(api.key as any)}
+                  className={`p-4 rounded-lg border-2 transition-all text-left ${
+                    selectedAPI === api.key
+                      ? "border-cyan-500 bg-cyan-50 text-cyan-900"
+                      : "border-gray-300 hover:border-gray-400 bg-white text-gray-700"
+                  }`}
+                >
+                  <div className="font-semibold mb-1">{api.label}</div>
+                  <div className="text-xs text-gray-600 mb-2">
+                    {api.description}
+                  </div>
+                  <div className="text-xs">
+                    <div>
+                      <strong>Inputs:</strong> {api.inputs}
+                    </div>
+                    <div>
+                      <strong>Features:</strong> {api.features}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="bg-gray-50 rounded-lg p-3 text-sm">
+              <strong>Selected:</strong> {selectedAPI} -{" "}
+              {selectedAPI === "FASHN_TRY_ON"
+                ? "Supports performance modes (Performance/Balanced/Quality)"
+                : selectedAPI === "GEMINI_TRY_ON"
+                ? "Standard try-on with 2 images"
+                : "Background integration with 3 images"}
+            </div>
+          </div>
+
+          {/* Line 747 omitted */}
           <div className="bg-yellow-100 border border-yellow-400 rounded-lg p-4 mb-6">
             <div className="flex items-center justify-between mb-3">
               <h4 className="font-bold text-yellow-800">
@@ -771,17 +953,31 @@ export default function TryOnComponent() {
                 <div className="font-semibold mb-1">Images:</div>
                 <div>Model: {model ? "✅ Uploaded" : "❌ Missing"}</div>
                 <div>Garment: {garment ? "✅ Uploaded" : "❌ Missing"}</div>
+                {selectedAPI === "GEMINI_TRY_ON_BG" && (
+                  <div>
+                    Background: {background ? "✅ Uploaded" : "❌ Missing"}
+                  </div>
+                )}
                 <div className="mt-1 text-blue-600">
                   <strong>Ready to Process:</strong>{" "}
-                  {model && garment ? "✅ Yes" : "❌ No"}
+                  {model &&
+                  garment &&
+                  (selectedAPI !== "GEMINI_TRY_ON_BG" || background)
+                    ? "✅ Yes"
+                    : "❌ No"}
                 </div>
               </div>
               <div>
                 <div className="font-semibold mb-1">Settings:</div>
                 <div>
+                  AI Engine: <strong>{selectedAPI}</strong>
+                </div>
+                <div>
                   Garment Type: <strong>{activeTab}</strong>
                 </div>
-                <div>Performance: {selectedMode}</div>
+                {selectedAPI === "FASHN_TRY_ON" && (
+                  <div>Performance: {selectedMode}</div>
+                )}
                 <div>API: {useRealAPI ? "🔴 Real" : "🟢 Dummy"}</div>
                 <div>Auth: {isAuthenticated ? "✅ Yes" : "❌ No"}</div>
               </div>
@@ -862,7 +1058,7 @@ export default function TryOnComponent() {
                       alert(
                         isConnected
                           ? "✅ Backend server is reachable!"
-                          : "❌ Cannot connect to backend server on localhost:7016"
+                          : `❌ Cannot connect to backend server on ${API.CONFIG.BASE_URLS.BACKEND}`
                       );
                     }}
                     className="px-3 py-1 bg-blue-200 hover:bg-blue-300 text-blue-800 rounded text-xs font-medium transition-colors"
@@ -874,7 +1070,14 @@ export default function TryOnComponent() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Image Upload Section - Dynamic Layout */}
+          <div
+            className={`grid gap-8 mb-8 ${
+              selectedAPI === "GEMINI_TRY_ON_BG"
+                ? "grid-cols-1 lg:grid-cols-3"
+                : "grid-cols-1 lg:grid-cols-2"
+            }`}
+          >
             <div className="space-y-6">
               <DropZone
                 title="Select Model"
@@ -920,6 +1123,25 @@ export default function TryOnComponent() {
                 </span>
               </div>
             </div>
+
+            {/* Background Input - Only for GEMINI_TRY_ON_BG */}
+            {selectedAPI === "GEMINI_TRY_ON_BG" && (
+              <div className="space-y-6">
+                <DropZone
+                  title="Select Background"
+                  image={background}
+                  onUpload={(e) => handleUpload(e, "background")}
+                  type="background"
+                />
+                <div className="text-xs text-gray-600 text-center">
+                  <span className="font-medium">Background Scene:</span>
+                  <br />
+                  <span className="text-gray-500">
+                    The AI will place the try-on result in this environment
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 p-8 shadow-sm">
@@ -947,13 +1169,21 @@ export default function TryOnComponent() {
             <div className="mb-6">
               <button
                 onClick={handleTryOn}
-                disabled={!isAuthenticated || !model || !garment || loading}
+                disabled={
+                  !isAuthenticated ||
+                  !model ||
+                  !garment ||
+                  (selectedAPI === "GEMINI_TRY_ON_BG" && !background) ||
+                  loading
+                }
                 className={`w-full py-4 px-6 rounded-lg font-semibold text-lg transition-all ${
                   loading
                     ? "bg-yellow-400 text-yellow-900"
                     : !isAuthenticated
                     ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : !model || !garment
+                    : !model ||
+                      !garment ||
+                      (selectedAPI === "GEMINI_TRY_ON_BG" && !background)
                     ? "bg-gray-300 text-gray-500 cursor-not-allowed"
                     : "bg-cyan-400 text-white-900 hover:bg-cyan-500"
                 }`}
@@ -977,30 +1207,33 @@ export default function TryOnComponent() {
               </button>
             </div>
 
-            <div className="flex justify-center space-x-3 mb-6">
-              {[
-                { key: "performance", label: "Performance", icon: "⚡" },
-                { key: "balanced", label: "Balanced", icon: "⚖️" },
-                { key: "quality", label: "Quality", icon: "💎" },
-              ].map((setting) => (
-                <button
-                  key={setting.key}
-                  onClick={() =>
-                    setSelectedMode(
-                      setting.key as "performance" | "balanced" | "quality"
-                    )
-                  }
-                  className={`px-6 py-3 rounded-lg text-sm font-medium transition-all flex items-center space-x-2 ${
-                    selectedMode === setting.key
-                      ? "bg-yellow-100 text-yellow-800 border-2 border-yellow-200 shadow-sm"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-2 border-transparent hover:shadow-sm"
-                  }`}
-                >
-                  <span>{setting.icon}</span>
-                  <span>{setting.label}</span>
-                </button>
-              ))}
-            </div>
+            {/* Performance Mode Selection - Only for FASHN_TRY_ON */}
+            {selectedAPI === "FASHN_TRY_ON" && (
+              <div className="flex justify-center space-x-3 mb-6">
+                {[
+                  { key: "performance", label: "Performance", icon: "⚡" },
+                  { key: "balanced", label: "Balanced", icon: "⚖️" },
+                  { key: "quality", label: "Quality", icon: "💎" },
+                ].map((setting) => (
+                  <button
+                    key={setting.key}
+                    onClick={() =>
+                      setSelectedMode(
+                        setting.key as "performance" | "balanced" | "quality"
+                      )
+                    }
+                    className={`px-6 py-3 rounded-lg text-sm font-medium transition-all flex items-center space-x-2 ${
+                      selectedMode === setting.key
+                        ? "bg-yellow-100 text-yellow-800 border-2 border-yellow-200 shadow-sm"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-2 border-transparent hover:shadow-sm"
+                    }`}
+                  >
+                    <span>{setting.icon}</span>
+                    <span>{setting.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Advanced Settings - Collapsible */}
             <div className="border border-gray-200 rounded-lg">
@@ -1084,19 +1317,25 @@ export default function TryOnComponent() {
 
               {result && !error && (
                 <div className="space-y-6">
-                  {/* Three-column layout: Model + Garment + Result */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Dynamic layout: Model + Garment [+ Background] + Result */}
+                  <div
+                    className={`grid gap-6 ${
+                      processedBackground
+                        ? "grid-cols-1 md:grid-cols-4"
+                        : "grid-cols-1 md:grid-cols-3"
+                    }`}
+                  >
                     {/* Original Model Image */}
                     <div className="text-center">
                       <h4 className="text-sm font-medium text-gray-700 mb-3">
                         Original Model
                       </h4>
-                      <div className="bg-gray-50 rounded-lg h-64 flex items-center justify-center border-2 border-gray-200">
+                      <div className="bg-gray-50 rounded-lg min-h-80 max-h-96 border-2 border-gray-200 overflow-hidden relative">
                         {processedModel ? (
                           <img
                             src={processedModel}
                             alt="Original model"
-                            className="max-h-full max-w-full object-contain rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
+                            className="w-full h-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
                             onClick={() => setZoomedImage(processedModel)}
                             title="Click to zoom"
                           />
@@ -1113,12 +1352,12 @@ export default function TryOnComponent() {
                       <h4 className="text-sm font-medium text-gray-700 mb-3">
                         Original Garment ({activeTab})
                       </h4>
-                      <div className="bg-gray-50 rounded-lg h-64 flex items-center justify-center border-2 border-gray-200">
+                      <div className="bg-gray-50 rounded-lg min-h-80 max-h-96 border-2 border-cyan-300 shadow-lg overflow-hidden relative">
                         {processedGarment ? (
                           <img
                             src={processedGarment}
                             alt="Original garment"
-                            className="max-h-full max-w-full object-contain rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
+                            className="w-full h-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
                             onClick={() => setZoomedImage(processedGarment)}
                             title="Click to zoom"
                           />
@@ -1130,16 +1369,34 @@ export default function TryOnComponent() {
                       </div>
                     </div>
 
+                    {/* Background Image - Only if used */}
+                    {processedBackground && (
+                      <div className="text-center">
+                        <h4 className="text-sm font-medium text-gray-700 mb-3">
+                          Background Scene
+                        </h4>
+                        <div className="bg-gray-50 rounded-lg min-h-64 max-h-80 border-2 border-gray-200 overflow-hidden relative">
+                          <img
+                            src={processedBackground}
+                            alt="Original background"
+                            className="w-full h-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => setZoomedImage(processedBackground)}
+                            title="Click to zoom"
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     {/* Generated Result */}
                     <div className="text-center">
                       <h4 className="text-sm font-medium text-gray-700 mb-3">
                         AI Generated Result
                       </h4>
-                      <div className="bg-gray-50 rounded-lg h-64 flex items-center justify-center border-2 border-cyan-300 shadow-lg">
+                      <div className="bg-gray-50 rounded-lg min-h-80 max-h-96 border-2 border-cyan-300 shadow-lg overflow-hidden relative">
                         <img
                           src={result}
                           alt="Generated result"
-                          className="max-h-full max-w-full object-contain rounded-lg cursor-pointer hover:opacity-80 transition-opacity hover:scale-105"
+                          className="w-full h-full object-cover cursor-pointer hover:opacity-80 transition-opacity hover:scale-105"
                           onClick={() => setZoomedImage(result)}
                           title="Click to zoom (AI Result)"
                         />
@@ -1152,6 +1409,12 @@ export default function TryOnComponent() {
                     <span className="text-xs">Model</span>
                     <span>→</span>
                     <span className="text-xs">Garment ({activeTab})</span>
+                    {processedBackground && (
+                      <>
+                        <span>→</span>
+                        <span className="text-xs">Background</span>
+                      </>
+                    )}
                     <span>→</span>
                     <span className="text-xs font-semibold text-cyan-600">
                       AI Result

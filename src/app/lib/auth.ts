@@ -1,21 +1,15 @@
 import { LoginCredentials, RegisterData, RegisterResponse, User } from '../types/auth';
+import { API_ENDPOINTS, getAuthHeaders, API_CONFIG } from './api';
 
 // Google OAuth configuration
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-const GOOGLE_REDIRECT_URI = process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/auth/google/callback';
-
-// Your API base URL
-const API_BASE_URL = 'http://localhost:7016/api';
 
 // Authentication service
 export const authService = {
   async register(data: RegisterData): Promise<RegisterResponse> {
-    const response = await fetch(`${API_BASE_URL}/Authentication/Register`, {
+    const response = await fetch(API_ENDPOINTS.AUTH.REGISTER, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
+      headers: API_CONFIG.DEFAULT_HEADERS,
       body: JSON.stringify({
         username: data.username,
         password: data.password,
@@ -34,9 +28,9 @@ export const authService = {
 
   async login(credentials: LoginCredentials): Promise<User> {
     // TODO: Replace with actual login API call
-    const response = await fetch(`${API_BASE_URL}/Authentication/Login`, {
+    const response = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: API_CONFIG.DEFAULT_HEADERS,
       body: JSON.stringify(credentials),
     });
     
@@ -53,18 +47,18 @@ export const authService = {
     const returnUrl = encodeURIComponent(window.location.origin);
     
     // Direct redirect to backend Google OAuth
-    window.location.href = `https://localhost:7016/api/auth/login-google?returnUrl=${returnUrl}`;
+    window.location.href = `${API_ENDPOINTS.AUTH.GOOGLE_LOGIN}?returnUrl=${returnUrl}`;
   },
 
   async logout(): Promise<void> {
     // TODO: Replace with actual API call
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await fetch(API_ENDPOINTS.AUTH.LOGOUT, { method: 'POST' });
   },
 
   async getCurrentUser(): Promise<User | null> {
     // TODO: Replace with actual API call
     try {
-      const response = await fetch('/api/auth/me');
+      const response = await fetch(API_ENDPOINTS.AUTH.ME);
       if (response.ok) {
         return response.json();
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { API } from "../lib/api";
 
 export default function TryOnPage() {
   // const [cloth, setCloth] = useState<string | null>(null);
@@ -35,19 +36,16 @@ export default function TryOnPage() {
     setResult(null);
 
     try {
-      const response = await fetch(
-        "https://localhost:7016/api/Workshop/multiTryOn",
-        {
-          method: "POST",
-          mode: "cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            images,
-            prompt:
-              "Make the person wear the clothes. Keep the background unchanged.",
-          }),
-        }
-      );
+      const response = await fetch(API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON, {
+        method: "POST",
+        mode: "cors",
+        headers: API.CONFIG.DEFAULT_HEADERS,
+        body: JSON.stringify({
+          images,
+          prompt:
+            "Make the person wear the clothes. Keep the background unchanged.",
+        }),
+      });
 
       const data = await response.json();
       if (data.imageBase64) {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { User, Lock, Eye, EyeOff, Mail } from "lucide-react";
 import { authService } from "../../lib/auth";
+import { API } from "../../lib/api";
 
 // Google SVG Icon Component
 const GoogleIcon = () => (
@@ -94,7 +95,7 @@ export const SignUpForm = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch("https://localhost:7016/api/auth/Register", {
+      const response = await fetch(API.ENDPOINTS.AUTH.REGISTER, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

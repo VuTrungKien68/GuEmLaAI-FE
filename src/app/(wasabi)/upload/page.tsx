@@ -59,10 +59,6 @@ const WasabiPage = () => {
         },
       });
 
-      console.log("Response status:", response.status);
-      console.log("Response ok:", response.ok);
-      console.log("Response headers:", [...response.headers.entries()]);
-
       if (response.ok) {
         try {
           const responseData = await response.json();

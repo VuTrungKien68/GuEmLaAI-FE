@@ -21,12 +21,13 @@ const API_BASE_URLS = {
 export const API_ENDPOINTS = {
   // Authentication endpoints
   AUTH: {
-    REGISTER: `${API_BASE_URLS.BACKEND}/api/Authentication/Register`,
+    REGISTER: `${API_BASE_URLS.BACKEND}/api/auth/register`,
     LOGIN: `${API_BASE_URLS.BACKEND}/api/Authentication/Login`,
     GOOGLE_LOGIN: `${API_BASE_URLS.BACKEND}/api/auth/login-google`,
     LOGOUT: '/api/auth/logout', // Frontend route
     ME: '/api/auth/me', // Frontend route
     LEGACY_LOGIN: `${API_BASE_URLS.BACKEND}/api/auth/Login`,
+    VERIFY: `${API_BASE_URLS.BACKEND}/api/auth/verify`,
   },
   
   // Workshop/AI Try-On endpoints

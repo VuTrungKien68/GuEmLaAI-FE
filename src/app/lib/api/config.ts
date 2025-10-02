@@ -28,6 +28,8 @@ export const API_ENDPOINTS = {
     ME: '/api/auth/me', // Frontend route
     LEGACY_LOGIN: `${API_BASE_URLS.BACKEND}/api/auth/Login`,
     VERIFY: `${API_BASE_URLS.BACKEND}/api/auth/verify`,
+    FORGOT_PASSWORD: `${API_BASE_URLS.BACKEND}/api/auth/forgot-password/request`,
+    RESET_PASSWORD: `${API_BASE_URLS.BACKEND}/api/auth/forgot-password/reset`,
   },
   
   // Workshop/AI Try-On endpoints

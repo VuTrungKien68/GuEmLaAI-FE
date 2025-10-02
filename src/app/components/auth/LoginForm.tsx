@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { authService } from "../../lib/auth";
 import { API } from "../../lib/api";
@@ -37,6 +37,24 @@ export const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const searchParams = useSearchParams();
+  const showVerificationMessage = searchParams.get("verified") === "true";
+  const [showMessage, setShowMessage] = useState(false);
+  const [isMounted, setIsMounted] = useState(false); // for DOM mounting
+
+  useEffect(() => {
+    if (showVerificationMessage) {
+      setIsMounted(true); // mount the message
+      setShowMessage(true);
+
+      const timer = setTimeout(() => {
+        setShowMessage(false);
+        setTimeout(() => setIsMounted(false), 500);
+      }, 2000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [showVerificationMessage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,6 +135,15 @@ export const LoginForm = () => {
 
   return (
     <div className="bg-white p-8 rounded-lg shadow-lg">
+
+      {isMounted && (
+        <p
+          className={`text-green-600 font-medium text-center transition-opacity duration-500 ${showMessage ? "opacity-100" : "opacity-0"
+            }`}
+        >
+          Please check your email to verify your account before logging in.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Email Input */}
         <div>

@@ -66,6 +66,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Debug: Log user state
   console.log("Sidebar - user state:", user);
@@ -171,6 +172,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         break;
       case "faq":
         router.push("/faq");
+        break;
+      case "test":
+        setIsModalOpen(true);
         break;
     }
     onNavigationClick?.(itemId);

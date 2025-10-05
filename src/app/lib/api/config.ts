@@ -42,6 +42,18 @@ export const API_ENDPOINTS = {
     HEALTH_CHECK: `${API_BASE_URLS.BACKEND}`,
   },
   
+  // Board/Wardrobe endpoints
+  BOARD: {
+    GET_USER_BOARDS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Board/${userId}/boards`,
+    CREATE_BOARD: `${API_BASE_URLS.BACKEND}/api/Board/create`,
+    GET_BOARD_IMAGES: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/${boardId}/images`,
+    GET_HISTORY_BOARD_IMAGES: (userId: number, urlExpiryMinutes: number = 60) => `${API_BASE_URLS.BACKEND}/api/Board/history/${userId}/images?urlExpiryMinutes=${urlExpiryMinutes}`,
+    SAVE_IMAGE_TO_BOARD: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/save-to-board?boardId=${boardId}`,
+    SAVE_URL_TO_BOARD: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/save-url-to-board?boardId=${boardId}`,
+    REMOVE_BOARD: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/remove-board/${boardId}`,
+    REMOVE_IMAGE: (imageId: number) => `${API_BASE_URLS.BACKEND}/api/Board/remove-image/${imageId}`,
+  },
+  
   // Google OAuth
   GOOGLE: {
     REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,

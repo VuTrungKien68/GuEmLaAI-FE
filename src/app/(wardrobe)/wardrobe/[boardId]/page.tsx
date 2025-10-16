@@ -1,8 +1,9 @@
 "use client";
 
 import { Header, Sidebar } from "../../../components";
+import { Button, Container, Grid } from "../../../components/ui";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Plus, MoreHorizontal, Trash2, X } from "lucide-react";
+import { ArrowLeft, Plus, MoreHorizontal, Trash2, X, Menu } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useRouter, useParams } from "next/navigation";
 import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
@@ -29,6 +30,7 @@ export default function BoardDetailPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [imageToDelete, setImageToDelete] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // Fetch board details and images
   useEffect(() => {
@@ -109,16 +111,45 @@ export default function BoardDetailPage() {
         });
         setImageLoadingStates(loadingStates);
 
-        // TODO: Fetch board details if needed (title, description, etc.)
-        // For now, we'll create a basic board object
-        setBoard({
-          id: parseInt(boardId),
-          title: `Board ${boardId}`,
-          description: null,
-          createdAt: new Date().toISOString(),
-          coverImageId: null,
-          coverImageUrl: null,
+        // Fetch board details from user's boards
+        const boardsEndpoint = API_ENDPOINTS.BOARD.GET_USER_BOARDS(user.id);
+        const boardsResponse = await fetch(boardsEndpoint, {
+          headers: getAuthHeaders(token),
         });
+
+        if (boardsResponse.ok) {
+          const boardsData = await boardsResponse.json();
+          const userBoards = boardsData.boards || [];
+          const currentBoard = userBoards.find(
+            (b: Board) => b.id === parseInt(boardId)
+          );
+
+          if (currentBoard) {
+            console.log("📋 Found board details:", currentBoard);
+            setBoard(currentBoard);
+          } else {
+            console.warn("⚠️ Board not found in user's boards, using default");
+            setBoard({
+              id: parseInt(boardId),
+              title: `Board ${boardId}`,
+              description: null,
+              createdAt: new Date().toISOString(),
+              coverImageId: null,
+              coverImageUrl: null,
+            });
+          }
+        } else {
+          // Fallback if board details fetch fails
+          console.warn("⚠️ Failed to fetch board details, using default");
+          setBoard({
+            id: parseInt(boardId),
+            title: `Board ${boardId}`,
+            description: null,
+            createdAt: new Date().toISOString(),
+            coverImageId: null,
+            coverImageUrl: null,
+          });
+        }
       } catch (err) {
         console.error("Error fetching board data:", err);
         if (err instanceof TypeError && err.message.includes("fetch")) {
@@ -271,27 +302,72 @@ export default function BoardDetailPage() {
       />
 
       <div className="flex h-screen">
-        {/* Sidebar */}
-        <Sidebar
-          onCreateNew={() => handleSidebarAction("create-new")}
-          onNavigationClick={(itemId) =>
-            handleSidebarAction("navigation", itemId)
-          }
-          onInviteMembers={() => handleSidebarAction("invite-members")}
-          onCreateSpace={() => handleSidebarAction("create-space")}
-        />
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar
+            onCreateNew={() => handleSidebarAction("create-new")}
+            onNavigationClick={(itemId) =>
+              handleSidebarAction("navigation", itemId)
+            }
+            onInviteMembers={() => handleSidebarAction("invite-members")}
+            onCreateSpace={() => handleSidebarAction("create-space")}
+          />
+        </div>
+
+        {/* Mobile Sidebar Overlay */}
+        {isMobileSidebarOpen && (
+          <div className="lg:hidden fixed inset-0 z-50">
+            <div
+              className="absolute inset-0 backdrop-blur-sm bg-opacity-50"
+              onClick={() => setIsMobileSidebarOpen(false)}
+            />
+            <div className="absolute left-0 top-0 h-full w-64 bg-white shadow-xl">
+              <Sidebar
+                onCreateNew={() => {
+                  handleSidebarAction("create-new");
+                  setIsMobileSidebarOpen(false);
+                }}
+                onNavigationClick={(itemId) => {
+                  handleSidebarAction("navigation", itemId);
+                  setIsMobileSidebarOpen(false);
+                }}
+                onInviteMembers={() => {
+                  handleSidebarAction("invite-members");
+                  setIsMobileSidebarOpen(false);
+                }}
+                onCreateSpace={() => {
+                  handleSidebarAction("create-space");
+                  setIsMobileSidebarOpen(false);
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto bg-white">
-          <div className="max-w-7xl mx-auto px-8 py-8">
-            {/* Back Button */}
-            <button
-              onClick={handleBack}
-              className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 mb-6 transition-colors"
-            >
-              <ArrowLeft size={20} />
-              <span className="font-medium">Back to Wardrobe</span>
-            </button>
+          <Container maxWidth="xl">
+            {/* Mobile Menu Button & Back Button */}
+            <div className="flex items-center gap-2 mb-6">
+              <Button
+                variant="ghost"
+                size="md"
+                icon={Menu}
+                onClick={() => setIsMobileSidebarOpen(true)}
+                className="lg:hidden"
+              >
+                Menu
+              </Button>
+              <Button
+                variant="ghost"
+                size="md"
+                icon={ArrowLeft}
+                onClick={handleBack}
+              >
+                <span className="hidden sm:inline">Back to Wardrobe</span>
+                <span className="sm:hidden">Back</span>
+              </Button>
+            </div>
 
             {loading ? (
               <>
@@ -300,13 +376,13 @@ export default function BoardDetailPage() {
                   <div className="skeleton h-10 w-64 mb-2"></div>
                   <div className="skeleton h-4 w-96"></div>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <Grid cols={{ default: 2, sm: 3, md: 4, lg: 5 }} gap={4}>
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                     <div key={i} className="flex flex-col gap-3">
                       <div className="skeleton aspect-square rounded-2xl w-full"></div>
                     </div>
                   ))}
-                </div>
+                </Grid>
               </>
             ) : error ? (
               <div className="flex items-center justify-center py-16">
@@ -330,40 +406,43 @@ export default function BoardDetailPage() {
                     Error Loading Board
                   </h3>
                   <p className="text-sm text-gray-600 mb-4">{error}</p>
-                  <button
+                  <Button
+                    variant="danger"
+                    size="md"
                     onClick={() => window.location.reload()}
-                    className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
                   >
                     Retry
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
               <>
                 {/* Board Header */}
                 <div className="mb-8">
-                  <div className="flex items-start justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div>
-                      <h1 className="text-4xl font-bold text-gray-900 mb-2">
+                      <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">
                         {board?.title || "Board"}
                       </h1>
                       {board?.description && (
-                        <p className="text-gray-600">{board.description}</p>
+                        <p className="text-sm sm:text-base text-gray-600">
+                          {board.description}
+                        </p>
                       )}
                       <p className="text-sm text-gray-500 mt-2">
                         {images.length}{" "}
                         {images.length === 1 ? "image" : "images"}
                       </p>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => setUploadModalOpen(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2"
-                      >
-                        <Plus size={20} />
-                        <span>Upload Image</span>
-                      </button>
-                    </div>
+                    <Button
+                      variant="primary"
+                      size="md"
+                      icon={Plus}
+                      onClick={() => setUploadModalOpen(true)}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      Upload Image
+                    </Button>
                   </div>
                 </div>
 
@@ -382,7 +461,7 @@ export default function BoardDetailPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  <Grid cols={{ default: 2, sm: 3, md: 4, lg: 5 }} gap={4}>
                     {images.map((image, index) => (
                       <div
                         key={image.id}
@@ -433,15 +512,15 @@ export default function BoardDetailPage() {
                           </button>
 
                           {/* Hover overlay */}
-                          <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-20 transition-opacity duration-200"></div>
+                          <div className="absolute inset-0 backdrop-blur-sm opacity-0 group-hover:opacity-20 transition-opacity duration-200"></div>
                         </div>
                       </div>
                     ))}
-                  </div>
+                  </Grid>
                 )}
               </>
             )}
-          </div>
+          </Container>
         </main>
       </div>
 
@@ -492,30 +571,26 @@ export default function BoardDetailPage() {
 
             {/* Buttons */}
             <div className="flex gap-3">
-              <button
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={handleDeleteCancel}
                 disabled={deleting}
-                className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                fullWidth
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
+                size="md"
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
-                className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                loading={deleting}
+                icon={!deleting ? Trash2 : undefined}
+                fullWidth
               >
-                {deleting ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
-                    Deleting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 size={18} />
-                    Delete
-                  </>
-                )}
-              </button>
+                {deleting ? "Deleting..." : "Delete"}
+              </Button>
             </div>
           </div>
         </div>

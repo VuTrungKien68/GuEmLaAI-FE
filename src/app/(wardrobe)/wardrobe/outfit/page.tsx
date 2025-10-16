@@ -1,0 +1,1406 @@
+"use client";
+
+import React, { useRef, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Canvas, FabricImage } from "fabric";
+import { Trash2, RotateCw, Menu, X, Search } from "lucide-react";
+import { Header, Sidebar } from "../../../components";
+import { useAuth } from "../../../contexts/AuthContext";
+import {
+  API_ENDPOINTS,
+  getAuthHeaders,
+  getProxiedImageUrl,
+} from "../../../lib/api/config";
+import { Item } from "../../../types";
+
+const OutfitPage = () => {
+  const { user } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fabricCanvasRef = useRef<Canvas | null>(null);
+  const [selectedObject, setSelectedObject] = useState<any>(null);
+  const [canvasReady, setCanvasReady] = useState(false);
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  // Item selection modal states
+  const [showItemModal, setShowItemModal] = useState(false);
+  const [items, setItems] = useState<Item[]>([]);
+  const [selectedItems, setSelectedItems] = useState<Set<number>>(new Set());
+  const [itemsLoading, setItemsLoading] = useState(false);
+  const [itemSearchQuery, setItemSearchQuery] = useState("");
+  const [filterCategory, setFilterCategory] = useState<
+    "ALL" | "TOPS" | "BOTTOMS"
+  >("ALL");
+
+  // Store metadata for images
+  const imageMetadataRef = useRef<
+    Map<
+      any,
+      {
+        type: "url";
+        url?: string;
+        itemId?: number;
+        imagePreview?: string;
+      }
+    >
+  >(new Map());
+
+  // Save outfit modal states
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [outfitName, setOutfitName] = useState("");
+  const [outfitComment, setOutfitComment] = useState("");
+  const [outfitIsPublic, setOutfitIsPublic] = useState(false);
+  const [outfitIsFavorite, setOutfitIsFavorite] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Edit mode states
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editingOutfitId, setEditingOutfitId] = useState<number | null>(null);
+  const [isLoadingOutfit, setIsLoadingOutfit] = useState(false);
+
+  // Initialize Fabric.js Canvas with responsive sizing
+  useEffect(() => {
+    if (canvasRef.current && !fabricCanvasRef.current) {
+      const getCanvasSize = () => {
+        const screenWidth = window.innerWidth;
+        let canvasWidth: number;
+
+        if (screenWidth < 768) {
+          canvasWidth = Math.min(screenWidth - 32, 400); // 32px for padding (16px each side)
+        } else {
+          canvasWidth = 800;
+        }
+
+        // Maintain 4:3 aspect ratio
+        const canvasHeight = (canvasWidth * 3) / 4;
+
+        return { width: canvasWidth, height: canvasHeight };
+      };
+
+      const { width, height } = getCanvasSize();
+
+      const canvas = new Canvas(canvasRef.current, {
+        width,
+        height,
+        backgroundColor: "#f3f4f6",
+        selection: true,
+      });
+
+      fabricCanvasRef.current = canvas;
+      setCanvasReady(true);
+
+      canvas.on("selection:created", (e) => {
+        setSelectedObject(e.selected?.[0] || null);
+      });
+
+      canvas.on("selection:updated", (e) => {
+        setSelectedObject(e.selected?.[0] || null);
+      });
+
+      canvas.on("selection:cleared", () => {
+        setSelectedObject(null);
+      });
+
+      const handleResize = () => {
+        const { width: newWidth, height: newHeight } = getCanvasSize();
+        const currentWidth = canvas.width;
+        const currentHeight = canvas.height;
+
+        if (currentWidth !== newWidth || currentHeight !== newHeight) {
+          const scaleX = newWidth / currentWidth!;
+          const scaleY = newHeight / currentHeight!;
+
+          canvas.setDimensions({ width: newWidth, height: newHeight });
+
+          const objects = canvas.getObjects();
+          objects.forEach((obj) => {
+            obj.scaleX = (obj.scaleX || 1) * scaleX;
+            obj.scaleY = (obj.scaleY || 1) * scaleY;
+            obj.left = (obj.left || 0) * scaleX;
+            obj.top = (obj.top || 0) * scaleY;
+            obj.setCoords();
+          });
+
+          canvas.renderAll();
+        }
+      };
+
+      window.addEventListener("resize", handleResize);
+
+      return () => {
+        window.removeEventListener("resize", handleResize);
+        canvas.dispose();
+        fabricCanvasRef.current = null;
+      };
+    }
+  }, []);
+
+  // Check for outfitId URL parameter and load outfit if present
+  useEffect(() => {
+    const loadOutfitForEditing = async () => {
+      // Get outfitId from URL parameter
+      const outfitIdParam = searchParams.get("outfitId");
+
+      if (!outfitIdParam || !canvasReady) {
+        return;
+      }
+
+      const outfitId = parseInt(outfitIdParam, 10);
+      if (isNaN(outfitId)) {
+        alert("Invalid outfit ID");
+        return;
+      }
+
+      setIsLoadingOutfit(true);
+
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+          alert("Please login to edit outfit");
+          router.push("/login");
+          return;
+        }
+
+        console.log("Fetching outfit with ID:", outfitId);
+
+        // Fetch outfit details from API
+        const response = await fetch(
+          API_ENDPOINTS.OUTFIT.GET_OUTFIT(outfitId),
+          {
+            headers: getAuthHeaders(token),
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch outfit details");
+        }
+
+        const outfitData = await response.json();
+        console.log("Loaded outfit data:", outfitData);
+
+        // Set edit mode and outfit ID
+        setIsEditMode(true);
+        setEditingOutfitId(outfitData.id);
+
+        // Pre-fill form fields
+        setOutfitName(outfitData.name || "");
+        setOutfitComment(outfitData.comment || "");
+        setOutfitIsPublic(outfitData.isPublic || false);
+        setOutfitIsFavorite(outfitData.isFavorite || false);
+
+        // Load the JsonTemplate onto canvas
+        if (outfitData.jsonTemplate) {
+          console.log("Loading JsonTemplate onto canvas...");
+          // Parse if it's a string, otherwise use directly
+          const jsonTemplate =
+            typeof outfitData.jsonTemplate === "string"
+              ? JSON.parse(outfitData.jsonTemplate)
+              : outfitData.jsonTemplate;
+
+          await importCanvasFromJSON(jsonTemplate);
+        }
+      } catch (error) {
+        console.error("Error loading outfit:", error);
+        alert(
+          `Failed to load outfit: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`
+        );
+        // Redirect to create mode on error
+        router.push("/wardrobe/outfit");
+      } finally {
+        setIsLoadingOutfit(false);
+      }
+    };
+
+    loadOutfitForEditing();
+  }, [canvasReady, searchParams, router]);
+
+  const loadImageFromURL = (
+    imageUrl: string,
+    itemMetadata?: { itemId: number; imagePreview: string }
+  ) => {
+    if (!fabricCanvasRef.current) {
+      console.error("Canvas not initialized");
+      return;
+    }
+
+    const proxiedUrl = getProxiedImageUrl(imageUrl);
+
+    FabricImage.fromURL(proxiedUrl, {
+      crossOrigin: "anonymous", // Important for CORS if needed
+    })
+      .then((img) => {
+        if (!fabricCanvasRef.current) return;
+
+        const canvas = fabricCanvasRef.current;
+        const maxWidth = canvas.width! * 0.8;
+        const maxHeight = canvas.height! * 0.8;
+
+        if (img.width! > maxWidth || img.height! > maxHeight) {
+          const scaleX = maxWidth / img.width!;
+          const scaleY = maxHeight / img.height!;
+          const scale = Math.min(scaleX, scaleY);
+          img.scale(scale);
+        }
+
+        img.set({
+          left: canvas.width! / 2,
+          top: canvas.height! / 2,
+          originX: "center",
+          originY: "center",
+        });
+
+        imageMetadataRef.current.set(img, {
+          type: "url",
+          url: imageUrl,
+          itemId: itemMetadata?.itemId,
+          imagePreview: itemMetadata?.imagePreview,
+        });
+
+        canvas.add(img);
+        canvas.setActiveObject(img);
+        canvas.renderAll();
+      })
+      .catch((error) => {
+        console.error("Error loading image from URL:", error);
+        alert(
+          "Failed to load image from URL. Please check the URL and try again."
+        );
+      });
+  };
+  const handleLoadFromUrlInput = () => {
+    if (!imageUrlInput.trim()) {
+      alert("Please enter a valid image URL");
+      return;
+    }
+
+    loadImageFromURL(imageUrlInput);
+    setImageUrlInput(""); // Clear input after loading
+  };
+
+  const handleUrlInputKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleLoadFromUrlInput();
+    }
+  };
+
+  const deleteSelectedObject = () => {
+    if (!fabricCanvasRef.current || !selectedObject) return;
+    fabricCanvasRef.current.remove(selectedObject);
+    fabricCanvasRef.current.renderAll();
+    setSelectedObject(null);
+  };
+  const rotateObject = () => {
+    if (!fabricCanvasRef.current || !selectedObject) return;
+    const currentAngle = selectedObject.angle || 0;
+    selectedObject.rotate(currentAngle + 15);
+    fabricCanvasRef.current.renderAll();
+  };
+
+  const scaleObject = (factor: number) => {
+    if (!fabricCanvasRef.current || !selectedObject) return;
+    const currentScaleX = selectedObject.scaleX || 1;
+    const currentScaleY = selectedObject.scaleY || 1;
+    selectedObject.scale(currentScaleX * factor);
+    fabricCanvasRef.current.renderAll();
+  };
+
+  const clearCanvas = () => {
+    if (!fabricCanvasRef.current) return;
+    fabricCanvasRef.current.clear();
+    fabricCanvasRef.current.backgroundColor = "#f3f4f6";
+    fabricCanvasRef.current.renderAll();
+    setSelectedObject(null);
+
+    // Also reset edit mode and form fields
+    setIsEditMode(false);
+    setEditingOutfitId(null);
+    setOutfitName("");
+    setOutfitComment("");
+    setOutfitIsPublic(false);
+    setOutfitIsFavorite(false);
+  };
+
+  const prepareCanvasJSONForDatabase = () => {
+    if (!fabricCanvasRef.current) return null;
+
+    const canvasJSON = fabricCanvasRef.current.toJSON();
+
+    // Get current canvas size to calculate reverse scaling
+    const ORIGINAL_CANVAS_WIDTH = 800;
+    const ORIGINAL_CANVAS_HEIGHT = 600;
+    const currentCanvasWidth = fabricCanvasRef.current.width || 800;
+    const currentCanvasHeight = fabricCanvasRef.current.height || 600;
+
+    // Calculate reverse scale ratio to normalize back to 800x600
+    const reverseScaleRatioX = ORIGINAL_CANVAS_WIDTH / currentCanvasWidth;
+    const reverseScaleRatioY = ORIGINAL_CANVAS_HEIGHT / currentCanvasHeight;
+
+    console.log("💾 Normalizing positions to 800x600:", {
+      current: `${currentCanvasWidth}x${currentCanvasHeight}`,
+      original: `${ORIGINAL_CANVAS_WIDTH}x${ORIGINAL_CANVAS_HEIGHT}`,
+      reverseScaleRatioX,
+      reverseScaleRatioY,
+    });
+
+    if (canvasJSON.objects && Array.isArray(canvasJSON.objects)) {
+      const objects = fabricCanvasRef.current.getObjects();
+
+      canvasJSON.objects = canvasJSON.objects.map((obj: any, index: number) => {
+        const fabricObj = objects[index];
+        const metadata = imageMetadataRef.current.get(fabricObj);
+
+        console.log(`🔍 Processing object ${index}:`, {
+          type: obj.type,
+          hasMetadata: !!metadata,
+          metadata: metadata,
+        });
+
+        if ((obj.type === "image" || obj.type === "Image") && metadata) {
+          const cleanObj = { ...obj };
+
+          // Normalize positions back to 800x600 coordinate system
+          cleanObj.left = obj.left * reverseScaleRatioX;
+          cleanObj.top = obj.top * reverseScaleRatioY;
+          cleanObj.scaleX = obj.scaleX * reverseScaleRatioX;
+          cleanObj.scaleY = obj.scaleY * reverseScaleRatioY;
+
+          console.log(`📏 Normalized positions:`, {
+            original: {
+              left: obj.left,
+              top: obj.top,
+              scaleX: obj.scaleX,
+              scaleY: obj.scaleY,
+            },
+            normalized: {
+              left: cleanObj.left,
+              top: cleanObj.top,
+              scaleX: cleanObj.scaleX,
+              scaleY: cleanObj.scaleY,
+            },
+          });
+
+          // Use imagePreview (which contains the name attribute) for src
+          if (metadata.imagePreview) {
+            cleanObj.src = metadata.imagePreview;
+            cleanObj.name = metadata.imagePreview; // Also set name attribute
+            console.log(`✅ Set src and name to: ${metadata.imagePreview}`);
+          } else {
+            delete cleanObj.src;
+            delete cleanObj.name;
+          }
+          return cleanObj;
+        }
+
+        return obj;
+      });
+    }
+
+    return canvasJSON;
+  };
+
+  const exportCanvasAsJSON = () => {
+    if (!fabricCanvasRef.current) return;
+    setShowSaveModal(true);
+  };
+
+  const saveOutfitToDatabase = async () => {
+    if (!user || !fabricCanvasRef.current) return;
+
+    setIsSaving(true);
+
+    try {
+      const jsonTemplate = prepareCanvasJSONForDatabase();
+      if (!jsonTemplate) {
+        alert("Failed to prepare outfit data");
+        setIsSaving(false);
+        return;
+      }
+
+      // Generate canvas preview image (PNG)
+      const dataURL = fabricCanvasRef.current.toDataURL({
+        format: "png",
+        quality: 0.9,
+        multiplier: 2,
+      });
+
+      // Convert data URL to Blob
+      const response = await fetch(dataURL);
+      const blob = await response.blob();
+
+      // Create FormData with PascalCase keys to match backend
+      const formData = new FormData();
+
+      // For CREATE, userId is required
+      if (!isEditMode) {
+        formData.append("UserId", user.id.toString());
+      }
+
+      // JsonTemplate - always send
+      formData.append("JsonTemplate", JSON.stringify(jsonTemplate));
+
+      // ImageFile - always send for CREATE, optional for UPDATE
+      formData.append("ImageFile", blob, `outfit-${Date.now()}.png`);
+
+      // Optional fields - use PascalCase
+      if (outfitName.trim()) {
+        formData.append("Name", outfitName.trim());
+      }
+
+      if (outfitComment.trim()) {
+        formData.append("Comment", outfitComment.trim());
+      }
+
+      formData.append("IsPublic", outfitIsPublic.toString());
+      formData.append("IsFavorite", outfitIsFavorite.toString());
+
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        alert("Authentication token not found. Please log in again.");
+        setIsSaving(false);
+        return;
+      }
+
+      // Determine if we're creating or updating
+      const endpoint =
+        isEditMode && editingOutfitId
+          ? API_ENDPOINTS.OUTFIT.UPDATE_OUTFIT(editingOutfitId)
+          : API_ENDPOINTS.OUTFIT.CREATE_OUTFIT;
+
+      const method = isEditMode && editingOutfitId ? "PUT" : "POST";
+
+      const apiResponse = await fetch(endpoint, {
+        method: method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (!apiResponse.ok) {
+        const errorText = await apiResponse.text();
+        throw new Error(
+          errorText || `Failed to ${isEditMode ? "update" : "save"} outfit`
+        );
+      }
+
+      setShowSaveModal(false);
+      setOutfitName("");
+      setOutfitComment("");
+      setOutfitIsPublic(false);
+      setOutfitIsFavorite(false);
+
+      // Reset edit mode
+      setIsEditMode(false);
+      setEditingOutfitId(null);
+
+      alert(`Outfit ${isEditMode ? "updated" : "saved"} successfully! 🎉`);
+
+      router.push("/wardrobe?tab=outfit");
+    } catch (error) {
+      console.error("Error saving outfit:", error);
+      alert(
+        `Failed to save outfit: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const importCanvasFromJSON = async (jsonData: any) => {
+    console.log("🎨 importCanvasFromJSON called with data:", jsonData);
+
+    if (!fabricCanvasRef.current) {
+      console.log("❌ Canvas not ready");
+      return;
+    }
+
+    fabricCanvasRef.current.clear();
+    fabricCanvasRef.current.backgroundColor = jsonData.background || "#f3f4f6";
+    fabricCanvasRef.current.renderAll();
+    imageMetadataRef.current.clear();
+
+    if (!jsonData.objects || !Array.isArray(jsonData.objects)) {
+      console.log("❌ No objects array found in JSON");
+      return;
+    }
+
+    // Calculate scale ratio between saved canvas size and current canvas size
+    // Assume JSON was created on 800x600 canvas (standard desktop size)
+    const ORIGINAL_CANVAS_WIDTH = 800;
+    const ORIGINAL_CANVAS_HEIGHT = 600;
+    const currentCanvasWidth = fabricCanvasRef.current.width || 800;
+    const currentCanvasHeight = fabricCanvasRef.current.height || 600;
+
+    const scaleRatioX = currentCanvasWidth / ORIGINAL_CANVAS_WIDTH;
+    const scaleRatioY = currentCanvasHeight / ORIGINAL_CANVAS_HEIGHT;
+
+    console.log("📐 Canvas scaling:", {
+      original: `${ORIGINAL_CANVAS_WIDTH}x${ORIGINAL_CANVAS_HEIGHT}`,
+      current: `${currentCanvasWidth}x${currentCanvasHeight}`,
+      scaleRatioX,
+      scaleRatioY,
+    });
+
+    for (let i = 0; i < jsonData.objects.length; i++) {
+      const objData = jsonData.objects[i];
+
+      const isImageType = objData.type === "image" || objData.type === "Image";
+
+      if (isImageType && objData.imageSource) {
+        try {
+          if (objData.imageSource.type === "url") {
+            const proxiedUrl = getProxiedImageUrl(objData.imageSource.url);
+
+            const img = await FabricImage.fromURL(proxiedUrl, {
+              crossOrigin: "anonymous",
+            });
+
+            imageMetadataRef.current.set(img, {
+              type: "url",
+              url: objData.imageSource.url,
+            });
+
+            // Scale positions and sizes based on current canvas size
+            const scaledLeft = objData.left * scaleRatioX;
+            const scaledTop = objData.top * scaleRatioY;
+            const scaledScaleX = objData.scaleX * scaleRatioX;
+            const scaledScaleY = objData.scaleY * scaleRatioY;
+
+            console.log("🎯 Applying scaled transformations:", {
+              original: {
+                left: objData.left,
+                top: objData.top,
+                scaleX: objData.scaleX,
+                scaleY: objData.scaleY,
+              },
+              scaled: {
+                left: scaledLeft,
+                top: scaledTop,
+                scaleX: scaledScaleX,
+                scaleY: scaledScaleY,
+              },
+            });
+
+            img.set({
+              left: scaledLeft,
+              top: scaledTop,
+              scaleX: scaledScaleX,
+              scaleY: scaledScaleY,
+              angle: objData.angle,
+              originX: objData.originX,
+              originY: objData.originY,
+              flipX: objData.flipX || false,
+              flipY: objData.flipY || false,
+              opacity: objData.opacity !== undefined ? objData.opacity : 1,
+            });
+
+            fabricCanvasRef.current.add(img);
+            console.log("✅ Image added to canvas at scaled position:", {
+              left: img.left,
+              top: img.top,
+              scaleX: img.scaleX,
+              scaleY: img.scaleY,
+            });
+
+            fabricCanvasRef.current.renderAll();
+          }
+        } catch (error) {
+          alert(`Failed to load image from URL: ${objData.imageSource?.url}`);
+        }
+      } else if (isImageType && objData.src) {
+        console.log(
+          `✅ Found image with src (presigned URL from backend), loading directly`
+        );
+        try {
+          // Backend already injected presigned URL into src, use it directly
+          const img = await FabricImage.fromURL(objData.src, {
+            crossOrigin: "anonymous",
+          });
+
+          // Store the name attribute in metadata so we can use it when saving
+          if (objData.name) {
+            imageMetadataRef.current.set(img, {
+              type: "url",
+              url: objData.src,
+              imagePreview: objData.name, // Store the name attribute
+            });
+            console.log(`📝 Stored name attribute for image: ${objData.name}`);
+          }
+
+          // Scale positions and sizes based on current canvas size
+          const scaledLeft = objData.left * scaleRatioX;
+          const scaledTop = objData.top * scaleRatioY;
+          const scaledScaleX = objData.scaleX * scaleRatioX;
+          const scaledScaleY = objData.scaleY * scaleRatioY;
+
+          console.log("🎯 Applying scaled transformations:", {
+            original: {
+              left: objData.left,
+              top: objData.top,
+              scaleX: objData.scaleX,
+              scaleY: objData.scaleY,
+            },
+            scaled: {
+              left: scaledLeft,
+              top: scaledTop,
+              scaleX: scaledScaleX,
+              scaleY: scaledScaleY,
+            },
+          });
+
+          img.set({
+            left: scaledLeft,
+            top: scaledTop,
+            scaleX: scaledScaleX,
+            scaleY: scaledScaleY,
+            angle: objData.angle,
+            originX: objData.originX,
+            originY: objData.originY,
+            flipX: objData.flipX || false,
+            flipY: objData.flipY || false,
+            opacity: objData.opacity !== undefined ? objData.opacity : 1,
+          });
+
+          fabricCanvasRef.current.add(img);
+          console.log(
+            "✅ Image loaded successfully from presigned URL with scaled position"
+          );
+          fabricCanvasRef.current.renderAll();
+        } catch (error) {
+          console.error("❌ Error loading image from src:", error);
+        }
+      } else {
+        console.log("⏭️ Skipping object:", {
+          type: objData.type,
+          hasImageSource: !!objData.imageSource,
+          hasSrc: !!objData.src,
+        });
+      }
+    }
+
+    fabricCanvasRef.current.renderAll();
+  };
+
+  const handleHeaderAction = (action: string) => {
+    console.log(`Header action: ${action}`);
+  };
+
+  const handleSidebarAction = (action: string, itemId?: string) => {
+    console.log(`Sidebar action: ${action}`, itemId);
+  };
+
+  const fetchUserItems = async () => {
+    if (!user?.id) {
+      alert("Please login to load items");
+      return;
+    }
+
+    setItemsLoading(true);
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        throw new Error("Authentication token not found. Please login again.");
+      }
+
+      const endpoint = API_ENDPOINTS.ITEM.GET_USER_ITEMS(user.id);
+      const response = await fetch(endpoint, {
+        headers: getAuthHeaders(token),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch items: ${response.statusText}`);
+      }
+
+      const data: Item[] = await response.json();
+      setItems(data);
+    } catch (error) {
+      console.error("Error fetching items:", error);
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Failed to load items. Please try again."
+      );
+    } finally {
+      setItemsLoading(false);
+    }
+  };
+
+  const openItemModal = () => {
+    setShowItemModal(true);
+    fetchUserItems();
+  };
+
+  const closeItemModal = () => {
+    setShowItemModal(false);
+    setSelectedItems(new Set());
+    setItemSearchQuery("");
+    setFilterCategory("ALL");
+  };
+
+  const toggleItemSelection = (itemId: number) => {
+    setSelectedItems((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(itemId)) {
+        newSet.delete(itemId);
+      } else {
+        newSet.add(itemId);
+      }
+      return newSet;
+    });
+  };
+
+  const addSelectedItemsToCanvas = () => {
+    if (selectedItems.size === 0) {
+      alert("Please select at least one item");
+      return;
+    }
+
+    const itemsToAdd = items.filter((item) => selectedItems.has(item.id));
+
+    itemsToAdd.forEach((item, index) => {
+      if (item.imageUrl) {
+        loadImageFromURL(item.imageUrl, {
+          itemId: item.id,
+          imagePreview: item.imagePreview,
+        });
+      }
+    });
+
+    closeItemModal();
+  };
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Loading Overlay */}
+      {isLoadingOutfit && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4">
+            <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-purple-600"></div>
+            <p className="text-lg font-semibold text-gray-900">
+              Loading Outfit...
+            </p>
+            <p className="text-sm text-gray-600">
+              Please wait while we prepare your canvas
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Header */}
+      <Header
+        onUpgrade={() => handleHeaderAction("upgrade")}
+        onDownload={() => handleHeaderAction("download")}
+        onSettings={() => handleHeaderAction("settings")}
+        onNotifications={() => handleHeaderAction("notifications")}
+        onHelp={() => handleHeaderAction("help")}
+        onProfile={() => handleHeaderAction("profile")}
+      />
+
+      <div className="flex h-screen overflow-hidden">
+        {/* Mobile Sidebar Backdrop */}
+        {isMobileSidebarOpen && (
+          <div
+            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
+            onClick={() => setIsMobileSidebarOpen(false)}
+          />
+        )}
+
+        {/* Sidebar - Hidden on mobile, slides in when open */}
+        <div
+          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <Sidebar
+            onCreateNew={() => {
+              handleSidebarAction("create-new");
+              setIsMobileSidebarOpen(false);
+            }}
+            onNavigationClick={(itemId) => {
+              handleSidebarAction("navigation", itemId);
+              setIsMobileSidebarOpen(false);
+            }}
+            onInviteMembers={() => {
+              handleSidebarAction("invite-members");
+              setIsMobileSidebarOpen(false);
+            }}
+          />
+        </div>
+
+        {/* Main Content Area */}
+        <div className="flex-1 overflow-y-auto bg-gray-50">
+          {/* Mobile Menu Toggle - Only visible on mobile */}
+          <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b sticky top-0 z-30">
+            <button
+              onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              {isMobileSidebarOpen ? (
+                <X size={24} className="text-gray-600" />
+              ) : (
+                <Menu size={24} className="text-gray-600" />
+              )}
+            </button>
+            <h1 className="text-xl font-semibold text-gray-800">
+              {isEditMode ? "Edit Outfit" : "Add Outfit"}
+            </h1>
+            <div className="w-10"></div> {/* Spacer for centering */}
+          </div>
+
+          {/* Canvas Content */}
+          <div className="py-8">
+            <div className="max-w-7xl mx-auto px-4">
+              <div className="bg-white rounded-lg shadow-lg p-6">
+                <h1 className="text-3xl font-bold text-gray-800 mb-6 text-center hidden lg:block">
+                  {isEditMode ? "Edit Outfit" : "Add Outfit"}
+                </h1>
+
+                {/* URL Input Section
+                <div className="mb-6 max-w-3xl mx-auto">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={imageUrlInput}
+                      onChange={(e) => setImageUrlInput(e.target.value)}
+                      onKeyPress={handleUrlInputKeyPress}
+                      placeholder="https://s3.wasabisys.com/your-bucket/image.png?..."
+                      disabled={!canvasReady}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <button
+                      onClick={handleLoadFromUrlInput}
+                      disabled={!canvasReady || !imageUrlInput.trim()}
+                      className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 whitespace-nowrap"
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 4v16m8-8H4"
+                        />
+                      </svg>
+                      Add to Canvas
+                    </button>
+                  </div>
+                 
+                </div> */}
+
+                {/* Toolbar - Responsive */}
+                <div className="mb-6 flex flex-wrap items-center justify-center gap-2 md:gap-3 px-2">
+                  {/* Add from Wardrobe Button */}
+                  <button
+                    onClick={openItemModal}
+                    disabled={!canvasReady}
+                    className="px-3 py-2 md:px-4 md:py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 md:gap-2 text-sm md:text-base"
+                  >
+                    <svg
+                      className="w-4 h-4 md:w-5 md:h-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                      />
+                    </svg>
+                    <span className="hidden sm:inline">Add from Wardrobe</span>
+                    <span className="sm:hidden">Wardrobe</span>
+                  </button>
+
+                  {/* Object Controls - Only show when object is selected - Responsive */}
+                  {selectedObject && (
+                    <>
+                      <div className="flex items-center gap-1 md:gap-2 border-l border-gray-300 pl-2 md:pl-3">
+                        <button
+                          onClick={rotateObject}
+                          className="p-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                          title="Rotate 15°"
+                        >
+                          <RotateCw size={18} className="md:w-5 md:h-5" />
+                        </button>
+                        <button
+                          onClick={() => scaleObject(1.1)}
+                          className="px-2 py-2 md:px-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs md:text-sm font-medium"
+                          title="Scale Up"
+                        >
+                          <span className="hidden sm:inline">Scale </span>+
+                        </button>
+                        <button
+                          onClick={() => scaleObject(0.9)}
+                          className="px-2 py-2 md:px-3 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-xs md:text-sm font-medium"
+                          title="Scale Down"
+                        >
+                          <span className="hidden sm:inline">Scale </span>-
+                        </button>
+                        <button
+                          onClick={deleteSelectedObject}
+                          className="p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                          title="Delete Object"
+                        >
+                          <Trash2 size={18} className="md:w-5 md:h-5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Export & Clear - Responsive */}
+                  <div className="flex items-center gap-1 md:gap-2 border-l border-gray-300 pl-2 md:pl-3">
+                    <button
+                      onClick={exportCanvasAsJSON}
+                      disabled={!canvasReady}
+                      className="px-2 py-2 md:px-4 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 md:gap-2 text-xs md:text-base"
+                      title="Save outfit to database"
+                    >
+                      <svg
+                        className="w-4 h-4 md:w-5 md:h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M8 7H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
+                        />
+                      </svg>
+                      <span className="hidden sm:inline">Save </span>Outfit
+                    </button>
+                    <button
+                      onClick={clearCanvas}
+                      disabled={!canvasReady}
+                      className="px-2 py-2 md:px-4 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs md:text-base"
+                    >
+                      <span className="hidden sm:inline">Clear </span>All
+                    </button>
+                  </div>
+                </div>
+
+                {/* Canvas Container - Responsive (Flexible sizing based on screen width) */}
+                <div className="flex justify-center mb-6 px-4 sm:px-0">
+                  <div className="border-2 sm:border-4 border-gray-300 rounded-lg shadow-inner bg-white">
+                    <canvas ref={canvasRef} />
+                  </div>
+                </div>
+
+                {/* Item Selection Modal */}
+                {showItemModal && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black bg-opacity-50 p-4">
+                    <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl">
+                      {/* Modal Header */}
+                      <div className="flex justify-between items-center p-6 border-b relative">
+                        <button
+                          onClick={closeItemModal}
+                          className="text-gray-500 hover:text-gray-700 transition-colors p-1"
+                        >
+                          <X size={24} />
+                        </button>
+                        <h3 className="text-2xl font-semibold text-gray-800 absolute left-1/2 transform -translate-x-1/2">
+                          Add from Wardrobe
+                        </h3>
+                        <div className="w-8"></div>
+                      </div>
+
+                      {/* Search and Filter Bar */}
+                      <div className="p-4 border-b space-y-3">
+                        {/* Search Bar */}
+                        <div className="relative">
+                          <Search
+                            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                            size={20}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Search items..."
+                            value={itemSearchQuery}
+                            onChange={(e) => setItemSearchQuery(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+
+                        {/* Category Filter Buttons */}
+                        <div className="flex gap-2 overflow-x-auto pb-2">
+                          <button
+                            onClick={() => setFilterCategory("ALL")}
+                            className={`px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${
+                              filterCategory === "ALL"
+                                ? "bg-orange-500 text-white"
+                                : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                            }`}
+                          >
+                            ALL
+                          </button>
+                          <button
+                            onClick={() => setFilterCategory("TOPS")}
+                            className={`px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${
+                              filterCategory === "TOPS"
+                                ? "bg-orange-500 text-white"
+                                : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                            }`}
+                          >
+                            TOPS
+                          </button>
+                          <button
+                            onClick={() => setFilterCategory("BOTTOMS")}
+                            className={`px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${
+                              filterCategory === "BOTTOMS"
+                                ? "bg-orange-500 text-white"
+                                : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                            }`}
+                          >
+                            BOTTOMS
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Items Grid */}
+                      <div className="flex-1 overflow-y-auto p-6">
+                        {itemsLoading ? (
+                          <div className="flex items-center justify-center py-12">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                          </div>
+                        ) : items.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center py-12">
+                            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                              <svg
+                                className="w-12 h-12 text-gray-400"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+                                />
+                              </svg>
+                            </div>
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                              No items in wardrobe
+                            </h3>
+                            <p className="text-gray-600 text-center">
+                              Add items to your wardrobe first to use them in
+                              outfits
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                            {items
+                              .filter((item) => {
+                                // Filter by category
+                                if (filterCategory !== "ALL") {
+                                  const category =
+                                    item.categoryName.toUpperCase();
+                                  if (filterCategory === "TOPS") {
+                                    return (
+                                      category.includes("SHIRT") ||
+                                      category.includes("TOP") ||
+                                      category.includes("BLOUSE") ||
+                                      category.includes("HOODIE") ||
+                                      category.includes("SWEATSHIRT")
+                                    );
+                                  } else if (filterCategory === "BOTTOMS") {
+                                    return (
+                                      category.includes("JEAN") ||
+                                      category.includes("TROUSER") ||
+                                      category.includes("SHORT") ||
+                                      category.includes("SKIRT") ||
+                                      category.includes("PANT")
+                                    );
+                                  }
+                                }
+                                return true;
+                              })
+                              .filter((item) => {
+                                // Filter by search query
+                                if (!itemSearchQuery) return true;
+                                return item.categoryName
+                                  .toLowerCase()
+                                  .includes(itemSearchQuery.toLowerCase());
+                              })
+                              .map((item) => {
+                                const isSelected = selectedItems.has(item.id);
+                                return (
+                                  <div
+                                    key={item.id}
+                                    onClick={() => toggleItemSelection(item.id)}
+                                    className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
+                                      isSelected
+                                        ? "ring-4 ring-blue-500 shadow-lg"
+                                        : "hover:shadow-md"
+                                    }`}
+                                  >
+                                    {/* Item Image */}
+                                    <div className="aspect-square bg-gray-100 relative">
+                                      {item.imageUrl ? (
+                                        <img
+                                          src={item.imageUrl}
+                                          alt={item.categoryName}
+                                          className="w-full h-full object-contain"
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full flex items-center justify-center">
+                                          <svg
+                                            className="w-12 h-12 text-gray-300"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                          >
+                                            <path
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
+                                              strokeWidth={2}
+                                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 15.5M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                            />
+                                          </svg>
+                                        </div>
+                                      )}
+
+                                      {/* Selection Checkmark Overlay */}
+                                      {isSelected && (
+                                        <div className="absolute inset-0 bg-blue-500 bg-opacity-20 flex items-center justify-center">
+                                          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg">
+                                            <svg
+                                              className="w-10 h-10 text-blue-500"
+                                              fill="none"
+                                              viewBox="0 0 24 24"
+                                              stroke="currentColor"
+                                            >
+                                              <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={3}
+                                                d="M5 13l4 4L19 7"
+                                              />
+                                            </svg>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    {/* Item Info */}
+                                    <div className="p-2">
+                                      <p className="text-sm font-medium text-gray-900 truncate">
+                                        {item.categoryName}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Modal Footer - Add Button */}
+                      <div className="p-6 border-t bg-gray-50 rounded-b-3xl">
+                        <button
+                          onClick={addSelectedItemsToCanvas}
+                          disabled={selectedItems.size === 0}
+                          className="w-full py-4 text-lg font-semibold bg-lime-400 text-black rounded-lg hover:bg-lime-500 active:bg-lime-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                        >
+                          Add ({selectedItems.size})
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Save Outfit Modal */}
+        {showSaveModal && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+              {/* Modal Header */}
+              <div className="p-6 border-b flex items-center justify-between sticky top-0 bg-white z-10 rounded-t-2xl">
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {isEditMode ? "Update Outfit" : "Save Outfit"}
+                </h2>
+                <button
+                  onClick={() => setShowSaveModal(false)}
+                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                  disabled={isSaving}
+                >
+                  <X size={24} className="text-gray-600" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-4">
+                {/* Outfit Name */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Outfit Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={outfitName}
+                    onChange={(e) => setOutfitName(e.target.value)}
+                    placeholder="e.g., Summer Beach Look"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    disabled={isSaving}
+                  />
+                </div>
+
+                {/* Comment */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Comment (Optional)
+                  </label>
+                  <textarea
+                    value={outfitComment}
+                    onChange={(e) => setOutfitComment(e.target.value)}
+                    placeholder="Add notes about this outfit..."
+                    rows={3}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+                    disabled={isSaving}
+                  />
+                </div>
+
+                {/* Toggles */}
+                <div className="space-y-3">
+                  {/* Is Public */}
+                  <label className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <svg
+                        className="w-5 h-5 text-gray-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      <span className="font-medium text-gray-900">
+                        Make Public
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={outfitIsPublic}
+                      onChange={(e) => setOutfitIsPublic(e.target.checked)}
+                      className="w-5 h-5 text-purple-600 rounded focus:ring-purple-500"
+                      disabled={isSaving}
+                    />
+                  </label>
+
+                  {/* Is Favorite */}
+                  <label className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <svg
+                        className="w-5 h-5 text-gray-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                        />
+                      </svg>
+                      <span className="font-medium text-gray-900">
+                        Add to Favorites
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={outfitIsFavorite}
+                      onChange={(e) => setOutfitIsFavorite(e.target.checked)}
+                      className="w-5 h-5 text-red-600 rounded focus:ring-red-500"
+                      disabled={isSaving}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-6 border-t bg-gray-50 rounded-b-2xl space-y-3">
+                <button
+                  onClick={saveOutfitToDatabase}
+                  disabled={isSaving}
+                  className="w-full py-3 text-lg font-semibold bg-purple-600 text-white rounded-lg hover:bg-purple-700 active:bg-purple-800 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                >
+                  {isSaving ? (
+                    <>
+                      <svg
+                        className="animate-spin h-5 w-5"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      {isEditMode ? "Updating..." : "Saving..."}
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                      {isEditMode ? "Update Outfit" : "Save Outfit"}
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={() => setShowSaveModal(false)}
+                  disabled={isSaving}
+                  className="w-full py-3 text-lg font-medium bg-white text-gray-700 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default OutfitPage;

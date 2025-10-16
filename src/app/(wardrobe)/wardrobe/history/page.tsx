@@ -1,8 +1,9 @@
 "use client";
 
 import { Header, Sidebar } from "../../../components";
+import { Button, Container, Grid } from "../../../components/ui";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Clock, Save, X } from "lucide-react";
+import { ArrowLeft, Clock, Save, X, Menu } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
@@ -22,6 +23,7 @@ export default function HistoryBoardPage() {
   const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({});
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // Save to board functionality
   const [showSaveBoardModal, setShowSaveBoardModal] = useState(false);
@@ -238,37 +240,64 @@ export default function HistoryBoardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex">
-      {/* Sidebar */}
-      <div className="hidden lg:block w-64 flex-shrink-0">
-        <Sidebar />
-      </div>
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <Header />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col">
-        {/* Header */}
-        <Header />
+      <div className="flex h-screen">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar />
+        </div>
 
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-7xl mx-auto">
-            {/* Back Button and Title */}
-            <div className="flex items-center gap-4 mb-8">
-              <button
-                onClick={() => router.push("/wardrobe")}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+        {/* Mobile Sidebar Overlay */}
+        {isMobileSidebarOpen && (
+          <div className="lg:hidden fixed inset-0 z-50">
+            <div
+              className="absolute inset-0 backdrop-blur-sm  bg-opacity-50"
+              onClick={() => setIsMobileSidebarOpen(false)}
+            />
+            <div className="absolute left-0 top-0 h-full w-64 bg-white shadow-xl">
+              <Sidebar />
+            </div>
+          </div>
+        )}
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto bg-white">
+          <Container maxWidth="xl">
+            {/* Mobile Menu Button & Back Button */}
+            <div className="flex items-center gap-2 mb-6 sm:mb-8">
+              <Button
+                variant="ghost"
+                size="lg"
+                icon={Menu}
+                onClick={() => setIsMobileSidebarOpen(true)}
+                className="lg:hidden"
               >
-                <ArrowLeft size={24} className="text-gray-700" />
-              </button>
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                  <Clock size={32} className="text-indigo-600" />
-                  History Board
-                </h1>
-                <p className="text-gray-600 mt-1">
-                  All your AI generated try-on images
-                </p>
-              </div>
+                <span className="sm:hidden"></span>
+                <span className="hidden sm:inline"></span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                icon={ArrowLeft}
+                onClick={() => router.push("/wardrobe")}
+              >
+                <span className="sm:hidden">Back</span>
+                <span className="hidden sm:inline">Back</span>
+              </Button>
+            </div>
+
+            {/* Page Title */}
+            <div className="mb-6">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
+                <Clock size={24} className="sm:w-8 sm:h-8 text-indigo-600" />
+                History Board
+              </h1>
+              <p className="text-sm sm:text-base text-gray-600 mt-1">
+                All your AI generated try-on images
+              </p>
             </div>
 
             {/* Loading State */}
@@ -282,12 +311,13 @@ export default function HistoryBoardPage() {
             {error && !loading && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
                 <p className="text-red-600 mb-4">{error}</p>
-                <button
+                <Button
+                  variant="danger"
+                  size="md"
                   onClick={() => router.push("/wardrobe")}
-                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                 >
                   Back to Wardrobe
-                </button>
+                </Button>
               </div>
             )}
 
@@ -297,24 +327,26 @@ export default function HistoryBoardPage() {
                 <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
                   <Clock size={48} className="text-gray-400" />
                 </div>
-                <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                <h2 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-2">
                   No History Yet
                 </h2>
-                <p className="text-gray-600 mb-6">
+                <p className="text-sm sm:text-base text-gray-600 mb-6">
                   Your generated AI try-on images will appear here
                 </p>
-                <button
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={() => router.push("/generate")}
-                  className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                  className="bg-indigo-600 hover:bg-indigo-700"
                 >
                   Generate Your First Image
-                </button>
+                </Button>
               </div>
             )}
 
             {/* Images Grid */}
             {!loading && !error && images.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              <Grid cols={{ default: 2, sm: 3, md: 4, lg: 5 }} gap={4}>
                 {images.map((image, index) => (
                   <div
                     key={image.id}
@@ -380,7 +412,7 @@ export default function HistoryBoardPage() {
                       </button>
 
                       {/* Hover overlay */}
-                      <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-20 transition-opacity duration-200"></div>
+                      <div className="absolute inset-0 backdrop-blur-sm  opacity-0 group-hover:opacity-20 transition-opacity duration-200"></div>
                     </div>
 
                     {/* Image filename tooltip */}
@@ -391,9 +423,9 @@ export default function HistoryBoardPage() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </Grid>
             )}
-          </div>
+          </Container>
         </main>
       </div>
 
@@ -411,7 +443,7 @@ export default function HistoryBoardPage() {
 
       {/* Save to Board Modal */}
       {showSaveBoardModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 backdrop-blur-sm bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[80vh] flex flex-col">
             {/* Header */}
             <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-2xl shrink-0">
@@ -450,12 +482,14 @@ export default function HistoryBoardPage() {
               {!loadingBoards && userBoards.length === 0 && (
                 <div className="text-center py-8">
                   <p className="text-gray-600 mb-4">No boards found</p>
-                  <a
-                    href="/wardrobe"
-                    className="inline-block px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => router.push("/wardrobe")}
+                    className="bg-indigo-600 hover:bg-indigo-700"
                   >
                     Create Your First Board
-                  </a>
+                  </Button>
                 </div>
               )}
 
@@ -521,16 +555,18 @@ export default function HistoryBoardPage() {
 
             {/* Footer */}
             <div className="bg-gray-50 border-t border-gray-200 px-6 py-4 rounded-b-2xl shrink-0">
-              <button
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={() => {
                   setShowSaveBoardModal(false);
                   setSelectedImage(null);
                 }}
-                className="w-full px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
                 disabled={savingToBoard}
+                fullWidth
               >
                 {savingToBoard ? "Saving..." : "Cancel"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

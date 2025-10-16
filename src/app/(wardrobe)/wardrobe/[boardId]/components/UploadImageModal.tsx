@@ -22,30 +22,143 @@ export default function UploadImageModal({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
+  const [originalSize, setOriginalSize] = useState<number>(0);
+  const [compressing, setCompressing] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleFileSelect = (file: File) => {
+  const compressImage = async (
+    file: File,
+    maxSizeMB: number = 1,
+    quality: number = 0.8
+  ): Promise<File> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let width = img.width;
+          let height = img.height;
+
+          // Calculate new dimensions while maintaining aspect ratio
+          const maxDimension = 2048;
+          if (width > maxDimension || height > maxDimension) {
+            if (width > height) {
+              height = (height / width) * maxDimension;
+              width = maxDimension;
+            } else {
+              width = (width / height) * maxDimension;
+              height = maxDimension;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Failed to get canvas context"));
+            return;
+          }
+
+          // Draw image on canvas
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // Try WebP first (better compression, good browser support)
+          canvas.toBlob(
+            (blob) => {
+              if (blob && blob.size < file.size) {
+                const compressedFile = new File(
+                  [blob],
+                  file.name.replace(/\.[^.]+$/, ".webp"),
+                  {
+                    type: "image/webp",
+                    lastModified: Date.now(),
+                  }
+                );
+                console.log(
+                  `📉 Compressed: ${(file.size / 1024).toFixed(2)}KB → ${(
+                    blob.size / 1024
+                  ).toFixed(2)}KB (${(
+                    (1 - blob.size / file.size) *
+                    100
+                  ).toFixed(1)}% reduction)`
+                );
+                resolve(compressedFile);
+              } else {
+                // If WebP is larger or conversion failed, use JPEG
+                canvas.toBlob(
+                  (jpegBlob) => {
+                    if (jpegBlob) {
+                      const jpegFile = new File(
+                        [jpegBlob],
+                        file.name.replace(/\.[^.]+$/, ".jpg"),
+                        {
+                          type: "image/jpeg",
+                          lastModified: Date.now(),
+                        }
+                      );
+                      console.log(
+                        `📉 Compressed to JPEG: ${(file.size / 1024).toFixed(
+                          2
+                        )}KB → ${(jpegBlob.size / 1024).toFixed(2)}KB`
+                      );
+                      resolve(jpegFile);
+                    } else {
+                      resolve(file); // Fallback to original
+                    }
+                  },
+                  "image/jpeg",
+                  quality
+                );
+              }
+            },
+            "image/webp",
+            quality
+          );
+        };
+        img.onerror = () => reject(new Error("Failed to load image"));
+        img.src = e.target?.result as string;
+      };
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleFileSelect = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       setError("Please select a valid image file");
       return;
     }
 
-    // Check file size (max 10MB)
+    // Check file size (max 10MB for original)
     if (file.size > 10 * 1024 * 1024) {
       setError("File size must be less than 10MB");
       return;
     }
 
-    setSelectedFile(file);
     setError(null);
+    setOriginalSize(file.size);
+    setCompressing(true);
 
-    // Create preview
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    try {
+      // Compress image
+      const compressedFile = await compressImage(file);
+      setSelectedFile(compressedFile);
+
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreview(reader.result as string);
+      };
+      reader.readAsDataURL(compressedFile);
+    } catch (err) {
+      console.error("Error processing image:", err);
+      setError("Failed to process image. Please try again.");
+    } finally {
+      setCompressing(false);
+    }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -132,10 +245,11 @@ export default function UploadImageModal({
   };
 
   const handleClose = () => {
-    if (!uploading) {
+    if (!uploading && !compressing) {
       setSelectedFile(null);
       setPreview(null);
       setError(null);
+      setOriginalSize(0);
       onClose();
     }
   };
@@ -190,6 +304,10 @@ export default function UploadImageModal({
                   </p>
                   <p className="text-sm text-gray-500">
                     Supports: JPG, PNG, GIF (max 10MB)
+                    <br />
+                    <span className="text-xs text-blue-600">
+                      ✨ Auto-compressed to WebP/JPEG for faster loading
+                    </span>
                   </p>
                 </div>
               </div>
@@ -214,9 +332,30 @@ export default function UploadImageModal({
                   <p className="text-sm font-medium text-gray-900 truncate">
                     {selectedFile?.name}
                   </p>
-                  <p className="text-xs text-gray-500">
-                    {(selectedFile!.size / 1024 / 1024).toFixed(2)} MB
-                  </p>
+                  {compressing ? (
+                    <p className="text-xs text-blue-600 mt-1">
+                      Compressing image...
+                    </p>
+                  ) : selectedFile && originalSize > 0 ? (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {(originalSize / 1024).toFixed(2)}KB →{" "}
+                      {(selectedFile.size / 1024).toFixed(2)}KB
+                      {originalSize > selectedFile.size && (
+                        <span className="text-green-600 ml-1">
+                          (
+                          {(
+                            (1 - selectedFile.size / originalSize) *
+                            100
+                          ).toFixed(0)}
+                          % smaller)
+                        </span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-gray-500">
+                      {(selectedFile!.size / 1024 / 1024).toFixed(2)} MB
+                    </p>
+                  )}
                 </div>
                 <button
                   onClick={() => {

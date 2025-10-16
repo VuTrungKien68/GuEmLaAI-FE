@@ -192,7 +192,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const space = currentSpace || defaultSpace;
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
+    <aside className="w-64 h-full bg-white border-r border-gray-200 flex flex-col">
       {/* Create New Button */}
       <div className="p-4">
         <button
@@ -205,7 +205,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation Menu */}
-      <nav className="flex-1 px-4">
+      <nav className="flex-1 px-4 overflow-y-auto">
         <ul className="space-y-2">
           {updatedNavigationItems.map((item) => (
             <li key={item.id}>

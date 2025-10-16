@@ -7,3 +7,5 @@
 export * from './auth';
 export * from './board';
 export * from './capcut';
+export * from './item';
+export * from './outfit';

@@ -54,6 +54,20 @@ export const API_ENDPOINTS = {
     REMOVE_IMAGE: (imageId: number) => `${API_BASE_URLS.BACKEND}/api/Board/remove-image/${imageId}`,
   },
   
+  // Item endpoints
+  ITEM: {
+    CREATE_ITEM: `${API_BASE_URLS.BACKEND}/api/Item/create`,
+    GET_USER_ITEMS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${userId}/items`,
+  },
+  
+  // Outfit endpoints
+  OUTFIT: {
+    CREATE_OUTFIT: `${API_BASE_URLS.BACKEND}/api/Outfit/create`,
+    GET_USER_OUTFITS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${userId}/outfits`,
+    GET_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
+    UPDATE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/update/${outfitId}`,
+  },
+  
   // Google OAuth
   GOOGLE: {
     REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,
@@ -95,6 +109,26 @@ export const buildApiUrl = (baseUrl: string, params?: Record<string, string>): s
   });
   
   return url.toString();
+};
+
+/**
+ * Helper function to proxy Wasabi S3 images through Next.js API to bypass CORS
+ * @param imageUrl - The original Wasabi S3 presigned URL
+ * @returns Proxied URL through Next.js API route
+ * 
+ */
+export const getProxiedImageUrl = (imageUrl: string): string => {
+  // Feature flag: Set to false once Wasabi CORS is properly configured
+  const USE_PROXY = true; // Change to false to load images directly from Wasabi
+  
+  if (!imageUrl) return '';
+  if (!USE_PROXY) return imageUrl;
+  if (!imageUrl.includes('wasabisys.com') || imageUrl.includes('/api/proxy-image')) {
+    return imageUrl;
+  }
+  
+  const encodedUrl = encodeURIComponent(imageUrl);
+  return `/api/proxy-image?url=${encodedUrl}`;
 };
 
 export default API_ENDPOINTS;

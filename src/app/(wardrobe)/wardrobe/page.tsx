@@ -1,0 +1,1187 @@
+"use client";
+
+import { Header, Sidebar } from "../../components";
+import { useState, useEffect } from "react";
+import {
+  Plus,
+  SlidersHorizontal,
+  Lock,
+  Clock,
+  Search,
+  Menu,
+  X,
+} from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
+import { useRouter, useSearchParams } from "next/navigation";
+import CreateBoardModal from "./components/CreateBoardModal";
+import BoardCard from "./components/BoardCard";
+import EditBoardModal from "./components/EditBoardModal";
+import HistoryBoardCard from "./components/HistoryBoardCard";
+import ItemCard from "./components/ItemCard";
+import { API_ENDPOINTS, getAuthHeaders } from "../../lib/api/config";
+import {
+  Board,
+  HistoryBoard,
+  GetUserBoardsResponse,
+  Item,
+  GetUserItemsResponse,
+  Outfit,
+} from "../../types";
+import { Button, Input, Container, Grid } from "../../components/ui";
+import { useResponsive } from "../../hooks";
+
+// Sample board data matching Pinterest style
+const sampleBoards = [
+  {
+    id: 1,
+    name: "Board-holder",
+    pins: 56,
+    updated: "1d",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 2,
+    name: "Board-holder",
+    pins: 39,
+    updated: "1d",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 3,
+    name: "Board-holder",
+    pins: 47,
+    updated: "4d",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 4,
+    name: "Board-holder",
+    pins: 12,
+    updated: "5d",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 5,
+    name: "Board-holder",
+    pins: 8,
+    updated: "5d",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 6,
+    name: "Board-holder",
+    pins: 15,
+    updated: "1w",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 7,
+    name: "Board-holder",
+    pins: 25,
+    updated: "1w",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 8,
+    name: "Board-holder",
+    pins: 6,
+    updated: "2w",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 9,
+    name: "Board-holder",
+    pins: 16,
+    updated: "2w",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+  {
+    id: 10,
+    name: "Board-holder",
+    pins: 11,
+    updated: "3w",
+    images: [
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+      "/api/placeholder/200/200",
+    ],
+  },
+];
+
+export default function WardrobePage() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { isMobile, isDesktop } = useResponsive();
+  const [activeTab, setActiveTab] = useState<"Items" | "Outfits" | "Boards">(
+    "Items"
+  );
+  const [filterType, setFilterType] = useState<"all" | "favorite" | "public">(
+    "all"
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedBoard, setSelectedBoard] = useState<Board | null>(null);
+  const [showCreateDropdown, setShowCreateDropdown] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [boards, setBoards] = useState<Board[]>([]);
+  const [historyBoard, setHistoryBoard] = useState<HistoryBoard | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [outfits, setOutfits] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedOutfit, setSelectedOutfit] = useState<any | null>(null);
+  const [showOutfitModal, setShowOutfitModal] = useState(false);
+
+  // Handle tab query parameter
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab === "Items" || tab === "Outfits" || tab === "Boards") {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+
+  // Fetch user's boards
+  useEffect(() => {
+    const fetchBoards = async () => {
+      if (!user?.id) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+          throw new Error(
+            "Authentication token not found. Please log in again."
+          );
+        }
+
+        const endpoint = API_ENDPOINTS.BOARD.GET_USER_BOARDS(user.id);
+        console.log("Fetching boards from:", endpoint);
+        console.log("User ID:", user.id);
+
+        const response = await fetch(endpoint, {
+          headers: getAuthHeaders(token),
+        });
+
+        console.log("Response status:", response.status);
+        console.log(
+          "Response headers:",
+          Object.fromEntries(response.headers.entries())
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error response body:", errorText);
+
+          if (response.status === 401) {
+            throw new Error("Authentication failed. Please log in again.");
+          } else if (response.status === 404) {
+            throw new Error(
+              "Board endpoint not found. Please check the API configuration."
+            );
+          } else if (response.status === 500) {
+            throw new Error("Server error. Please try again later.");
+          }
+
+          throw new Error(
+            `Failed to fetch boards: ${response.status} ${response.statusText}`
+          );
+        }
+
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          const text = await response.text();
+          console.error("Non-JSON response:", text);
+          throw new Error("Server returned invalid response format");
+        }
+
+        const data: GetUserBoardsResponse = await response.json();
+        console.log("Boards data received:", data);
+
+        // Debug each board's cover image
+        if (data.boards && Array.isArray(data.boards)) {
+          data.boards.forEach((board: Board) => {
+            console.log(`Board "${board.title}":`, {
+              id: board.id,
+              coverImageId: board.coverImageId,
+              coverImageUrl: board.coverImageUrl,
+              hasUrl: !!board.coverImageUrl,
+            });
+          });
+        }
+
+        // Debug history board (most recent one)
+        if (data.historyBoard) {
+          console.log("📜 Most recent history board:", {
+            id: data.historyBoard.id,
+            userId: data.historyBoard.userId,
+            imageUrl: data.historyBoard.imageUrl,
+            createdAt: data.historyBoard.createdAt,
+            expiredAt: data.historyBoard.expiredAt,
+          });
+        } else {
+          console.log("📜 No history board found");
+        }
+
+        setBoards(data.boards || []);
+        setHistoryBoard(data.historyBoard || null);
+      } catch (err) {
+        console.error("Error fetching boards:", err);
+        if (err instanceof TypeError && err.message.includes("fetch")) {
+          setError(
+            "Network error. Please check your connection and ensure the backend server is running."
+          );
+        } else {
+          setError(
+            err instanceof Error ? err.message : "Failed to load boards"
+          );
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBoards();
+  }, [user?.id]);
+
+  // Fetch user's items
+  useEffect(() => {
+    const fetchItems = async () => {
+      if (!user?.id) {
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+          throw new Error(
+            "Authentication token not found. Please log in again."
+          );
+        }
+
+        const endpoint = API_ENDPOINTS.ITEM.GET_USER_ITEMS(user.id);
+        console.log("Fetching items from:", endpoint);
+
+        const response = await fetch(endpoint, {
+          headers: getAuthHeaders(token),
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error response body:", errorText);
+
+          if (response.status === 401) {
+            throw new Error("Authentication failed. Please log in again.");
+          }
+
+          throw new Error(
+            `Failed to fetch items: ${response.status} ${response.statusText}`
+          );
+        }
+
+        const data: GetUserItemsResponse = await response.json();
+        console.log("Items data received:", data);
+        setItems(data);
+      } catch (err) {
+        console.error("Error fetching items:", err);
+        // Don't set global error for items, just log it
+        // Items are optional and shouldn't block the whole page
+      }
+    };
+
+    fetchItems();
+  }, [user?.id]);
+
+  // Fetch user's outfits
+  useEffect(() => {
+    const fetchOutfits = async () => {
+      if (!user?.id) {
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+          throw new Error(
+            "Authentication token not found. Please log in again."
+          );
+        }
+
+        const endpoint = API_ENDPOINTS.OUTFIT.GET_USER_OUTFITS(user.id);
+        console.log("Fetching outfits from:", endpoint);
+
+        const response = await fetch(endpoint, {
+          headers: getAuthHeaders(token),
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error response body:", errorText);
+
+          if (response.status === 401) {
+            throw new Error("Authentication failed. Please log in again.");
+          }
+
+          throw new Error(
+            `Failed to fetch outfits: ${response.status} ${response.statusText}`
+          );
+        }
+
+        const data = await response.json();
+        console.log("Outfits data received:", data);
+        setOutfits(data);
+      } catch (err) {
+        console.error("Error fetching outfits:", err);
+        // Don't set global error for outfits, just log it
+      }
+    };
+
+    fetchOutfits();
+  }, [user?.id]);
+
+  // Refresh boards after creating a new one
+  const handleBoardCreated = async () => {
+    if (!user?.id) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        return;
+      }
+
+      const endpoint = API_ENDPOINTS.BOARD.GET_USER_BOARDS(user.id);
+
+      const response = await fetch(endpoint, {
+        headers: getAuthHeaders(token),
+      });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data: GetUserBoardsResponse = await response.json();
+      setBoards(data.boards || []);
+      setHistoryBoard(data.historyBoard || null);
+    } catch (err) {
+      console.error("❌ Error refreshing boards:", err);
+    }
+  };
+
+  // Refresh items after creating a new one
+  const handleItemCreated = async () => {
+    if (!user?.id) {
+      console.error("❌ No user ID found");
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        console.error("❌ No access token found");
+        return;
+      }
+
+      const endpoint = API_ENDPOINTS.ITEM.GET_USER_ITEMS(user.id);
+
+      const response = await fetch(endpoint, {
+        headers: getAuthHeaders(token),
+      });
+
+      if (!response.ok) {
+        console.error("❌ Failed to refresh items:", response.statusText);
+        return;
+      }
+
+      const data: GetUserItemsResponse = await response.json();
+
+      setItems(data || []);
+    } catch (err) {
+      console.error("❌ Error refreshing items:", err);
+    }
+  };
+
+  const handleSidebarAction = (action: string, data?: unknown) => {
+    console.log("Sidebar action:", action, data);
+  };
+
+  const handleHeaderAction = (action: string) => {
+    console.log("Header action:", action);
+  };
+
+  const handleCreateBoard = () => {
+    setShowCreateModal(true);
+    setShowCreateDropdown(false);
+  };
+
+  const handleAddItems = () => {
+    router.push("/wardrobe/additem");
+    setShowCreateDropdown(false);
+  };
+
+  const handleCreateOutfit = () => {
+    router.push("/wardrobe/outfit");
+    setShowCreateDropdown(false);
+  };
+
+  const handleEditBoard = (board: Board) => {
+    setSelectedBoard(board);
+    setShowEditModal(true);
+  };
+
+  const handleCloseEditModal = () => {
+    setShowEditModal(false);
+    setSelectedBoard(null);
+  };
+
+  // Calculate time ago from date
+  const getTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffWeeks = Math.floor(diffDays / 7);
+
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "1d";
+    if (diffDays < 7) return `${diffDays}d`;
+    if (diffWeeks === 1) return "1w";
+    if (diffWeeks < 4) return `${diffWeeks}w`;
+
+    const diffMonths = Math.floor(diffDays / 30);
+    if (diffMonths === 1) return "1mo";
+    if (diffMonths < 12) return `${diffMonths}mo`;
+
+    const diffYears = Math.floor(diffDays / 365);
+    return `${diffYears}y`;
+  };
+
+  // Filter and Search Bar Component (reusable for each tab)
+  const renderFilterBar = (showCreateButton: boolean = false) => (
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between mb-4 sm:mb-6 gap-3 sm:gap-4">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+        {/* Filter Buttons */}
+        <div className="flex items-center space-x-2 overflow-x-auto pb-2 sm:pb-0">
+          <Button
+            variant={filterType === "all" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setFilterType("all")}
+            className="whitespace-nowrap"
+          >
+            All
+          </Button>
+          <Button
+            variant={filterType === "favorite" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setFilterType("favorite")}
+            className="whitespace-nowrap"
+          >
+            Favorite
+          </Button>
+          <Button
+            variant={filterType === "public" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setFilterType("public")}
+            className="whitespace-nowrap"
+          >
+            Public
+          </Button>
+        </div>
+
+        {/* Search Bar */}
+        <Input
+          type="text"
+          placeholder="Search..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          icon={Search}
+          iconPosition="left"
+          fullWidth={isMobile}
+          className="sm:max-w-md"
+        />
+      </div>
+
+      {/* Create Button with Dropdown (conditional) */}
+      {showCreateButton && (
+        <div className="relative w-full sm:w-auto">
+          <Button
+            variant="primary"
+            size="md"
+            icon={Plus}
+            onClick={() => setShowCreateDropdown(!showCreateDropdown)}
+            fullWidth={isMobile}
+          >
+            Create
+          </Button>
+
+          {/* Dropdown Menu */}
+          {showCreateDropdown && (
+            <>
+              {/* Backdrop to close dropdown */}
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => setShowCreateDropdown(false)}
+              />
+
+              {/* Dropdown Content */}
+              <div className="absolute right-0 sm:right-0 left-0 sm:left-auto top-full mt-2 w-full sm:w-56 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-20">
+                <button
+                  onClick={handleAddItems}
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100"
+                >
+                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                    Add items
+                  </span>
+                </button>
+                <button
+                  onClick={handleCreateOutfit}
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100"
+                >
+                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                    Create an outfit
+                  </span>
+                </button>
+                <button
+                  onClick={handleCreateBoard}
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors"
+                >
+                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                    Create a board
+                  </span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <Header
+        onUpgrade={() => handleHeaderAction("upgrade")}
+        onDownload={() => handleHeaderAction("download")}
+        onSettings={() => handleHeaderAction("settings")}
+        onNotifications={() => handleHeaderAction("notifications")}
+        onHelp={() => handleHeaderAction("help")}
+        onProfile={() => handleHeaderAction("profile")}
+      />
+
+      <div className="flex h-screen overflow-hidden">
+        {/* Mobile Sidebar Backdrop */}
+        {isMobileSidebarOpen && (
+          <div
+            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
+            onClick={() => setIsMobileSidebarOpen(false)}
+          />
+        )}
+
+        {/* Sidebar - Hidden on mobile, slides in when open */}
+        <div
+          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <Sidebar
+            onCreateNew={() => {
+              handleSidebarAction("create-new");
+              setIsMobileSidebarOpen(false);
+            }}
+            onNavigationClick={(itemId) => {
+              handleSidebarAction("navigation", itemId);
+              setIsMobileSidebarOpen(false);
+            }}
+            onInviteMembers={() => {
+              handleSidebarAction("invite-members");
+              setIsMobileSidebarOpen(false);
+            }}
+            onCreateSpace={() => {
+              handleSidebarAction("create-space");
+              setIsMobileSidebarOpen(false);
+            }}
+          />
+        </div>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto bg-white w-full">
+          <Container maxWidth="xl" className="py-4 sm:py-6 lg:py-8">
+            {/* Mobile Menu Button & Page Header */}
+            <div className="mb-6 sm:mb-8">
+              <div className="flex items-center justify-between mb-2">
+                {/* Mobile Menu Button */}
+                <button
+                  onClick={() => setIsMobileSidebarOpen(true)}
+                  className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                  aria-label="Open menu"
+                >
+                  <Menu size={24} className="text-gray-900" />
+                </button>
+
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 flex-1 lg:flex-none">
+                  Your Wardrobe
+                </h1>
+              </div>
+            </div>
+
+            {/* Tabs Navigation */}
+            <div className="mb-4 sm:mb-6 border-b border-gray-200 overflow-x-auto">
+              <div className="flex items-center space-x-4 sm:space-x-8 min-w-max">
+                <button
+                  onClick={() => setActiveTab("Items")}
+                  className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                    activeTab === "Items"
+                      ? "border-black text-black"
+                      : "border-transparent text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Items
+                </button>
+                <button
+                  onClick={() => setActiveTab("Outfits")}
+                  className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                    activeTab === "Outfits"
+                      ? "border-black text-black"
+                      : "border-transparent text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Outfits
+                </button>
+                <button
+                  onClick={() => setActiveTab("Boards")}
+                  className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                    activeTab === "Boards"
+                      ? "border-black text-black"
+                      : "border-transparent text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Boards
+                </button>
+              </div>
+            </div>
+
+            {/* Content based on active tab */}
+            {loading ? (
+              <Grid
+                cols={{
+                  default: 2,
+                  sm: 3,
+                  md: 4,
+                  lg: 5,
+                  xl: 6,
+                }}
+                gap={3}
+              >
+                {/* Skeleton Loading Cards */}
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <div key={i} className="flex flex-col gap-2 sm:gap-3">
+                    <div className="skeleton aspect-square rounded-xl sm:rounded-2xl w-full"></div>
+                    <div className="space-y-1 sm:space-y-2">
+                      <div className="skeleton h-3 sm:h-4 w-3/4"></div>
+                      <div className="skeleton h-2 sm:h-3 w-1/2"></div>
+                    </div>
+                  </div>
+                ))}
+              </Grid>
+            ) : error ? (
+              <div className="flex items-center justify-center py-16">
+                <div className="max-w-md mx-auto text-center p-6 bg-red-50 rounded-xl border border-red-200">
+                  <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg
+                      className="w-8 h-8 text-red-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    Error Loading Boards
+                  </h3>
+                  <p className="text-sm text-gray-600 mb-4">{error}</p>
+                  <button
+                    onClick={() => window.location.reload()}
+                    className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
+                  >
+                    Retry
+                  </button>
+                  <p className="text-xs text-gray-500 mt-4">
+                    Check console (F12) for detailed error information
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Items Tab */}
+                {activeTab === "Items" && (
+                  <>
+                    {/* Filter Bar for Items */}
+                    {renderFilterBar(true)}
+
+                    {/* Items Grid */}
+                    {items.length > 0 ? (
+                      <Grid
+                        cols={{
+                          default: 2,
+                          sm: 3,
+                          md: 4,
+                          lg: 5,
+                          xl: 6,
+                        }}
+                        gap={3}
+                      >
+                        {items
+                          .filter((item) => {
+                            // Apply filter
+                            if (filterType === "favorite")
+                              return item.isFavorite;
+                            if (filterType === "public") return item.isPublic;
+                            return true;
+                          })
+                          .filter((item) => {
+                            // Apply search
+                            if (!searchQuery) return true;
+                            return (
+                              item.categoryName
+                                .toLowerCase()
+                                .includes(searchQuery.toLowerCase()) ||
+                              item.comment
+                                ?.toLowerCase()
+                                .includes(searchQuery.toLowerCase())
+                            );
+                          })
+                          .map((item) => (
+                            <ItemCard
+                              key={item.id}
+                              item={item}
+                              onClick={() => {
+                                // TODO: Open item detail modal
+                                console.log("Item clicked:", item.id);
+                              }}
+                              onToggleFavorite={async (itemId) => {
+                                // TODO: Implement toggle favorite API call
+                                console.log("Toggle favorite:", itemId);
+                              }}
+                              getTimeAgo={getTimeAgo}
+                            />
+                          ))}
+                      </Grid>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-12 sm:py-16">
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                          <Plus
+                            size={36}
+                            className="sm:w-12 sm:h-12 text-gray-400"
+                          />
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                          No items yet
+                        </h3>
+                        <p className="text-sm sm:text-base text-gray-600 text-center max-w-md px-4 mb-6">
+                          Save and organize individual images as items
+                        </p>
+                        <button
+                          onClick={handleAddItems}
+                          className="bg-red-600 hover:bg-red-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-colors flex items-center space-x-2 text-sm sm:text-base"
+                        >
+                          <Plus size={18} className="sm:w-5 sm:h-5" />
+                          <span>Add Your First Item</span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Outfits Tab */}
+                {activeTab === "Outfits" && (
+                  <>
+                    {/* Filter Bar for Outfits */}
+                    {renderFilterBar(true)}
+
+                    {/* Outfits Grid */}
+                    {outfits && outfits.length > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+                        {outfits
+                          .filter((outfit) => {
+                            if (filterType === "favorite")
+                              return outfit.isFavorite;
+                            if (filterType === "public") return outfit.isPublic;
+                            return true;
+                          })
+                          .filter((outfit) => {
+                            if (!searchQuery.trim()) return true;
+                            return outfit.name
+                              ?.toLowerCase()
+                              .includes(searchQuery.toLowerCase());
+                          })
+                          .map((outfit) => (
+                            <div
+                              key={outfit.id}
+                              onClick={() => {
+                                setSelectedOutfit(outfit);
+                                setShowOutfitModal(true);
+                              }}
+                              className="group cursor-pointer"
+                            >
+                              <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 mb-2 relative hover:shadow-lg transition-shadow">
+                                {outfit.imageUrl ? (
+                                  <img
+                                    src={outfit.imageUrl}
+                                    alt={outfit.name || "Outfit"}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                                    <span className="text-gray-400 text-sm">
+                                      No Image
+                                    </span>
+                                  </div>
+                                )}
+                                {/* Hover Overlay */}
+                                <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity duration-200"></div>
+                              </div>
+                              <h3 className="text-sm font-medium text-gray-900 truncate group-hover:underline">
+                                {outfit.name || `Outfit #${outfit.id}`}
+                              </h3>
+                              {outfit.comment && (
+                                <p className="text-xs text-gray-500 truncate">
+                                  {outfit.comment}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-12 sm:py-16">
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                          <Plus
+                            size={36}
+                            className="sm:w-12 sm:h-12 text-gray-400"
+                          />
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                          No outfits yet
+                        </h3>
+                        <p className="text-sm sm:text-base text-gray-600 text-center max-w-md px-4 mb-6">
+                          Create beautiful outfits from your saved items
+                        </p>
+                        <button
+                          onClick={handleCreateOutfit}
+                          className="bg-purple-600 hover:bg-purple-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-colors flex items-center space-x-2 text-sm sm:text-base"
+                        >
+                          <Plus size={18} className="sm:w-5 sm:h-5" />
+                          <span>Create Your First Outfit</span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Boards Tab - Show History Boards + Regular Boards in same grid */}
+                {activeTab === "Boards" && (
+                  <>
+                    {/* Filter Bar for Boards */}
+                    {renderFilterBar(true)}
+                    {/* Combined Grid - History Board + Regular Boards + Create Card */}
+                    <Grid
+                      cols={{
+                        default: 2,
+                        sm: 3,
+                        md: 4,
+                        lg: 5,
+                        xl: 6,
+                      }}
+                      gap={3}
+                    >
+                      {/* Most Recent History Board with modern badge styling */}
+                      {historyBoard && (
+                        <div
+                          key={`history-${historyBoard.id}`}
+                          className="relative group"
+                        >
+                          {/* Top-right badge indicator */}
+                          <div className="absolute -top-2 -right-2 z-20">
+                            <div className="relative">
+                              <div className="absolute inset-0 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full blur-sm opacity-75"></div>
+                              <div className="relative px-2.5 py-1 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full shadow-lg">
+                                <Clock size={12} className="text-white" />
+                              </div>
+                            </div>
+                          </div>
+                          <HistoryBoardCard
+                            historyBoard={historyBoard}
+                            onClick={() => router.push("/wardrobe/history")}
+                            getTimeAgo={getTimeAgo}
+                          />
+                        </div>
+                      )}
+
+                      {/* Regular Boards */}
+                      {boards.map((board) => (
+                        <BoardCard
+                          key={`board-${board.id}`}
+                          board={board}
+                          onClick={() => router.push(`/wardrobe/${board.id}`)}
+                          onEdit={() => handleEditBoard(board)}
+                          getTimeAgo={getTimeAgo}
+                        />
+                      ))}
+
+                      {/* Create New Board Card */}
+                      <div
+                        className="group cursor-pointer"
+                        onClick={handleCreateBoard}
+                      >
+                        <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-200 mb-3 flex items-center justify-center hover:bg-gray-300 transition-colors">
+                          <div className="text-center">
+                            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-2 shadow-sm">
+                              <Plus size={32} className="text-gray-700" />
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <h3 className="text-base font-semibold text-gray-900 text-center">
+                            Create
+                          </h3>
+                        </div>
+                      </div>
+                    </Grid>
+                  </>
+                )}
+              </>
+            )}
+
+            {/* Empty State - Show when no boards and not loading (only on boards tab) */}
+            {!loading &&
+              !error &&
+              activeTab === "Boards" &&
+              boards.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 sm:py-16 px-4">
+                  <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                    <Plus size={36} className="sm:w-12 sm:h-12 text-gray-400" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2 text-center">
+                    No boards yet
+                  </h3>
+                  <p className="text-sm sm:text-base text-gray-600 mb-6 text-center max-w-md px-4">
+                    Create your first board to start organizing your fashion
+                    ideas and inspiration.
+                  </p>
+                  <button
+                    onClick={handleCreateBoard}
+                    className="bg-red-600 hover:bg-red-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-colors flex items-center space-x-2 text-sm sm:text-base"
+                  >
+                    <Plus size={18} className="sm:w-5 sm:h-5" />
+                    <span>Create Your First Board</span>
+                  </button>
+                </div>
+              )}
+          </Container>
+        </main>
+      </div>
+
+      {/* Create Board Modal */}
+      <CreateBoardModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={handleBoardCreated}
+      />
+
+      {/* Edit Board Modal */}
+      {selectedBoard && (
+        <EditBoardModal
+          isOpen={showEditModal}
+          onClose={handleCloseEditModal}
+          onSuccess={handleBoardCreated}
+          board={selectedBoard}
+        />
+      )}
+
+      {/* Outfit Detail Modal */}
+      {showOutfitModal && selectedOutfit && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="p-6 border-b flex items-center justify-between sticky top-0 bg-white z-10 rounded-t-2xl">
+              <h2 className="text-2xl font-bold text-gray-900">
+                {selectedOutfit.name || `Outfit #${selectedOutfit.id}`}
+              </h2>
+              <button
+                onClick={() => {
+                  setShowOutfitModal(false);
+                  setSelectedOutfit(null);
+                }}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X size={24} className="text-gray-600" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6">
+              {/* Preview Image with Edit Icon */}
+              <div className="relative mb-6 group">
+                {selectedOutfit.imageUrl ? (
+                  <img
+                    src={selectedOutfit.imageUrl}
+                    alt={selectedOutfit.name || "Outfit"}
+                    className="w-full rounded-lg shadow-md"
+                  />
+                ) : (
+                  <div className="w-full aspect-square flex items-center justify-center bg-gray-200 rounded-lg">
+                    <span className="text-gray-400">No Image</span>
+                  </div>
+                )}
+
+                {/* Edit Button (Pen Icon) - positioned on preview */}
+                <button
+                  onClick={() => {
+                    // Navigate to outfit page with outfitId as URL parameter
+                    router.push(
+                      `/wardrobe/outfit?outfitId=${selectedOutfit.id}`
+                    );
+                  }}
+                  className="absolute top-4 right-4 p-3 bg-white/90 hover:bg-white rounded-full shadow-lg transition-all duration-200 hover:scale-110 md:opacity-0 md:group-hover:opacity-100"
+                  title="Edit outfit"
+                >
+                  <svg
+                    className="w-5 h-5 text-gray-700"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Outfit Details */}
+              <div className="space-y-4">
+                {selectedOutfit.comment && (
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-700 mb-1">
+                      Comment
+                    </h3>
+                    <p className="text-gray-600">{selectedOutfit.comment}</p>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-4 text-sm">
+                  {selectedOutfit.isFavorite && (
+                    <span className="flex items-center gap-1 text-red-600">
+                      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                      </svg>
+                      Favorite
+                    </span>
+                  )}
+                  {selectedOutfit.isPublic && (
+                    <span className="flex items-center gap-1 text-blue-600">
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      Public
+                    </span>
+                  )}
+                </div>
+
+                <div className="text-xs text-gray-500">
+                  Created:{" "}
+                  {new Date(selectedOutfit.createdAt).toLocaleDateString()}
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-6 border-t bg-gray-50 rounded-b-2xl">
+              <button
+                onClick={() => {
+                  setShowOutfitModal(false);
+                  setSelectedOutfit(null);
+                }}
+                className="w-full py-3 text-lg font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 active:bg-purple-800 transition-colors shadow-md hover:shadow-lg"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

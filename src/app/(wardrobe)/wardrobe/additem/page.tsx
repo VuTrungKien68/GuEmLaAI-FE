@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { API_ENDPOINTS } from "@/app/lib/api/config";
 import { Header, Sidebar } from "../../../components";
 import { Menu, X } from "lucide-react";
+import itemData from "@/../public/item.json";
 
 // Path to worker.js in public folder
 const WORKER_PATH = "/worker.js";
@@ -18,24 +19,41 @@ interface Point {
   label: 0 | 1; // 1 = positive, 0 = negative
 }
 
-// Fake data for categories (will be replaced with JSON later)
-const CATEGORY_DATA = [
-  {
-    name: "Tops",
-    subcategories: ["T-shirts", "Shirts", "Blouse", "Hoodies & Sweatshirts"],
-  },
-  {
-    name: "Bottoms",
-    subcategories: ["Jeans", "Trousers", "Shorts", "Skirts"],
-  },
-  {
-    name: "Outerwear",
-    subcategories: ["Jackets", "Coats", "Blazers", "Vests"],
-  },
-];
+// Helper function to flatten category data from JSON
+const flattenCategoryData = () => {
+  const flattened: { name: string; subcategories: string[] }[] = [];
+  const categories = itemData.category;
 
-// Fake data for sizes
-const SIZE_DATA = ["XS", "S", "M", "L", "XL", "XXL"];
+  Object.entries(categories).forEach(([mainCategory, subGroups]) => {
+    // Convert main category to title case
+    const formattedMainCategory = mainCategory
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+
+    const subcategories: string[] = [];
+
+    // Extract all subcategories from sub-groups
+    Object.values(subGroups as Record<string, string[]>).forEach(
+      (items: string[]) => {
+        subcategories.push(...items);
+      }
+    );
+
+    flattened.push({
+      name: formattedMainCategory,
+      subcategories,
+    });
+  });
+
+  return flattened;
+};
+
+// Load data from JSON
+const CATEGORY_DATA = flattenCategoryData();
+const COLOR_DATA = itemData.colors;
+const SIZE_DATA = itemData.sizes.women; // Default to women, can add gender selection later
+const SEASON_DATA = itemData.seasons;
 
 const WebcamDemo = () => {
   const { user } = useAuth();
@@ -78,8 +96,12 @@ const WebcamDemo = () => {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubCategory, setSelectedSubCategory] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [sizeDropdownOpen, setSizeDropdownOpen] = useState(false);
+  const [colorDropdownOpen, setColorDropdownOpen] = useState(false);
+  const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -549,6 +571,32 @@ const WebcamDemo = () => {
     setSizeDropdownOpen(false);
   };
 
+  // Handle color selection (multi-select)
+  const toggleColorSelection = (color: string) => {
+    setSelectedColors((prev) =>
+      prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color]
+    );
+  };
+
+  // Remove color tag
+  const removeColor = (color: string) => {
+    setSelectedColors((prev) => prev.filter((c) => c !== color));
+  };
+
+  // Handle season selection (multi-select)
+  const toggleSeasonSelection = (season: string) => {
+    setSelectedSeasons((prev) =>
+      prev.includes(season)
+        ? prev.filter((s) => s !== season)
+        : [...prev, season]
+    );
+  };
+
+  // Remove season tag
+  const removeSeason = (season: string) => {
+    setSelectedSeasons((prev) => prev.filter((s) => s !== season));
+  };
+
   // Handle save to wardrobe
   const handleSaveToWardrobe = async () => {
     if (!selectedCategory || !selectedSubCategory || !selectedSize) {
@@ -579,15 +627,41 @@ const WebcamDemo = () => {
       const response = await fetch(segmentedOutput);
       const blob = await response.blob();
 
-      // Create FormData
+      // Create FormData matching ItemCreateRequest model
       const formData = new FormData();
+
+      // Required fields
       formData.append("UserId", user.id.toString());
       formData.append("CategoryName", selectedSubCategory); // Using subcategory as category name
       formData.append("ImageFile", blob, `segmented-${Date.now()}.png`);
       formData.append("IsFavorite", "false");
+      formData.append("Size", selectedSize); // Size as singular string
 
-      // Add sizes as array
-      formData.append("Sizes", selectedSize);
+      // Optional: Colors (as List<string>)
+      if (selectedColors.length > 0) {
+        selectedColors.forEach((color) => {
+          formData.append("Colors", color);
+        });
+      }
+
+      // Optional: Seasons (as List<string>)
+      if (selectedSeasons.length > 0) {
+        selectedSeasons.forEach((season) => {
+          formData.append("Seasons", season);
+        });
+      }
+
+      // Optional: Comment (can be added later if needed)
+      // formData.append("Comment", commentValue);
+
+      console.log("📦 Sending item data:", {
+        UserId: user.id,
+        CategoryName: selectedSubCategory,
+        Size: selectedSize,
+        Colors: selectedColors,
+        Seasons: selectedSeasons,
+        IsFavorite: false,
+      });
 
       // Call API with authentication token
       const apiResponse = await fetch(API_ENDPOINTS.ITEM.CREATE_ITEM, {
@@ -609,6 +683,8 @@ const WebcamDemo = () => {
       setSelectedCategory("");
       setSelectedSubCategory("");
       setSelectedSize("");
+      setSelectedColors([]);
+      setSelectedSeasons([]);
       setSegmentedOutput(null);
       setCapturedImage(null);
 
@@ -633,6 +709,8 @@ const WebcamDemo = () => {
     setShowSaveModal(false);
     setCategoryDropdownOpen(false);
     setSizeDropdownOpen(false);
+    setColorDropdownOpen(false);
+    setSeasonDropdownOpen(false);
     setExpandedCategories([]);
   };
 
@@ -1746,6 +1824,192 @@ const WebcamDemo = () => {
                                       }`}
                                     >
                                       {size}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Color Dropdown with Multi-Select */}
+                          <div className="mb-4 sm:mb-5">
+                            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                              Colors (Optional)
+                            </label>
+
+                            {/* Selected Colors Tags */}
+                            {selectedColors.length > 0 && (
+                              <div className="flex flex-wrap gap-2 mb-2">
+                                {selectedColors.map((color) => (
+                                  <span
+                                    key={color}
+                                    className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
+                                  >
+                                    {color}
+                                    <button
+                                      onClick={() => removeColor(color)}
+                                      className="hover:bg-blue-200 rounded-full p-0.5"
+                                    >
+                                      <X size={14} />
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="relative">
+                              <button
+                                onClick={() =>
+                                  setColorDropdownOpen(!colorDropdownOpen)
+                                }
+                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 flex justify-between items-center bg-white hover:border-gray-400 transition-colors"
+                              >
+                                <span className="text-gray-900">
+                                  {selectedColors.length > 0
+                                    ? `${selectedColors.length} color(s) selected`
+                                    : "Select colors"}
+                                </span>
+                                <svg
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
+                                    colorDropdownOpen ? "rotate-180" : ""
+                                  }`}
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M19 9l-7 7-7-7"
+                                  />
+                                </svg>
+                              </button>
+
+                              {/* Color Dropdown Menu */}
+                              {colorDropdownOpen && (
+                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
+                                  {COLOR_DATA.map((color) => (
+                                    <button
+                                      key={color}
+                                      onClick={() =>
+                                        toggleColorSelection(color)
+                                      }
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
+                                        selectedColors.includes(color)
+                                          ? "bg-blue-50 text-blue-600 font-medium"
+                                          : "text-gray-700"
+                                      }`}
+                                    >
+                                      <span>{color}</span>
+                                      {selectedColors.includes(color) && (
+                                        <svg
+                                          className="w-5 h-5"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          stroke="currentColor"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M5 13l4 4L19 7"
+                                          />
+                                        </svg>
+                                      )}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Season Dropdown with Multi-Select */}
+                          <div className="mb-4 sm:mb-5">
+                            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                              Seasons (Optional)
+                            </label>
+
+                            {/* Selected Seasons Tags */}
+                            {selectedSeasons.length > 0 && (
+                              <div className="flex flex-wrap gap-2 mb-2">
+                                {selectedSeasons.map((season) => (
+                                  <span
+                                    key={season}
+                                    className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full"
+                                  >
+                                    {season}
+                                    <button
+                                      onClick={() => removeSeason(season)}
+                                      className="hover:bg-green-200 rounded-full p-0.5"
+                                    >
+                                      <X size={14} />
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="relative">
+                              <button
+                                onClick={() =>
+                                  setSeasonDropdownOpen(!seasonDropdownOpen)
+                                }
+                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 flex justify-between items-center bg-white hover:border-gray-400 transition-colors"
+                              >
+                                <span className="text-gray-900">
+                                  {selectedSeasons.length > 0
+                                    ? `${selectedSeasons.length} season(s) selected`
+                                    : "Select seasons"}
+                                </span>
+                                <svg
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
+                                    seasonDropdownOpen ? "rotate-180" : ""
+                                  }`}
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M19 9l-7 7-7-7"
+                                  />
+                                </svg>
+                              </button>
+
+                              {/* Season Dropdown Menu */}
+                              {seasonDropdownOpen && (
+                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
+                                  {SEASON_DATA.map((season) => (
+                                    <button
+                                      key={season}
+                                      onClick={() =>
+                                        toggleSeasonSelection(season)
+                                      }
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
+                                        selectedSeasons.includes(season)
+                                          ? "bg-green-50 text-green-600 font-medium"
+                                          : "text-gray-700"
+                                      }`}
+                                    >
+                                      <span>{season}</span>
+                                      {selectedSeasons.includes(season) && (
+                                        <svg
+                                          className="w-5 h-5"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          stroke="currentColor"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M5 13l4 4L19 7"
+                                          />
+                                        </svg>
+                                      )}
                                     </button>
                                   ))}
                                 </div>

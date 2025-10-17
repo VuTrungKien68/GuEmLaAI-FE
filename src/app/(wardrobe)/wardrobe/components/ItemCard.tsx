@@ -111,9 +111,9 @@ const ItemCard: React.FC<ItemCardProps> = ({
         </h3>
         <div className="flex items-center justify-between text-sm text-gray-600">
           <span>{getTimeAgo(item.createdAt)}</span>
-          {item.itemSizes.length > 0 && (
+          {item.size && (
             <span className="text-xs bg-gray-100 px-2 py-0.5 rounded-full">
-              {item.itemSizes[0].size}
+              {item.size}
             </span>
           )}
         </div>

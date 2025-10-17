@@ -18,6 +18,7 @@ import BoardCard from "./components/BoardCard";
 import EditBoardModal from "./components/EditBoardModal";
 import HistoryBoardCard from "./components/HistoryBoardCard";
 import ItemCard from "./components/ItemCard";
+import EditItemModal from "./components/EditItemModal";
 import { API_ENDPOINTS, getAuthHeaders } from "../../lib/api/config";
 import {
   Board,
@@ -179,6 +180,8 @@ export default function WardrobePage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedOutfit, setSelectedOutfit] = useState<any | null>(null);
   const [showOutfitModal, setShowOutfitModal] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [showEditItemModal, setShowEditItemModal] = useState(false);
 
   // Handle tab query parameter
   useEffect(() => {
@@ -296,51 +299,60 @@ export default function WardrobePage() {
     fetchBoards();
   }, [user?.id]);
 
-  // Fetch user's items
+  // Fetch user's items function (extracted for reuse)
+  const fetchItems = async () => {
+    if (!user?.id) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        throw new Error("Authentication token not found. Please log in again.");
+      }
+
+      const endpoint = API_ENDPOINTS.ITEM.GET_USER_ITEMS(user.id);
+      console.log("Fetching items from:", endpoint);
+
+      const response = await fetch(endpoint, {
+        headers: getAuthHeaders(token),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Error response body:", errorText);
+
+        if (response.status === 401) {
+          throw new Error("Authentication failed. Please log in again.");
+        }
+
+        throw new Error(
+          `Failed to fetch items: ${response.status} ${response.statusText}`
+        );
+      }
+
+      const data: GetUserItemsResponse = await response.json();
+      console.log("Items data received:", data);
+      setItems(data);
+    } catch (err) {
+      console.error("Error fetching items:", err);
+      // Don't set global error for items, just log it
+      // Items are optional and shouldn't block the whole page
+
+      // If it's a circular reference error from backend, show helpful message
+      if (err instanceof Error && err.message.includes("cycle")) {
+        console.warn(
+          "⚠️ Backend returned circular references. Please ask backend to add ReferenceHandler.IgnoreCycles to JsonSerializerOptions"
+        );
+      }
+
+      // Set empty items array to prevent UI errors
+      setItems([]);
+    }
+  };
+
+  // Fetch user's items on mount
   useEffect(() => {
-    const fetchItems = async () => {
-      if (!user?.id) {
-        return;
-      }
-
-      try {
-        const token = localStorage.getItem("accessToken");
-        if (!token) {
-          throw new Error(
-            "Authentication token not found. Please log in again."
-          );
-        }
-
-        const endpoint = API_ENDPOINTS.ITEM.GET_USER_ITEMS(user.id);
-        console.log("Fetching items from:", endpoint);
-
-        const response = await fetch(endpoint, {
-          headers: getAuthHeaders(token),
-        });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("Error response body:", errorText);
-
-          if (response.status === 401) {
-            throw new Error("Authentication failed. Please log in again.");
-          }
-
-          throw new Error(
-            `Failed to fetch items: ${response.status} ${response.statusText}`
-          );
-        }
-
-        const data: GetUserItemsResponse = await response.json();
-        console.log("Items data received:", data);
-        setItems(data);
-      } catch (err) {
-        console.error("Error fetching items:", err);
-        // Don't set global error for items, just log it
-        // Items are optional and shouldn't block the whole page
-      }
-    };
-
     fetchItems();
   }, [user?.id]);
 
@@ -815,8 +827,8 @@ export default function WardrobePage() {
                               key={item.id}
                               item={item}
                               onClick={() => {
-                                // TODO: Open item detail modal
-                                console.log("Item clicked:", item.id);
+                                setSelectedItem(item);
+                                setShowEditItemModal(true);
                               }}
                               onToggleFavorite={async (itemId) => {
                                 // TODO: Implement toggle favorite API call
@@ -1181,6 +1193,21 @@ export default function WardrobePage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Edit Item Modal */}
+      {selectedItem && (
+        <EditItemModal
+          item={selectedItem}
+          isOpen={showEditItemModal}
+          onClose={() => {
+            setShowEditItemModal(false);
+            setSelectedItem(null);
+          }}
+          onUpdate={() => {
+            fetchItems(); // Refresh items list after update
+          }}
+        />
       )}
     </div>
   );

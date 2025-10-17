@@ -12,6 +12,10 @@ import {
   getProxiedImageUrl,
 } from "../../../lib/api/config";
 import { Item } from "../../../types";
+import itemData from "@/../public/item.json";
+
+// Load season data from item.json
+const SEASON_DATA = itemData.seasons;
 
 const OutfitPage = () => {
   const { user } = useAuth();
@@ -53,7 +57,11 @@ const OutfitPage = () => {
   const [outfitComment, setOutfitComment] = useState("");
   const [outfitIsPublic, setOutfitIsPublic] = useState(false);
   const [outfitIsFavorite, setOutfitIsFavorite] = useState(false);
+  const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
+  const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
@@ -190,6 +198,24 @@ const OutfitPage = () => {
         setOutfitIsPublic(outfitData.isPublic || false);
         setOutfitIsFavorite(outfitData.isFavorite || false);
 
+        console.log("🔍 DEBUG - Full outfit data:", outfitData);
+        console.log(
+          "🔍 DEBUG - outfitData.outfitSeasons:",
+          outfitData.outfitSeasons
+        );
+        console.log(
+          "🔍 DEBUG - Type of outfitSeasons:",
+          typeof outfitData.outfitSeasons
+        );
+        console.log(
+          "🔍 DEBUG - Is array?:",
+          Array.isArray(outfitData.outfitSeasons)
+        );
+
+        setSelectedSeasons(outfitData.outfitSeasons || []);
+
+        console.log("✅ Loaded outfit seasons:", outfitData.outfitSeasons);
+
         // Load the JsonTemplate onto canvas
         if (outfitData.jsonTemplate) {
           console.log("Loading JsonTemplate onto canvas...");
@@ -310,6 +336,9 @@ const OutfitPage = () => {
 
   const clearCanvas = () => {
     if (!fabricCanvasRef.current) return;
+    console.log(
+      "🧹 clearCanvas called - Resetting all fields including seasons"
+    );
     fabricCanvasRef.current.clear();
     fabricCanvasRef.current.backgroundColor = "#f3f4f6";
     fabricCanvasRef.current.renderAll();
@@ -322,6 +351,7 @@ const OutfitPage = () => {
     setOutfitComment("");
     setOutfitIsPublic(false);
     setOutfitIsFavorite(false);
+    setSelectedSeasons([]);
   };
 
   const prepareCanvasJSONForDatabase = () => {
@@ -404,6 +434,11 @@ const OutfitPage = () => {
 
   const exportCanvasAsJSON = () => {
     if (!fabricCanvasRef.current) return;
+    console.log(
+      "🎯 Opening save modal - Current selectedSeasons state:",
+      selectedSeasons
+    );
+    console.log("🎯 Is Edit Mode:", isEditMode);
     setShowSaveModal(true);
   };
 
@@ -457,6 +492,13 @@ const OutfitPage = () => {
       formData.append("IsPublic", outfitIsPublic.toString());
       formData.append("IsFavorite", outfitIsFavorite.toString());
 
+      // Add seasons if selected
+      if (selectedSeasons.length > 0) {
+        selectedSeasons.forEach((season) => {
+          formData.append("Seasons", season);
+        });
+      }
+
       const token = localStorage.getItem("accessToken");
       if (!token) {
         alert("Authentication token not found. Please log in again.");
@@ -492,6 +534,7 @@ const OutfitPage = () => {
       setOutfitComment("");
       setOutfitIsPublic(false);
       setOutfitIsFavorite(false);
+      setSelectedSeasons([]);
 
       // Reset edit mode
       setIsEditMode(false);
@@ -509,6 +552,55 @@ const OutfitPage = () => {
       );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  // Handle delete outfit
+  const handleDeleteOutfit = async () => {
+    if (!editingOutfitId) return;
+
+    setIsDeleting(true);
+
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        alert("Authentication token not found. Please log in again.");
+        return;
+      }
+
+      console.log("🗑️ Deleting outfit:", editingOutfitId);
+
+      // Call delete API
+      const response = await fetch(
+        API_ENDPOINTS.OUTFIT.DELETE_OUTFIT(editingOutfitId),
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Delete error:", errorText);
+        throw new Error(`Failed to delete outfit: ${response.statusText}`);
+      }
+
+      alert("Outfit deleted successfully! 🎉");
+
+      // Redirect to wardrobe
+      router.push("/wardrobe?tab=outfit");
+    } catch (error) {
+      console.error("Error deleting outfit:", error);
+      alert(
+        `Failed to delete outfit: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -773,6 +865,19 @@ const OutfitPage = () => {
     });
 
     closeItemModal();
+  };
+
+  // Season handlers
+  const toggleSeasonSelection = (season: string) => {
+    setSelectedSeasons((prev) =>
+      prev.includes(season)
+        ? prev.filter((s) => s !== season)
+        : [...prev, season]
+    );
+  };
+
+  const removeSeason = (season: string) => {
+    setSelectedSeasons((prev) => prev.filter((s) => s !== season));
   };
 
   return (
@@ -1335,13 +1440,128 @@ const OutfitPage = () => {
                     />
                   </label>
                 </div>
+
+                {/* Season Selection - Multi-Select */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Seasons (Optional)
+                  </label>
+
+                  {/* Selected Seasons Tags */}
+                  {selectedSeasons.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {selectedSeasons.map((season) => (
+                        <span
+                          key={season}
+                          className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full"
+                        >
+                          {season}
+                          <button
+                            onClick={() => removeSeason(season)}
+                            className="hover:bg-green-200 rounded-full p-0.5"
+                            disabled={isSaving}
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="relative">
+                    <button
+                      onClick={() => setSeasonDropdownOpen(!seasonDropdownOpen)}
+                      disabled={isSaving}
+                      className="w-full px-4 py-3 text-left border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 flex justify-between items-center bg-white hover:border-gray-400 transition-colors disabled:opacity-50"
+                    >
+                      <span className="text-gray-900">
+                        {selectedSeasons.length > 0
+                          ? `${selectedSeasons.length} season(s) selected`
+                          : "Select seasons"}
+                      </span>
+                      <svg
+                        className={`w-5 h-5 text-gray-400 transition-transform ${
+                          seasonDropdownOpen ? "rotate-180" : ""
+                        }`}
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 9l-7 7-7-7"
+                        />
+                      </svg>
+                    </button>
+
+                    {/* Season Dropdown Menu */}
+                    {seasonDropdownOpen && (
+                      <div className="absolute z-10 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-auto">
+                        {SEASON_DATA.map((season) => (
+                          <button
+                            key={season}
+                            onClick={() => toggleSeasonSelection(season)}
+                            className={`w-full px-4 py-2.5 text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
+                              selectedSeasons.includes(season)
+                                ? "bg-green-50 text-green-600 font-medium"
+                                : "text-gray-700"
+                            }`}
+                          >
+                            <span>{season}</span>
+                            {selectedSeasons.includes(season) && (
+                              <svg
+                                className="w-5 h-5"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M5 13l4 4L19 7"
+                                />
+                              </svg>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {/* Modal Footer */}
               <div className="p-6 border-t bg-gray-50 rounded-b-2xl space-y-3">
+                {/* Delete Button - Only show in Edit Mode */}
+                {isEditMode && (
+                  <button
+                    onClick={() => setShowDeleteConfirm(true)}
+                    disabled={isSaving || isDeleting}
+                    className="w-full py-3 text-lg font-semibold bg-red-500 text-white rounded-lg hover:bg-red-600 active:bg-red-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
+                    </svg>
+                    Delete Outfit
+                  </button>
+                )}
+
                 <button
                   onClick={saveOutfitToDatabase}
-                  disabled={isSaving}
+                  disabled={isSaving || isDeleting}
                   className="w-full py-3 text-lg font-semibold bg-purple-600 text-white rounded-lg hover:bg-purple-700 active:bg-purple-800 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                 >
                   {isSaving ? (
@@ -1389,12 +1609,95 @@ const OutfitPage = () => {
                 </button>
                 <button
                   onClick={() => setShowSaveModal(false)}
-                  disabled={isSaving}
+                  disabled={isSaving || isDeleting}
                   className="w-full py-3 text-lg font-medium bg-white text-gray-700 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
               </div>
+
+              {/* Delete Confirmation Dialog */}
+              {showDeleteConfirm && (
+                <div className="absolute inset-0 backdrop-blur-sm bg-opacity-50 flex items-center justify-center z-10 rounded-2xl">
+                  <div className="bg-white rounded-2xl p-6 max-w-md mx-4 shadow-2xl">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg
+                          className="w-6 h-6 text-red-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                          />
+                        </svg>
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          Delete Outfit
+                        </h3>
+                        <p className="text-sm text-gray-600">
+                          This action cannot be undone
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-gray-700 mb-6">
+                      Are you sure you want to delete this outfit? The outfit
+                      image and all associated data (seasons) will be
+                      permanently removed from both the database and cloud
+                      storage.
+                    </p>
+
+                    <div className="flex items-center justify-end gap-3">
+                      <button
+                        onClick={() => setShowDeleteConfirm(false)}
+                        disabled={isDeleting}
+                        className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handleDeleteOutfit}
+                        disabled={isDeleting}
+                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        {isDeleting ? (
+                          <>
+                            <svg
+                              className="animate-spin h-4 w-4"
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                            >
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              ></circle>
+                              <path
+                                className="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                              ></path>
+                            </svg>
+                            Deleting...
+                          </>
+                        ) : (
+                          "Delete Outfit"
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

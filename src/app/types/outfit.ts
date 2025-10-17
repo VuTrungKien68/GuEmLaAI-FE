@@ -1,24 +1,27 @@
 /**
  * Outfit Type Definitions
+ * 
+ * Updated to match OutfitResponseModel from backend
  */
 
-export interface OutfitSeason {
-  id: number;
-  outfitId: number;
-  season: string;
-}
-
+/**
+ * Outfit Response Model
+ * Matches the OutfitResponseModel from the backend API
+ * 
+ * Backend returns flat string arrays for seasons (no circular references)
+ */
 export interface Outfit {
   id: number;
-  name?: string;
+  name?: string | null;
   imagePreview: string;
   imageUrl: string | null; // Pre-signed Wasabi URL
   isPublic: boolean;
   isFavorite: boolean;
-  comment?: string;
+  comment?: string | null;
   createdAt: string;
-  updatedAt?: string;
-  outfitSeasons?: OutfitSeason[];
+  updatedAt?: string | null;
+  outfitSeasons: string[]; // Changed from OutfitSeason[] to string[]
+  jsonTemplate?: string | null;
 }
 
 export interface OutfitCreateRequest {

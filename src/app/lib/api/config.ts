@@ -58,6 +58,8 @@ export const API_ENDPOINTS = {
   ITEM: {
     CREATE_ITEM: `${API_BASE_URLS.BACKEND}/api/Item/create`,
     GET_USER_ITEMS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${userId}/items`,
+    UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/update/${itemId}`,
+    DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
   },
   
   // Outfit endpoints
@@ -66,6 +68,7 @@ export const API_ENDPOINTS = {
     GET_USER_OUTFITS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${userId}/outfits`,
     GET_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
     UPDATE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/update/${outfitId}`,
+    DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
   },
   
   // Google OAuth

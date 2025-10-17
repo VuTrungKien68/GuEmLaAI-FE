@@ -5,35 +5,10 @@
  */
 
 /**
- * Item Season Model
- */
-export interface ItemSeason {
-  id: number;
-  itemId: number;
-  season: string;
-}
-
-/**
- * Item Color Model
- */
-export interface ItemColor {
-  id: number;
-  itemId: number;
-  color: string;
-}
-
-/**
- * Item Size Model
- */
-export interface ItemSize {
-  id: number;
-  itemId: number;
-  size: string;
-}
-
-/**
  * Item Response Model
  * Matches the ItemResponseModel from the backend API
+ * 
+ * Backend now returns flat string arrays for seasons and colors (no circular references)
  */
 export interface Item {
   id: number;
@@ -44,10 +19,10 @@ export interface Item {
   isFavorite: boolean;
   comment: string | null;
   createdAt: string;
-  updatedAt: string;
-  itemSeasons: ItemSeason[];
-  itemColors: ItemColor[];
-  itemSizes: ItemSize[];
+  updatedAt: string | null;
+  itemSeasons: string[]; // Changed from ItemSeason[] to string[]
+  itemColors: string[];  // Changed from ItemColor[] to string[]
+  size: string;
 }
 
 /**

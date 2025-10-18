@@ -7,7 +7,9 @@ import { API } from "../../../lib/api";
 import { Board } from "../../../types/board";
 
 export default function TryOnComponent() {
-  const { user, isAuthenticated } = useAuth();
+  // const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
+  const isAuthenticated = true; // TEMPORARILY HARDCODED FOR TESTING - bypasses login requirement
   const [result, setResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

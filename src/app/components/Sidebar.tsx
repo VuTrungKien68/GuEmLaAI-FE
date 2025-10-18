@@ -15,6 +15,7 @@ import {
   RefreshCw,
   ChevronRight,
   ChevronDown,
+  Coins,
 } from "lucide-react";
 import { NavigationItem, Space } from "../types/capcut";
 import { useAuth } from "../contexts/AuthContext";
@@ -52,6 +53,7 @@ const defaultNavigationItems: NavigationItem[] = [
     ],
   },
   { id: "wardrobe", icon: Clock, label: "Wardrobe" },
+  { id: "credit-packs", icon: Coins, label: "Credit Packs" },
   { id: "faq", icon: Palette, label: "FAQ" },
 ];
 
@@ -105,6 +107,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         return pathname === "/workshop/model-swap";
       case "wardrobe":
         return pathname === "/wardrobe";
+      case "credit-packs":
+        return pathname === "/credit-packs";
       case "faq":
         return pathname === "/faq";
       default:
@@ -169,6 +173,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         break;
       case "wardrobe":
         router.push("/wardrobe");
+        break;
+      case "credit-packs":
+        router.push("/credit-packs");
         break;
       case "faq":
         router.push("/faq");

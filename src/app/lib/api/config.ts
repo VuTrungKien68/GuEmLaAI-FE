@@ -71,6 +71,23 @@ export const API_ENDPOINTS = {
     DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
   },
   
+  // Credit endpoints
+  CREDIT: {
+    GET_BALANCE: `${API_BASE_URLS.BACKEND}/api/Credit/balance`,
+    GET_HISTORY: `${API_BASE_URLS.BACKEND}/api/Credit/history`,
+    USE_CREDITS: `${API_BASE_URLS.BACKEND}/api/Credit/use`,
+    AWARD_BONUS: `${API_BASE_URLS.BACKEND}/api/Credit/award-bonus`,
+  },
+  
+  // Payment endpoints
+  PAYMENT: {
+    CREATE_PAYMENT_LINK: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Payment/create-embedded-payment-link?userId=${userId}`,
+    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
+    GET_PAYMENTS: (userId: number, status?: string) => 
+      `${API_BASE_URLS.BACKEND}/api/Payment/list?userId=${userId}${status ? `&status=${status}` : ''}`,
+    PROCESS_RETURN: `${API_BASE_URLS.BACKEND}/api/Payment/process`,
+  },
+  
   // Google OAuth
   GOOGLE: {
     REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,

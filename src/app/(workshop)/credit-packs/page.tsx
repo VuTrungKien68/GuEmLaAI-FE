@@ -84,14 +84,17 @@ const CREDIT_PACKS: CreditPack[] = [
 
 export default function CreditPacksPage() {
   const { user, isAuthenticated } = useAuth();
-  
+
   const [balance, setBalance] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [purchasingPackId, setPurchasingPackId] = useState<string | null>(null);
-  const [recentTransactions, setRecentTransactions] = useState<CreditTransaction[]>([]);
+  const [recentTransactions, setRecentTransactions] = useState<
+    CreditTransaction[]
+  >([]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentResult, setPaymentResult] = useState<CreatePaymentResult | null>(null);
+  const [paymentResult, setPaymentResult] =
+    useState<CreatePaymentResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -99,9 +102,9 @@ export default function CreditPacksPage() {
   useEffect(() => {
     const checkPayment = async () => {
       const params = new URLSearchParams(window.location.search);
-      const orderCode = params.get('orderCode');
-      const status = params.get('status');
-      
+      const orderCode = params.get("orderCode");
+      const status = params.get("status");
+
       // Always call backend process if we have orderCode OR cancel flag
       if (orderCode) {
         try {
@@ -112,12 +115,14 @@ export default function CreditPacksPage() {
           // Call backend process endpoint - it handles both success and cancel
           await API.Credit.processPaymentReturn(token, params);
 
-          if (status === 'PAID') {
-            setSuccessMessage(`✅ Payment successful! Credits have been added. Order: ${orderCode}`);
-          } else if (status === 'CANCELLED') {
-            setError(`Payment was cancelled. Order: ${orderCode || 'N/A'}`);
+          if (status === "PAID") {
+            setSuccessMessage(
+              `✅ Payment successful! Credits have been added. Order: ${orderCode}`
+            );
+          } else if (status === "CANCELLED") {
+            setError(`Payment was cancelled. Order: ${orderCode || "N/A"}`);
           } else {
-            setError(`Payment failed. Order: ${orderCode || 'N/A'}`);
+            setError(`Payment failed. Order: ${orderCode || "N/A"}`);
           }
           fetchCreditBalance();
           fetchRecentTransactions();
@@ -125,7 +130,7 @@ export default function CreditPacksPage() {
           setError(`Failed to process payment. Please contact support.`);
         } finally {
           setLoading(false);
-          window.history.replaceState({}, '', '/credit-packs');
+          window.history.replaceState({}, "", "/credit-packs");
         }
       }
     };
@@ -200,7 +205,11 @@ export default function CreditPacksPage() {
         cancelUrl: `${window.location.origin}/credit-packs?checkPayment=true`,
       };
 
-      const result = await API.Credit.createPaymentLink(token, user.id, paymentRequest);
+      const result = await API.Credit.createPaymentLink(
+        token,
+        user.id,
+        paymentRequest
+      );
       setPaymentResult(result);
       setShowPaymentModal(true);
 
@@ -209,7 +218,8 @@ export default function CreditPacksPage() {
         window.open(result.checkoutUrl, "_blank");
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to create payment";
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to create payment";
       setError(errorMessage);
       console.error("Purchase error:", err);
     } finally {
@@ -277,7 +287,8 @@ export default function CreditPacksPage() {
                 Power Up Your Creativity
               </h1>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-                Purchase credits to unlock unlimited AI-powered try-on generations
+                Purchase credits to unlock unlimited AI-powered try-on
+                generations
               </p>
             </div>
 
@@ -285,7 +296,9 @@ export default function CreditPacksPage() {
             <div className="bg-gradient-to-r from-cyan-500 to-blue-600 rounded-2xl p-8 text-white mb-12 shadow-xl">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-cyan-100 text-sm mb-2">Your Current Balance</p>
+                  <p className="text-cyan-100 text-sm mb-2">
+                    Your Current Balance
+                  </p>
                   <div className="flex items-baseline space-x-3">
                     <h2 className="text-5xl font-bold">{balance}</h2>
                     <span className="text-2xl text-cyan-100">credits</span>
@@ -295,13 +308,17 @@ export default function CreditPacksPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <Zap className={`w-16 h-16 text-cyan-200 mb-2 ${refreshing ? 'animate-spin' : ''}`} />
+                  <Zap
+                    className={`w-16 h-16 text-cyan-200 mb-2 ${
+                      refreshing ? "animate-spin" : ""
+                    }`}
+                  />
                   <button
                     onClick={fetchCreditBalance}
                     disabled={refreshing}
                     className="text-sm text-cyan-100 hover:text-white transition-all border-2 border-cyan-200/50 hover:border-white/80 px-3 py-1 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {refreshing ? 'Refreshing...' : 'Refresh'}
+                    {refreshing ? "Refreshing..." : "Refresh"}
                   </button>
                 </div>
               </div>
@@ -321,8 +338,16 @@ export default function CreditPacksPage() {
             {error && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-8">
                 <div className="flex items-center space-x-2">
-                  <svg className="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd"/>
+                  <svg
+                    className="w-5 h-5 text-red-600"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                   <p className="text-red-600 font-medium">{error}</p>
                 </div>
@@ -381,7 +406,9 @@ export default function CreditPacksPage() {
                       {pack.features.map((feature, index) => (
                         <li key={index} className="flex items-start space-x-2">
                           <CheckCircle2 className="w-5 h-5 text-cyan-500 flex-shrink-0 mt-0.5" />
-                          <span className="text-sm text-gray-700">{feature}</span>
+                          <span className="text-sm text-gray-700">
+                            {feature}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -463,7 +490,9 @@ export default function CreditPacksPage() {
                           {transaction.amount > 0 ? "+" : ""}
                           {transaction.amount}
                         </p>
-                        <p className="text-xs text-gray-500">{transaction.type}</p>
+                        <p className="text-xs text-gray-500">
+                          {transaction.type}
+                        </p>
                       </div>
                     </div>
                   ))}
@@ -489,7 +518,8 @@ export default function CreditPacksPage() {
                       Payment Link Created!
                     </h3>
                     <p className="text-gray-600 text-sm mb-6">
-                      A payment window has been opened. Complete your payment to receive credits.
+                      A payment window has been opened. Complete your payment to
+                      receive credits.
                     </p>
 
                     <div className="bg-gray-50 rounded-lg p-4 mb-6 text-left">

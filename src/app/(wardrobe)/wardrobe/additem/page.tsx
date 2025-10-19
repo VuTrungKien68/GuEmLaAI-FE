@@ -85,6 +85,8 @@ const WebcamDemo = () => {
     null
   );
   const [segmentedOutput, setSegmentedOutput] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<string | null>(null); // AI-smoothed garment
+  const [aiError, setAiError] = useState<string | null>(null);   // Error from AI API
 
   // Crop states
   const [showCropper, setShowCropper] = useState(false);
@@ -239,7 +241,7 @@ const WebcamDemo = () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error(
           "Camera API is not supported. Please use HTTPS or try a different browser. " +
-            "On mobile, camera access requires a secure context (HTTPS)."
+          "On mobile, camera access requires a secure context (HTTPS)."
         );
       }
 
@@ -425,6 +427,90 @@ const WebcamDemo = () => {
         }
       };
       img.src = capturedImage;
+    }
+  };
+
+  interface CleanGarmentResponse {
+    imageBase64?: string;
+    message?: string;
+    error?: string;
+  }
+
+  const startAISegmentation = async () => {
+    if (!hasPreloaded) {
+      alert("Please preload the AI model first.");
+      return;
+    }
+    if (!capturedImage) {
+      alert("Please capture or upload an image first.");
+      return;
+    }
+
+    try {
+      // DO NOT open the manual segmentation UI
+      setSegmentStatus("Processing garment with AI...");
+      setSegmentedOutput(null);
+
+      // Use the full data URL (like your working demo)
+      const payload = { imageBase64: capturedImage };
+
+      console.log("[AI] Sending request to backend...", {
+        url: "https://localhost:7016/api/Item/generateCleanGarment",
+        bodyPreview: capturedImage?.slice(0, 80) + "..."
+      });
+
+      const response = await fetch(
+        "https://localhost:7016/api/Item/generateCleanGarment",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      // Log status ASAP
+      console.log("[AI] response status:", response.status, response.statusText);
+
+      // Read response as text for robust logging
+      const text = await response.text();
+      console.log("[AI] raw response text:", text);
+
+      // Try to parse JSON safely
+      let data: CleanGarmentResponse = {};
+      try {
+        if (text) data = JSON.parse(text);
+      } catch (parseErr) {
+        console.error("[AI] failed to parse JSON:", parseErr);
+        throw new Error("Invalid JSON from backend: ");
+      }
+
+      // If OK and image returned -> show result (this will trigger the segmentedOutput UI)
+      if (response.ok && data.imageBase64) {
+        setSegmentedOutput(`data:image/png;base64,${data.imageBase64}`);
+        setSegmentStatus("AI garment smoothing complete ✅");
+        // Ensure manual segmentation panel isn't visible
+        setShowSegment(false);
+        return;
+      }
+
+      // If backend returned an error payload, show it
+      const serverMsg = data.error || data.message || "No image returned";
+      throw new Error(
+        `AI backend error: ${serverMsg} (status ${response.status})`
+      );
+    } catch (err: any) {
+      // Detailed error logging so we can inspect why fetch failed
+      console.error("[AI] startAISegmentation error:", err);
+      setError(
+        err?.message ||
+        "AI garment smoothing failed. Check console (Network tab) for details."
+      );
+      setSegmentStatus("AI garment smoothing failed ❌");
+
+      // helpful hint for dev: if request didn't appear in Network tab, it's a client/block issue
+      console.log(
+        "[AI] If you don't see this request in DevTools Network, check CORS/HTTPS or JS errors preventing the fetch."
+      );
     }
   };
 
@@ -776,9 +862,8 @@ const WebcamDemo = () => {
 
         {/* Sidebar - Hidden on mobile, slides in when open */}
         <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
         >
           <Sidebar
             onCreateNew={() => {
@@ -1004,9 +1089,8 @@ const WebcamDemo = () => {
 
                   {/* Video display - Visually hidden when photo is captured, but kept in DOM */}
                   <div
-                    className={`flex justify-center w-full ${
-                      capturedImage ? "hidden" : ""
-                    }`}
+                    className={`flex justify-center w-full ${capturedImage ? "hidden" : ""
+                      }`}
                   >
                     <div className="relative bg-gray-900 rounded-lg overflow-hidden w-full max-w-2xl">
                       {isStreamActive ? (
@@ -1381,6 +1465,45 @@ const WebcamDemo = () => {
                             </button>
 
                             <button
+                              onClick={startAISegmentation}
+                              disabled={!hasPreloaded}
+                              className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center relative group"
+                              title={
+                                !hasPreloaded
+                                  ? "Please preload the model first"
+                                  : ""
+                              }
+                            >
+                              <svg
+                                className="w-5 h-5 mr-2"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"
+                                />
+                              </svg>
+                              Segment Photo AI
+                              {!hasPreloaded && (
+                                <svg
+                                  className="w-4 h-4 ml-1 text-yellow-300"
+                                  fill="currentColor"
+                                  viewBox="0 0 20 20"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                                    clipRule="evenodd"
+                                  />
+                                </svg>
+                              )}
+                            </button>
+
+                            <button
                               onClick={clearPhoto}
                               className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
                             >
@@ -1688,9 +1811,8 @@ const WebcamDemo = () => {
                                   {selectedSubCategory || "Select category"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 text-gray-400 transition-transform ${
-                                    categoryDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 text-gray-400 transition-transform ${categoryDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1725,9 +1847,8 @@ const WebcamDemo = () => {
                                         >
                                           <span>{category.name}</span>
                                           <svg
-                                            className={`w-5 h-5 text-gray-500 transition-transform ${
-                                              isExpanded ? "rotate-180" : ""
-                                            }`}
+                                            className={`w-5 h-5 text-gray-500 transition-transform ${isExpanded ? "rotate-180" : ""
+                                              }`}
                                             fill="none"
                                             viewBox="0 0 24 24"
                                             stroke="currentColor"
@@ -1753,12 +1874,11 @@ const WebcamDemo = () => {
                                                     subcategory
                                                   )
                                                 }
-                                                className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${
-                                                  selectedSubCategory ===
+                                                className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${selectedSubCategory ===
                                                   subcategory
-                                                    ? "bg-blue-50 text-blue-600 font-medium"
-                                                    : "text-gray-700"
-                                                }`}
+                                                  ? "bg-blue-50 text-blue-600 font-medium"
+                                                  : "text-gray-700"
+                                                  }`}
                                               >
                                                 {subcategory}
                                               </button>
@@ -1794,9 +1914,8 @@ const WebcamDemo = () => {
                                   {selectedSize || "Select size"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
-                                    sizeDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${sizeDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1817,11 +1936,10 @@ const WebcamDemo = () => {
                                     <button
                                       key={size}
                                       onClick={() => handleSizeSelect(size)}
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${
-                                        selectedSize === size
-                                          ? "bg-blue-50 text-blue-600 font-medium"
-                                          : "text-gray-700"
-                                      }`}
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${selectedSize === size
+                                        ? "bg-blue-50 text-blue-600 font-medium"
+                                        : "text-gray-700"
+                                        }`}
                                     >
                                       {size}
                                     </button>
@@ -1870,9 +1988,8 @@ const WebcamDemo = () => {
                                     : "Select colors"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
-                                    colorDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${colorDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1895,11 +2012,10 @@ const WebcamDemo = () => {
                                       onClick={() =>
                                         toggleColorSelection(color)
                                       }
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
-                                        selectedColors.includes(color)
-                                          ? "bg-blue-50 text-blue-600 font-medium"
-                                          : "text-gray-700"
-                                      }`}
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${selectedColors.includes(color)
+                                        ? "bg-blue-50 text-blue-600 font-medium"
+                                        : "text-gray-700"
+                                        }`}
                                     >
                                       <span>{color}</span>
                                       {selectedColors.includes(color) && (
@@ -1963,9 +2079,8 @@ const WebcamDemo = () => {
                                     : "Select seasons"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
-                                    seasonDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${seasonDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1988,11 +2103,10 @@ const WebcamDemo = () => {
                                       onClick={() =>
                                         toggleSeasonSelection(season)
                                       }
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
-                                        selectedSeasons.includes(season)
-                                          ? "bg-green-50 text-green-600 font-medium"
-                                          : "text-gray-700"
-                                      }`}
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${selectedSeasons.includes(season)
+                                        ? "bg-green-50 text-green-600 font-medium"
+                                        : "text-gray-700"
+                                        }`}
                                     >
                                       <span>{season}</span>
                                       {selectedSeasons.includes(season) && (

@@ -16,6 +16,7 @@ import {
   ChevronRight,
   ChevronDown,
   Sparkles,
+  Coins,
 } from "lucide-react";
 import { NavigationItem, Space } from "../types/capcut";
 import { useAuth } from "../contexts/AuthContext";
@@ -59,6 +60,7 @@ const defaultNavigationItems: NavigationItem[] = [
     ],
   },
   { id: "wardrobe", icon: Clock, label: "Wardrobe" },
+  { id: "credit-packs", icon: Coins, label: "Credit Packs" },
   { id: "faq", icon: Palette, label: "FAQ" },
 ];
 
@@ -73,6 +75,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Debug: Log user state
   console.log("Sidebar - user state:", user);
@@ -113,6 +116,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         return pathname === "/suggest";
       case "wardrobe":
         return pathname === "/wardrobe";
+      case "credit-packs":
+        return pathname === "/credit-packs";
       case "faq":
         return pathname === "/faq";
       default:
@@ -181,8 +186,14 @@ const Sidebar: React.FC<SidebarProps> = ({
       case "wardrobe":
         router.push("/wardrobe");
         break;
+      case "credit-packs":
+        router.push("/credit-packs");
+        break;
       case "faq":
         router.push("/faq");
+        break;
+      case "test":
+        setIsModalOpen(true);
         break;
     }
     onNavigationClick?.(itemId);
@@ -200,7 +211,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const space = currentSpace || defaultSpace;
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
+    <aside className="w-64 h-full bg-white border-r border-gray-200 flex flex-col">
       {/* Create New Button */}
       <div className="p-4">
         <button
@@ -213,7 +224,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation Menu */}
-      <nav className="flex-1 px-4">
+      <nav className="flex-1 px-4 overflow-y-auto">
         <ul className="space-y-2">
           {updatedNavigationItems.map((item) => (
             <li key={item.id}>

@@ -46,6 +46,54 @@ export const API_ENDPOINTS = {
     HEALTH_CHECK: `${API_BASE_URLS.BACKEND}`,
   },
 
+  
+  // Board/Wardrobe endpoints
+  BOARD: {
+    GET_USER_BOARDS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Board/${userId}/boards`,
+    CREATE_BOARD: `${API_BASE_URLS.BACKEND}/api/Board/create`,
+    GET_BOARD_IMAGES: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/${boardId}/images`,
+    GET_HISTORY_BOARD_IMAGES: (userId: number, urlExpiryMinutes: number = 60) => `${API_BASE_URLS.BACKEND}/api/Board/history/${userId}/images?urlExpiryMinutes=${urlExpiryMinutes}`,
+    SAVE_IMAGE_TO_BOARD: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/save-to-board?boardId=${boardId}`,
+    SAVE_URL_TO_BOARD: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/save-url-to-board?boardId=${boardId}`,
+    REMOVE_BOARD: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/remove-board/${boardId}`,
+    REMOVE_IMAGE: (imageId: number) => `${API_BASE_URLS.BACKEND}/api/Board/remove-image/${imageId}`,
+  },
+  
+  // Item endpoints
+  ITEM: {
+    CREATE_ITEM: `${API_BASE_URLS.BACKEND}/api/Item/create`,
+    GET_USER_ITEMS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${userId}/items`,
+    UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/update/${itemId}`,
+    DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
+    GENERATE_CLEAN_GARMENT: `${API_BASE_URLS.BACKEND}/api/Item/generateCleanGarment`,
+  },
+  
+  // Outfit endpoints
+  OUTFIT: {
+    CREATE_OUTFIT: `${API_BASE_URLS.BACKEND}/api/Outfit/create`,
+    GET_USER_OUTFITS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${userId}/outfits`,
+    GET_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
+    UPDATE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/update/${outfitId}`,
+    DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
+  },
+  
+  // Credit endpoints
+  CREDIT: {
+    GET_BALANCE: `${API_BASE_URLS.BACKEND}/api/Credit/balance`,
+    GET_HISTORY: `${API_BASE_URLS.BACKEND}/api/Credit/history`,
+    USE_CREDITS: `${API_BASE_URLS.BACKEND}/api/Credit/use`,
+    AWARD_BONUS: `${API_BASE_URLS.BACKEND}/api/Credit/award-bonus`,
+  },
+  
+  // Payment endpoints
+  PAYMENT: {
+    CREATE_PAYMENT_LINK: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Payment/create-embedded-payment-link?userId=${userId}`,
+    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
+    GET_PAYMENTS: (userId: number, status?: string) => 
+      `${API_BASE_URLS.BACKEND}/api/Payment/list?userId=${userId}${status ? `&status=${status}` : ''}`,
+    PROCESS_RETURN: `${API_BASE_URLS.BACKEND}/api/Payment/process`,
+  },
+  
   // Google OAuth
   GOOGLE: {
     REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,
@@ -71,6 +119,42 @@ export const getAuthHeaders = (token?: string): HeadersInit => {
   const headers: HeadersInit = { ...API_CONFIG.DEFAULT_HEADERS };
 
   if (token) {
+    // Import token validation inline to avoid circular dependencies
+    // Check if token is expired before using it
+    try {
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        const payload = parts[1];
+        const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(
+          atob(base64)
+            .split('')
+            .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+            .join('')
+        );
+        const decoded = JSON.parse(jsonPayload);
+        
+        if (decoded.exp) {
+          const expirationTime = decoded.exp * 1000;
+          const currentTime = Date.now();
+          
+          if (currentTime >= (expirationTime - 30000)) {
+            console.warn('⚠️ Token is expired or about to expire, clearing auth data');
+            localStorage.removeItem('user');
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('authToken');
+            throw new Error('Token expired');
+          }
+        }
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw error;
+      }
+      // If we can't decode, just log warning but still use the token
+      console.warn('⚠️ Could not validate token expiration:', error);
+    }
+    
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -87,6 +171,26 @@ export const buildApiUrl = (baseUrl: string, params?: Record<string, string>): s
   });
 
   return url.toString();
+};
+
+/**
+ * Helper function to proxy Wasabi S3 images through Next.js API to bypass CORS
+ * @param imageUrl - The original Wasabi S3 presigned URL
+ * @returns Proxied URL through Next.js API route
+ * 
+ */
+export const getProxiedImageUrl = (imageUrl: string): string => {
+  // Feature flag: Set to false once Wasabi CORS is properly configured
+  const USE_PROXY = true; // Change to false to load images directly from Wasabi
+  
+  if (!imageUrl) return '';
+  if (!USE_PROXY) return imageUrl;
+  if (!imageUrl.includes('wasabisys.com') || imageUrl.includes('/api/proxy-image')) {
+    return imageUrl;
+  }
+  
+  const encodedUrl = encodeURIComponent(imageUrl);
+  return `/api/proxy-image?url=${encodedUrl}`;
 };
 
 export default API_ENDPOINTS;

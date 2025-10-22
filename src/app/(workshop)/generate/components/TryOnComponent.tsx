@@ -1,12 +1,15 @@
 ﻿"use client";
 
 import { useState } from "react";
-import { Upload, Sparkles, RotateCcw, Settings } from "lucide-react";
+import { Upload, Sparkles, RotateCcw, Settings, Save } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { API } from "../../../lib/api";
+import { Board } from "../../../types/board";
 
 export default function TryOnComponent() {
-  const { user, isAuthenticated } = useAuth();
+  // const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
+  const isAuthenticated = true; // TEMPORARILY HARDCODED FOR TESTING - bypasses login requirement
   const [result, setResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +43,13 @@ export default function TryOnComponent() {
     "performance" | "balanced" | "quality"
   >("balanced");
 
+  // Save to board functionality
+  const [showSaveBoardModal, setShowSaveBoardModal] = useState(false);
+  const [userBoards, setUserBoards] = useState<Board[]>([]);
+  const [loadingBoards, setLoadingBoards] = useState(false);
+  const [savingToBoard, setSavingToBoard] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
   // API mode toggle (true = real API, false = dummy API)
   const [useRealAPI, setUseRealAPI] = useState(false);
 
@@ -59,6 +69,141 @@ export default function TryOnComponent() {
   const setStep = (step: string) => {
     setExecutionStep(step);
     addDebugLog(`STEP: ${step}`);
+  };
+
+  // Fetch user's boards
+  const fetchUserBoards = async () => {
+    if (!user?.id) {
+      setSaveError("User not found. Please log in again.");
+      return;
+    }
+
+    setLoadingBoards(true);
+    setSaveError(null);
+
+    try {
+      const accessToken = localStorage.getItem("accessToken");
+      if (!accessToken) {
+        throw new Error("Please log in again.");
+      }
+
+      const response = await fetch(
+        API.ENDPOINTS.BOARD.GET_USER_BOARDS(user.id),
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch boards: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      // Handle the new API response structure with boards and historyBoard
+      const boards: Board[] = data.boards || [];
+      setUserBoards(boards);
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to load boards";
+      setSaveError(errorMessage);
+      console.error("Failed to fetch boards:", err);
+    } finally {
+      setLoadingBoards(false);
+    }
+  };
+
+  // Save image to selected board
+  const handleSaveToBoard = async (boardId: number) => {
+    if (!result) return;
+
+    setSavingToBoard(true);
+    setSaveError(null);
+
+    try {
+      const accessToken = localStorage.getItem("accessToken");
+      if (!accessToken) {
+        throw new Error("Please log in again.");
+      }
+
+      let blob: Blob;
+
+      // Handle different image formats
+      if (result.startsWith("http://") || result.startsWith("https://")) {
+        // FASHN API returns HTTP URL - fetch the image first
+        console.log("📥 Fetching image from URL:", result);
+        const imageResponse = await fetch(result);
+        if (!imageResponse.ok) {
+          throw new Error("Failed to fetch image from URL");
+        }
+        blob = await imageResponse.blob();
+        console.log("✅ Image fetched successfully, size:", blob.size);
+      } else {
+        // Gemini APIs return base64 - convert to Blob
+        console.log("🔄 Converting base64 to blob");
+        const base64Data = result.startsWith("data:image/")
+          ? result.split(",")[1]
+          : result;
+
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        blob = new Blob([byteArray], { type: "image/png" });
+        console.log("✅ Base64 converted successfully, size:", blob.size);
+      }
+
+      // Create a File object from the Blob
+      const file = new File([blob], "generated-image.png", {
+        type: blob.type || "image/png",
+      });
+
+      // Create FormData and append the file
+      const formData = new FormData();
+      formData.append("file", file);
+
+      console.log("📤 Uploading to board:", boardId);
+      const response = await fetch(
+        API.ENDPOINTS.BOARD.SAVE_IMAGE_TO_BOARD(boardId),
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            // Don't set Content-Type - browser will set it automatically with boundary for FormData
+          },
+          body: formData,
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("❌ Upload failed:", errorText);
+        throw new Error(`Failed to save image: ${response.statusText}`);
+      }
+
+      console.log("✅ Image saved to board successfully!");
+      // Success - close modal and show success message
+      setShowSaveBoardModal(false);
+      alert("✅ Image saved to board successfully!");
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to save image";
+      setSaveError(errorMessage);
+      console.error("Failed to save image to board:", err);
+    } finally {
+      setSavingToBoard(false);
+    }
+  };
+
+  // Open save modal and fetch boards
+  const handleOpenSaveModal = () => {
+    setShowSaveBoardModal(true);
+    fetchUserBoards();
   };
 
   // Test backend connectivity
@@ -471,40 +616,39 @@ export default function TryOnComponent() {
         // Simulate API call delay for dummy mode
         await new Promise((resolve) => setTimeout(resolve, 3000));
 
-        setStep("Generating dummy result");
-        addDebugLog("Creating dummy canvas result");
+        setStep("Loading dummy result image");
+        addDebugLog("Loading output_0.png from public folder");
 
-        // Create a dummy colored rectangle as the result
-        const canvas = document.createElement("canvas");
-        canvas.width = 400;
-        canvas.height = 600;
-        const ctx = canvas.getContext("2d");
+        // Load the actual image from public folder
+        const dummyResultBase64 = await new Promise<string>(
+          (resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+              // Create canvas to convert image to base64
+              const canvas = document.createElement("canvas");
+              canvas.width = img.width;
+              canvas.height = img.height;
+              const ctx = canvas.getContext("2d");
+              ctx!.drawImage(img, 0, 0);
 
-        // Create a gradient background
-        const gradient = ctx!.createLinearGradient(0, 0, 400, 600);
-        gradient.addColorStop(0, "#FF6B6B");
-        gradient.addColorStop(0.5, "#4ECDC4");
-        gradient.addColorStop(1, "#45B7D1");
+              // Get base64 without data URL prefix
+              const base64 = canvas
+                .toDataURL("image/png")
+                .replace(/^data:image\/png;base64,/, "");
 
-        ctx!.fillStyle = gradient;
-        ctx!.fillRect(0, 0, 400, 600);
-
-        // Add some text
-        ctx!.fillStyle = "white";
-        ctx!.font = "bold 24px Arial";
-        ctx!.textAlign = "center";
-        ctx!.fillText("DUMMY RESULT", 200, 280);
-        ctx!.font = "16px Arial";
-        if (selectedAPI === "FASHN_TRY_ON") {
-          ctx!.fillText(`Mode: ${selectedMode.toUpperCase()}`, 200, 320);
-        }
-        ctx!.fillText(`API: ${selectedAPI}`, 200, 340);
-        ctx!.fillText(`Type: ${activeTab.toUpperCase()}`, 200, 360);
-        ctx!.fillText("(Test Mode)", 200, 380);
-
-        const dummyResultBase64 = canvas
-          .toDataURL("image/png")
-          .replace(/^data:image\/png;base64,/, "");
+              addDebugLog(
+                `Dummy image loaded successfully: ${img.width}x${img.height}`
+              );
+              resolve(base64);
+            };
+            img.onerror = () => {
+              addDebugLog("ERROR: Failed to load output_0.png");
+              reject(new Error("Failed to load dummy image"));
+            };
+            img.src = "/output_0.png";
+          }
+        );
 
         // Store the processed images for result display before clearing
         setProcessedModel(model);
@@ -851,10 +995,162 @@ export default function TryOnComponent() {
     );
   };
 
+  // Save to Board Modal Component
+  const SaveToBoardModal = () => {
+    if (!showSaveBoardModal) return null;
+
+    return (
+      <div
+        className="fixed inset-0 backdrop-blur-sm bg-opacity-50 flex items-center justify-center z-50 p-4"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setShowSaveBoardModal(false);
+          }
+        }}
+      >
+        <div className="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col">
+          {/* Header */}
+          <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-xl shrink-0">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Save to Board
+            </h2>
+            <button
+              onClick={() => setShowSaveBoardModal(false)}
+              className="p-1 hover:bg-gray-100 rounded-full transition-colors"
+              disabled={savingToBoard}
+            >
+              <svg
+                className="w-6 h-6 text-gray-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="overflow-y-auto flex-1 px-6 py-4">
+            {saveError && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-600">{saveError}</p>
+              </div>
+            )}
+
+            {loadingBoards ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-2 border-cyan-500 border-t-transparent"></div>
+              </div>
+            ) : userBoards.length === 0 ? (
+              <div className="text-center py-12">
+                <div className="text-gray-400 mb-4">
+                  <svg
+                    className="w-16 h-16 mx-auto"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                    />
+                  </svg>
+                </div>
+                <p className="text-gray-600 mb-4">No boards found</p>
+                <a
+                  href="/wardrobe"
+                  className="inline-block px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors"
+                >
+                  Create Your First Board
+                </a>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm text-gray-600 mb-4">
+                  Select a board to save this generated image:
+                </p>
+                {userBoards.map((board) => (
+                  <button
+                    key={board.id}
+                    onClick={() => handleSaveToBoard(board.id)}
+                    disabled={savingToBoard}
+                    className="w-full flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:border-cyan-500 hover:bg-cyan-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {/* Board Cover */}
+                    <div className="w-16 h-16 bg-gray-200 rounded-lg overflow-hidden flex-shrink-0">
+                      {board.coverImageUrl ? (
+                        <img
+                          src={board.coverImageUrl}
+                          alt={board.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-400">
+                          <svg
+                            className="w-8 h-8"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                            />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Board Info */}
+                    <div className="flex-1 text-left">
+                      <h3 className="font-semibold text-gray-900">
+                        {board.title}
+                      </h3>
+                      {board.description && (
+                        <p className="text-xs text-gray-600 line-clamp-1">
+                          {board.description}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Save Icon */}
+                    <Save className="w-5 h-5 text-gray-400" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="bg-gray-50 border-t border-gray-200 px-6 py-4 rounded-b-xl shrink-0">
+            <button
+              onClick={() => setShowSaveBoardModal(false)}
+              className="w-full px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              disabled={savingToBoard}
+            >
+              {savingToBoard ? "Saving..." : "Cancel"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       <ConfirmModal />
       <ZoomModal />
+      <SaveToBoardModal />
       <div className="min-h-screen bg-gray-50 p-8">
         <div className="max-w-6xl mx-auto">
           {/* Enhanced Debug Panel */}
@@ -1003,7 +1299,8 @@ export default function TryOnComponent() {
             <div className="mt-3 text-xs">
               <div className="font-semibold">Token Status:</div>
               <div className="break-all">
-                {localStorage.getItem("accessToken")
+                {typeof window !== "undefined" &&
+                localStorage.getItem("accessToken")
                   ? `✅ ${localStorage
                       .getItem("accessToken")
                       ?.substring(0, 50)}...`
@@ -1424,7 +1721,19 @@ export default function TryOnComponent() {
               )}
 
               {result && (
-                <div className="mt-6 flex justify-center">
+                <div className="mt-6 flex justify-center space-x-4">
+                  <button
+                    onClick={handleOpenSaveModal}
+                    disabled={loading || !isAuthenticated}
+                    className={`px-6 py-2 rounded-lg transition-colors flex items-center space-x-2 ${
+                      loading || !isAuthenticated
+                        ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                        : "bg-cyan-500 text-white hover:bg-cyan-600"
+                    }`}
+                  >
+                    <Save size={18} />
+                    <span>Save to Board</span>
+                  </button>
                   <button
                     onClick={resetImages}
                     disabled={loading}

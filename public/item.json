@@ -1,0 +1,555 @@
+{
+    "category": {
+        "tops": {
+            "shirts": [
+                "Long sleeved shirt",
+                "Short sleeved shirt",
+                "Blouse",
+                "Three-quarter sleeved shirt"
+            ],
+            "t-shirts": [
+                "T-shirt",
+                "V-neck",
+                "Long sleeved t-shirt",
+                "Graphic t-shirt",
+                "Polo shirt",
+                "Short sleeved t-shirt",
+                "V-neck short sleeved t-shirt",
+                "V-neck long sleeved t-shirt",
+                "Graphic short sleeved t-shirt",
+                "Graphic long sleeved t-shirt",
+                "Three-quarter sleeved t-shirt"
+            ],
+            "tops": [
+                "Vest",
+                "Camisole",
+                "Crop top",
+                "Bralette",
+                "Crop vest",
+                "Peplum top",
+                "Corset top",
+                "Halter neck top",
+                "Bandeau top",
+                "Tank top"
+            ],
+            "jumpers_and_cardigans": [
+                "Jumper",
+                "Cable knit jumper",
+                "Zip-up sweater",
+                "Sweater vest",
+                "Turtleneck",
+                "Rollneck",
+                "Cardigan",
+                "Shrug",
+                "Bolero"
+            ],
+            "hoodies_and_sweatshirts": [
+                "Hoodie",
+                "Zip hoodie",
+                "Fleece",
+                "Sweatshirt"
+            ],
+            "activewear": [
+                "Tracksuit top",
+                "Sports bra",
+                "Jersey",
+                "Sports top",
+                "Yoga top"
+            ],
+            "other_tops": [
+                "Other top"
+            ]
+        },
+        "bottoms": {
+            "skirts": [
+                "Skirt",
+                "Pencil skirt",
+                "Mini skirt",
+                "Midi skirt",
+                "Maxi skirt",
+                "Suit skirt",
+                "A-line skirt",
+                "Denim skirt",
+                "High waisted skirt",
+                "Bodycon skirt",
+                "Skater skirt",
+                "Skort",
+                "Mermaid skirt",
+                "Cargo skirt"
+            ],
+            "trousers": [
+                "Trousers",
+                "Suit trousers",
+                "Cropped trousers",
+                "Flared trousers",
+                "Wide leg trousers",
+                "Chinos",
+                "Slacks",
+                "Cargo pants",
+                "Capri/cigarette pants",
+                "Culottes",
+                "Corduroy trousers",
+                "Linen trousers",
+                "Carpenter trousers"
+            ],
+            "shorts": [
+                "Shorts",
+                "Denim shorts",
+                "Flowy shorts",
+                "Cargo shorts",
+                "Chino shorts",
+                "Tailored shorts",
+                "Linen shorts",
+                "Bermuda shorts"
+            ],
+            "jeans": [
+                "Jeans",
+                "Mom jeans",
+                "Boyfriend jeans",
+                "Baggy jeans",
+                "Skinny jeans",
+                "Bootcut jeans",
+                "Straight leg jeans",
+                "High waisted jeans",
+                "Cropped jeans",
+                "Flared jeans",
+                "Wide leg jeans",
+                "Slim jeans"
+            ],
+            "activewear": [
+                "Leggings",
+                "Sweatpants",
+                "Sweatpants shorts",
+                "Running shorts",
+                "Cycling shorts",
+                "Sports shorts",
+                "Tracksuit bottoms"
+            ],
+            "other_bottoms": [
+                "Kilt",
+                "Other bottoms"
+            ]
+        },
+        "outerwear": {
+            "coats": [
+                "Coat",
+                "Raincoat",
+                "Anorak",
+                "Trenchcoat",
+                "Windbreaker",
+                "Parka",
+                "Down-filled coat",
+                "Fur coat"
+            ],
+            "jackets": [
+                "Jacket",
+                "Suit jacket",
+                "Denim jacket",
+                "Bomber jacket",
+                "Puffer jacket",
+                "Leather jacket",
+                "Gilet",
+                "Waistcoat",
+                "Blazer"
+            ],
+            "capes": [
+                "Capes",
+                "Poncho"
+            ]
+        },
+        "full_body": {
+            "dress": [
+                "Dress",
+                "Day dress",
+                "Mini dress",
+                "Midi dress",
+                "Maxi dress",
+                "Flowery dress",
+                "Cocktail dress",
+                "Evening dress",
+                "Ballgown"
+            ],
+            "suits": [
+                "Casual suit",
+                "Business suit",
+                "Skirt suit",
+                "Tuxedo",
+                "Linen suit",
+                "Oversized suit",
+                "Co-ords"
+            ],
+            "workwear": [
+                "General workwear",
+                "Overalls",
+                "Dungarees"
+            ],
+            "jumpsuits": [
+                "Jumpsuit",
+                "Cropped jumpsuit",
+                "Playsuit"
+            ],
+            "bodies": [
+                "Leotard",
+                "Bodysuit"
+            ],
+            "activewear": [
+                "Activewear",
+                "Tracksuit"
+            ],
+            "robes": [
+                "Kaftan",
+                "Kimono",
+                "Tunic",
+                "Bathrobe"
+            ]
+        },
+        "underwear_and_nightwear": {
+            "underwear": [
+                "Underpants",
+                "Knickers",
+                "Bra",
+                "Lingerie",
+                "Corset",
+                "Boxers",
+                "Briefs",
+                "Jock strap",
+                "Other underwear",
+                "G-string"
+            ],
+            "nightwear": [
+                "Pyjamas",
+                "Pyjama top",
+                "Pyjama bottoms",
+                "Nightie",
+                "Onesie",
+                "Dressing gown"
+            ],
+            "role_play": [
+                "Handcuffs",
+                "Body harness",
+                "Collar",
+                "Opera gloves",
+                "Catsuit",
+                "Mask",
+                "Other role play"
+            ]
+        },
+        "bags": {
+            "daily_bags": [
+                "Bag",
+                "Handbag",
+                "Clutch bag",
+                "Shoulder bag",
+                "Mini bag",
+                "Micro bag",
+                "Crossover bag",
+                "Bum bag",
+                "Belt bag",
+                "Book bag",
+                "Bucket bag",
+                "Canvas bag",
+                "Basket bag"
+            ],
+            "work_bags": [
+                "Satchel",
+                "Briefcase",
+                "Laptop bag",
+                "Tablet bag",
+                "Tote bag",
+                "Sports bag",
+                "Bowling bag"
+            ],
+            "luggage": [
+                "Roller case (hardsided)",
+                "Roller case (softsided)",
+                "Travel/carry on bag",
+                "Duffel bag",
+                "Suit/garment bag",
+                "Makeup bag",
+                "Jewellery case",
+                "Vanity bag"
+            ],
+            "backpacks": [
+                "Backpack",
+                "Foldover backpack",
+                "Mini backpack",
+                "Zip backpack",
+                "Drawstring backpack"
+            ],
+            "purses": [
+                "Purse",
+                "Wallet",
+                "Etui",
+                "Card holder"
+            ]
+        },
+        "accessories": {
+            "ties": [
+                "Tie",
+                "Bow-tie",
+                "Cravat",
+                "Pocket-square"
+            ],
+            "scarves_and_gloves": [
+                "Scarf",
+                "Gloves",
+                "Snood",
+                "Shawl"
+            ],
+            "socks_and_tights": [
+                "Socks",
+                "Ankle socks",
+                "Sports socks",
+                "High socks",
+                "Tights",
+                "Pop socks",
+                "Garter",
+                "Garter pantyhouse"
+            ],
+            "belts": [
+                "Belt",
+                "Wide belt",
+                "Slim belt",
+                "Waist belt",
+                "Cummerbund",
+                "Suit suspenders"
+            ],
+            "glasses": [
+                "Glasses",
+                "Sunglasses",
+                "Sunglass chain"
+            ],
+            "hats": [
+                "Hat",
+                "Beret",
+                "Dress hat",
+                "Fascinator",
+                "Cap",
+                "Beanie",
+                "Bucket hat",
+                "Fedora",
+                "Sun hat",
+                "Skull cap",
+                "Felt hat",
+                "Panama hat"
+            ],
+            "hair_accessories": [
+                "Headband",
+                "Turban",
+                "Hair clips",
+                "Hair bands",
+                "Hijab",
+                "Barrette",
+                "Tiara"
+            ],
+            "jewellery": [
+                "Fine jewellery",
+                "Brooch",
+                "Earrings",
+                "Ring",
+                "Necklace",
+                "Choker",
+                "Bracelet",
+                "Bangles",
+                "Ankle bracelet",
+                "Cufflinks",
+                "Watch",
+                "Ear cuffs",
+                "Body jewellery",
+                "Body chain",
+                "Other jewellery"
+            ],
+            "other_accessories": [
+                "Headphones",
+                "Umbrella",
+                "Book",
+                "Beachball",
+                "Cycle helmet",
+                "Harness",
+                "Bag strap",
+                "Wallet chain",
+                "Key chain",
+                "Other accessory"
+            ]
+        },
+        "footwear": {
+            "flats": [
+                "Pumps",
+                "Loafers",
+                "Brogues",
+                "Mary janes",
+                "Flatforms",
+                "Derby",
+                "Ballerinas",
+                "Driving shoes"
+            ],
+            "heels": [
+                "Heels",
+                "High heels",
+                "Low heels",
+                "Court shoes",
+                "Stilettos",
+                "Heeled loafers",
+                "Heeled sandals",
+                "Platform heels",
+                "Block heels",
+                "Wedges",
+                "Heeled mules",
+                "Peep toes",
+                "Slingbacks",
+                "Heeled boots",
+                "Strappy heels",
+                "Kitten heels"
+            ],
+            "sandals": [
+                "Sandals",
+                "Flip flops",
+                "Wooden sandals",
+                "Wedge sandals",
+                "Platform sandals",
+                "Clogs",
+                "Mules",
+                "Birkenstocks",
+                "Espadrilles",
+                "Sliders",
+                "Jelly shoes"
+            ],
+            "boots": [
+                "Boots",
+                "Ankle boots",
+                "Calf boots",
+                "Knee-high boots",
+                "Thigh-high boots",
+                "Platform boots",
+                "Lace-up boots",
+                "Riding boots",
+                "Chelsea boots",
+                "Over-the-knee boots",
+                "Western boots",
+                "Cowboy boots"
+            ],
+            "sports_shoes": [
+                "Trainers",
+                "Sneakers",
+                "Canvas sneakers",
+                "Leather sneakers",
+                "Hightops",
+                "Plimsoles",
+                "Rollerskates"
+            ],
+            "workwear": [
+                "Crocs",
+                "Boat shoes",
+                "Walking boots",
+                "Wellies",
+                "Work boots"
+            ],
+            "slippers": [
+                "Slippers",
+                "Moccasins"
+            ]
+        },
+        "swimwear": {
+            "swimwear": [
+                "Bikini top",
+                "Bikini bottoms",
+                "Swimsuit",
+                "Bikini",
+                "Tankini",
+                "Trunks"
+            ],
+            "beachwear": [
+                "Cover up",
+                "Pareo",
+                "Sarong"
+            ]
+        }
+    },
+    "colors": [
+        "Yellow",
+        "Blue",
+        "Navy",
+        "Beige",
+        "White",
+        "Bordeaux",
+        "Khaki",
+        "Coral",
+        "Ecru",
+        "Grey",
+        "Lavender",
+        "Magenta",
+        "Brown",
+        "Purple",
+        "Mustard",
+        "Orange",
+        "Black",
+        "Red",
+        "Pink",
+        "Turquoise",
+        "Green",
+        "Emerald green",
+        "Baby blue",
+        "Hot pink",
+        "Light green",
+        "Light pink",
+        "Light yellow",
+        "Neon green",
+        "Neon orange",
+        "Gold",
+        "Neon yellow",
+        "Copper",
+        "Denim",
+        "Silver",
+        "Black denim",
+        "Multicolor",
+        "Neon blue",
+        "No color"
+    ],
+    "sizes": {
+        "men": [
+                "XXS",
+                "XS",
+                "S",
+                "M",
+                "L",
+                "1X",
+                "2X",
+                "3X",
+                "XL",
+                "XXL",
+                "4XL",
+                "5XL",
+                "6XL",
+                "S/M",
+                "M/L",
+                "One size",
+                "Other"
+            ]
+        ,
+        "women":[
+                "XXS",
+                "XS",
+                "S",
+                "M",
+                "L",
+                "1X",
+                "2X",
+                "3X",
+                "XL",
+                "XXL",
+                "4XL",
+                "5XL",
+                "6XL",
+                "One size",
+                "Other"
+            ]
+    },
+    "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter",
+        "All year round",
+        "No season"
+    ]
+}

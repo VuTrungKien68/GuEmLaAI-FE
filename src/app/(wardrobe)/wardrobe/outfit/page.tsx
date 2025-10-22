@@ -92,7 +92,7 @@ const OutfitPage = () => {
       const canvas = new Canvas(canvasRef.current, {
         width,
         height,
-        backgroundColor: "#f3f4f6",
+        backgroundColor: "#ffffff",
         selection: true,
       });
 
@@ -340,7 +340,7 @@ const OutfitPage = () => {
       "🧹 clearCanvas called - Resetting all fields including seasons"
     );
     fabricCanvasRef.current.clear();
-    fabricCanvasRef.current.backgroundColor = "#f3f4f6";
+    fabricCanvasRef.current.backgroundColor = "#ffffff";
     fabricCanvasRef.current.renderAll();
     setSelectedObject(null);
 
@@ -613,7 +613,7 @@ const OutfitPage = () => {
     }
 
     fabricCanvasRef.current.clear();
-    fabricCanvasRef.current.backgroundColor = jsonData.background || "#f3f4f6";
+    fabricCanvasRef.current.backgroundColor = jsonData.background || "#ffffff";
     fabricCanvasRef.current.renderAll();
     imageMetadataRef.current.clear();
 

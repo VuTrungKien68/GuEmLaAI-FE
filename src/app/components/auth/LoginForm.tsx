@@ -89,6 +89,35 @@ export const LoginForm = () => {
         localStorage.setItem("accessToken", data.accessToken);
         localStorage.setItem("authToken", data.accessToken); // Also store as authToken for compatibility
 
+        // Decode and log token expiration for debugging
+        try {
+          const tokenParts = data.accessToken.split(".");
+          if (tokenParts.length === 3) {
+            const payload = tokenParts[1];
+            const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+            const jsonPayload = decodeURIComponent(
+              atob(base64)
+                .split("")
+                .map(
+                  (c: string) =>
+                    "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
+                )
+                .join("")
+            );
+            const decoded = JSON.parse(jsonPayload);
+
+            if (decoded.exp) {
+              const expirationDate = new Date(decoded.exp * 1000);
+              console.log(
+                "✅ Token will expire at:",
+                expirationDate.toLocaleString()
+              );
+            }
+          }
+        } catch (error) {
+          console.warn("Could not decode token expiration:", error);
+        }
+
         // Update auth context
         setUser(userData);
 
@@ -135,11 +164,11 @@ export const LoginForm = () => {
 
   return (
     <div className="bg-white p-8 rounded-lg shadow-lg">
-
       {isMounted && (
         <p
-          className={`text-green-600 font-medium text-center transition-opacity duration-500 ${showMessage ? "opacity-100" : "opacity-0"
-            }`}
+          className={`text-green-600 font-medium text-center transition-opacity duration-500 ${
+            showMessage ? "opacity-100" : "opacity-0"
+          }`}
         >
           Please check your email to verify your account before logging in.
         </p>

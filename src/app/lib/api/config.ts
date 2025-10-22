@@ -60,6 +60,7 @@ export const API_ENDPOINTS = {
     GET_USER_ITEMS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${userId}/items`,
     UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/update/${itemId}`,
     DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
+    GENERATE_CLEAN_GARMENT: `${API_BASE_URLS.BACKEND}/api/Item/generateCleanGarment`,
   },
   
   // Outfit endpoints
@@ -113,6 +114,42 @@ export const getAuthHeaders = (token?: string): HeadersInit => {
   const headers: HeadersInit = { ...API_CONFIG.DEFAULT_HEADERS };
   
   if (token) {
+    // Import token validation inline to avoid circular dependencies
+    // Check if token is expired before using it
+    try {
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        const payload = parts[1];
+        const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(
+          atob(base64)
+            .split('')
+            .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+            .join('')
+        );
+        const decoded = JSON.parse(jsonPayload);
+        
+        if (decoded.exp) {
+          const expirationTime = decoded.exp * 1000;
+          const currentTime = Date.now();
+          
+          if (currentTime >= (expirationTime - 30000)) {
+            console.warn('⚠️ Token is expired or about to expire, clearing auth data');
+            localStorage.removeItem('user');
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('authToken');
+            throw new Error('Token expired');
+          }
+        }
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Token expired') {
+        throw error;
+      }
+      // If we can't decode, just log warning but still use the token
+      console.warn('⚠️ Could not validate token expiration:', error);
+    }
+    
     headers['Authorization'] = `Bearer ${token}`;
   }
   

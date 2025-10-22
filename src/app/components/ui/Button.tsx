@@ -30,7 +30,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variants = {
     primary:
-      "bg-red-600 hover:bg-red-700 text-white focus:ring-red-500 active:bg-red-800",
+      "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white focus:ring-blue-500 active:from-blue-800 active:to-cyan-800 shadow-md hover:shadow-lg transform hover:scale-105 transition-all",
     secondary:
       "bg-gray-200 hover:bg-gray-300 text-gray-900 focus:ring-gray-400 active:bg-gray-400",
     ghost:

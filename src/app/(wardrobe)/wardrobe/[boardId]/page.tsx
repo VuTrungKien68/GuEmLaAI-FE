@@ -21,6 +21,7 @@ export default function BoardDetailPage() {
   const [images, setImages] = useState<BoardImageResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [imageLoadingStates, setImageLoadingStates] = useState<
     Record<number, boolean>
   >({});
@@ -31,6 +32,27 @@ export default function BoardDetailPage() {
   const [imageToDelete, setImageToDelete] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  // Check authentication before loading UI
+  useEffect(() => {
+    const checkAuth = () => {
+      const storedUser = localStorage.getItem("user");
+      const storedToken = localStorage.getItem("accessToken");
+
+      if (!storedUser || !storedToken) {
+        setAuthError("Authentication token not found. Please log in again.");
+        setLoading(false);
+        return false;
+      }
+
+      return true;
+    };
+
+    const isAuthenticated = checkAuth();
+    if (!isAuthenticated) {
+      return;
+    }
+  }, []);
 
   // Fetch board details and images
   useEffect(() => {
@@ -291,6 +313,41 @@ export default function BoardDetailPage() {
 
   return (
     <div className="min-h-screen bg-white">
+      {/* Authentication Error */}
+      {authError && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
+          <div className="max-w-md mx-4 p-6 bg-red-50 rounded-xl border border-red-200 shadow-2xl">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg
+                className="w-8 h-8 text-red-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2 text-center">
+              Authentication Required
+            </h3>
+            <p className="text-sm text-gray-600 mb-4 text-center">
+              {authError}
+            </p>
+            <button
+              onClick={() => router.push("/login")}
+              className="w-full px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
+            >
+              Go to Login
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <Header
         onUpgrade={() => handleHeaderAction("upgrade")}

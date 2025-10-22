@@ -45,7 +45,7 @@ export const ForgotPasswordForm = () => {
 
   return (
     <div className="bg-white p-8 rounded-lg shadow-lg max-w-md mx-auto space-y-4">
-      <h2 className="text-xl font-semibold text-center">Forgot Password</h2>
+      {/* <h2 className="text-xl font-semibold text-center">Forgot Password</h2> */}
 
       {/* Success message with fade transition */}
       {status === "success" && (
@@ -76,6 +76,11 @@ export const ForgotPasswordForm = () => {
         >
           {status === "loading" ? "Sending..." : "Send Reset Link"}
         </button>
+        <a
+          href="/login"
+          className="text-blue-600 hover:text-blue-500 font-medium"
+        > Back to Login
+        </a>
       </form>
     </div>
   );

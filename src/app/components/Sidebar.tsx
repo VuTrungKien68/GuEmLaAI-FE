@@ -15,6 +15,7 @@ import {
   RefreshCw,
   ChevronRight,
   ChevronDown,
+  Sparkles,
   Coins,
 } from "lucide-react";
 import { NavigationItem, Space } from "../types/capcut";
@@ -48,6 +49,12 @@ const defaultNavigationItems: NavigationItem[] = [
         id: "model-swap",
         icon: RefreshCw,
         label: "Model Swap",
+        parentId: "workshop",
+      },
+      {
+        id: "suggest",
+        icon: Sparkles,
+        label: "Outfit Suggest",
         parentId: "workshop",
       },
     ],
@@ -105,6 +112,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         return pathname === "/workshop/product-to-model";
       case "model-swap":
         return pathname === "/workshop/model-swap";
+      case "suggest":
+        return pathname === "/suggest";
       case "wardrobe":
         return pathname === "/wardrobe";
       case "credit-packs":
@@ -171,6 +180,9 @@ const Sidebar: React.FC<SidebarProps> = ({
       case "model-swap":
         router.push("/workshop/model-swap");
         break;
+      case "suggest":
+        router.push("/suggest");
+        break;
       case "wardrobe":
         router.push("/wardrobe");
         break;
@@ -218,27 +230,25 @@ const Sidebar: React.FC<SidebarProps> = ({
             <li key={item.id}>
               {/* Parent Navigation Item */}
               <button
-                className={`w-full flex items-center space-x-3 px-3 py-2 text-left rounded-lg transition-colors relative ${
-                  item.active ||
+                className={`w-full flex items-center space-x-3 px-3 py-2 text-left rounded-lg transition-colors relative ${item.active ||
                   (item.subItems && item.subItems.some((sub) => sub.active))
-                    ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200 shadow-sm"
-                    : "hover:bg-gray-100 text-gray-700"
-                }`}
+                  ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200 shadow-sm"
+                  : "hover:bg-gray-100 text-gray-700"
+                  }`}
                 onClick={() => handleNavigationClick(item.id, !!item.subItems)}
               >
                 {/* Active indicator dot */}
                 {(item.active ||
                   (item.subItems &&
                     item.subItems.some((sub) => sub.active))) && (
-                  <div className="absolute left-1 top-1/2 transform -translate-y-1/2 w-2 h-2 bg-cyan-500 rounded-full"></div>
-                )}
+                    <div className="absolute left-1 top-1/2 transform -translate-y-1/2 w-2 h-2 bg-cyan-500 rounded-full"></div>
+                  )}
                 <span
-                  className={`w-5 h-5 flex items-center justify-center ${
-                    item.active ||
+                  className={`w-5 h-5 flex items-center justify-center ${item.active ||
                     (item.subItems && item.subItems.some((sub) => sub.active))
-                      ? "ml-2"
-                      : ""
-                  }`}
+                    ? "ml-2"
+                    : ""
+                    }`}
                 >
                   {typeof item.icon === "string" ? (
                     item.icon
@@ -247,12 +257,11 @@ const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 </span>
                 <span
-                  className={`font-semibold flex-1 ${
-                    item.active ||
+                  className={`font-semibold flex-1 ${item.active ||
                     (item.subItems && item.subItems.some((sub) => sub.active))
-                      ? "font-bold"
-                      : ""
-                  }`}
+                    ? "font-bold"
+                    : ""
+                    }`}
                 >
                   {item.label}
                 </span>
@@ -274,11 +283,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                   {item.subItems.map((subItem) => (
                     <li key={subItem.id}>
                       <button
-                        className={`w-full flex items-center space-x-3 px-3 py-2 text-left rounded-lg transition-colors relative text-sm ${
-                          subItem.active
-                            ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200 shadow-sm"
-                            : "hover:bg-gray-100 text-gray-600"
-                        }`}
+                        className={`w-full flex items-center space-x-3 px-3 py-2 text-left rounded-lg transition-colors relative text-sm ${subItem.active
+                          ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200 shadow-sm"
+                          : "hover:bg-gray-100 text-gray-600"
+                          }`}
                         onClick={() => handleNavigationClick(subItem.id)}
                       >
                         {/* Active indicator dot for sub-items */}
@@ -286,9 +294,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                           <div className="absolute left-1 top-1/2 transform -translate-y-1/2 w-2 h-2 bg-cyan-500 rounded-full"></div>
                         )}
                         <span
-                          className={`w-4 h-4 flex items-center justify-center ${
-                            subItem.active ? "ml-2" : ""
-                          }`}
+                          className={`w-4 h-4 flex items-center justify-center ${subItem.active ? "ml-2" : ""
+                            }`}
                         >
                           {typeof subItem.icon === "string" ? (
                             subItem.icon
@@ -297,9 +304,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                           )}
                         </span>
                         <span
-                          className={`font-medium ${
-                            subItem.active ? "font-semibold" : ""
-                          }`}
+                          className={`font-medium ${subItem.active ? "font-semibold" : ""
+                            }`}
                         >
                           {subItem.label}
                         </span>

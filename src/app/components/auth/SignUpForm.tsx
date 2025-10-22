@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { User, Lock, Eye, EyeOff, Mail } from "lucide-react";
 import { authService } from "../../lib/auth";
 import { API } from "../../lib/api";
+import { AlertCircle } from "lucide-react";
+
 
 // Google SVG Icon Component
 const GoogleIcon = () => (
@@ -44,6 +46,24 @@ export const SignUpForm = () => {
     password: "",
     confirmPassword: "",
   });
+
+  const PasswordRule = ({ valid, text }: { valid: boolean; text: string }) => (
+    <li className={`flex items-center space-x-2 ${valid ? "text-green-600" : "text-red-500"}`}>
+      {valid ? (
+        <span className="text-green-600">✔</span>
+      ) : (
+        <span className="text-red-500">✖</span>
+      )}
+      <span>{text}</span>
+    </li>
+  );
+
+  const isPasswordValid =
+    password.length >= 8 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password);
 
   const validateForm = () => {
     const newErrors = {
@@ -142,12 +162,16 @@ export const SignUpForm = () => {
         try {
           const errorData = JSON.parse(errorText);
           errorMessage =
-            errorData.message || errorData.title || "Registration failed";
+            errorData.message || errorData.title || "asd";
         } catch {
-          errorMessage = errorText || "Registration failed";
+          errorMessage = errorText || "asd";
         }
 
-        alert(`Registration failed: ${errorMessage}`);
+        if (errorMessage.includes("Email") || errorMessage.includes("email")) {
+          setErrors((prev) => ({ ...prev, email: "Email đã được đăng ký" }));
+        } else {
+          setErrors((prev) => ({ ...prev, email: errorMessage }));
+        }
       }
     } catch (error) {
       console.error("🔥 Network error:", error);
@@ -204,14 +228,27 @@ export const SignUpForm = () => {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onBlur={(e) => e.target.reportValidity()}
               className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.email ? "border-red-500" : "border-gray-300"
                 }`}
               placeholder="Enter your email"
               required
+              onInvalid={(e) =>
+                (e.target as HTMLInputElement).setCustomValidity(
+                  "Invalid email format"
+                )
+              }
+              onInput={(e) =>
+                (e.target as HTMLInputElement).setCustomValidity("")
+              }
             />
           </div>
           {errors.email && (
-            <p className="mt-1 text-sm text-red-500">{errors.email}</p>
+            <div className="mt-1 flex items-center text-sm text-red-500">
+              <AlertCircle className="w-4 h-4 mr-1" />
+              {/* <span>{errors.email}</span> */}
+              <span>Email already exists.</span>
+            </div>
           )}
         </div>
 
@@ -249,6 +286,7 @@ export const SignUpForm = () => {
           >
             Password
           </label>
+
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
             <input
@@ -256,7 +294,7 @@ export const SignUpForm = () => {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.password ? "border-red-500" : "border-gray-300"
+              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${password && !isPasswordValid ? "border-red-500" : "border-gray-300"
                 }`}
               placeholder="Enter your password"
               required
@@ -267,15 +305,22 @@ export const SignUpForm = () => {
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
             >
-              {showPassword ? (
-                <EyeOff className="w-5 h-5" />
-              ) : (
-                <Eye className="w-5 h-5" />
-              )}
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          {errors.password && (
-            <p className="mt-1 text-sm text-red-500">{errors.password}</p>
+
+          {/* Password requirement checklist */}
+          {password && (
+            <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm">
+              <p className="font-medium text-gray-700 mb-2">Password requirements:</p>
+              <ul className="space-y-1">
+                <PasswordRule valid={password.length >= 8} text="At least 8 characters" />
+                <PasswordRule valid={/[A-Z]/.test(password)} text="At least 1 uppercase letter" />
+                <PasswordRule valid={/[a-z]/.test(password)} text="At least 1 lowercase letter" />
+                <PasswordRule valid={/[0-9]/.test(password)} text="At least 1 number" />
+                <PasswordRule valid={/[^A-Za-z0-9]/.test(password)} text="At least 1 special character" />
+              </ul>
+            </div>
           )}
         </div>
 

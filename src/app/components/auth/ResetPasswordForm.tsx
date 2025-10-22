@@ -94,7 +94,7 @@ export const ResetPasswordForm = ({ redirectDelay = 3 }: ResetPasswordFormProps)
     <div className="bg-white p-8 rounded-lg shadow-lg max-w-md mx-auto">
       {status !== "success" && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <h2 className="text-xl font-semibold text-center">Reset Your Password</h2>
+          {/* <h2 className="text-xl font-semibold text-center">Reset Your Password</h2> */}
 
           <div>
             <input

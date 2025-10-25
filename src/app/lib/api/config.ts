@@ -45,7 +45,6 @@ export const API_ENDPOINTS = {
     // Health check
     HEALTH_CHECK: `${API_BASE_URLS.BACKEND}`,
   },
-
   
   // Board/Wardrobe endpoints
   BOARD: {
@@ -75,6 +74,12 @@ export const API_ENDPOINTS = {
     GET_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
     UPDATE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/update/${outfitId}`,
     DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
+  },
+  
+   // User profile endpoints
+  USER: {
+    GET_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
+    UPDATE_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
   },
   
   // Credit endpoints

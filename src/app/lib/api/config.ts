@@ -61,6 +61,7 @@ export const API_ENDPOINTS = {
     UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/update/${itemId}`,
     DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
     GENERATE_CLEAN_GARMENT: `${API_BASE_URLS.BACKEND}/api/Item/generateCleanGarment`,
+    REMOVE_BACKGROUND: `${API_BASE_URLS.BACKEND}/api/Item/remove-background`,
   },
   
   // Outfit endpoints

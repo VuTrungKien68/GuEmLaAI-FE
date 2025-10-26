@@ -22,8 +22,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
-import { jwtDecode } from "jwt-decode";
-
 
 interface HeaderProps {
   onUpgrade?: () => void;
@@ -96,37 +94,6 @@ const Header: React.FC<HeaderProps> = ({
 
   // Close notification panel when clicking outside
   useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) return;
-
-    try {
-      const decoded: { exp?: number } = jwtDecode(token);
-
-      if (decoded?.exp) {
-        const currentTime = Date.now() / 1000; // in seconds
-
-        if (decoded.exp < currentTime) {
-          console.warn("JWT expired — signing out user");
-          logout();
-          router.push("/login");
-        } else {
-          // Optional: set timer to auto logout when token expires
-          const timeout = (decoded.exp - currentTime) * 1000;
-          const timer = setTimeout(() => {
-            console.warn("JWT expired — auto logging out");
-            logout();
-            router.push("/login");
-          }, timeout);
-
-          return () => clearTimeout(timer);
-        }
-      }
-    } catch (error) {
-      console.error("Invalid JWT token", error);
-      logout();
-      router.push("/login");
-    }
-
     const handleClickOutside = (event: MouseEvent) => {
       if (
         notificationRef.current &&
@@ -146,7 +113,7 @@ const Header: React.FC<HeaderProps> = ({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [logout, router]);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -270,8 +237,9 @@ const Header: React.FC<HeaderProps> = ({
                     notifications.map((notification) => (
                       <div
                         key={notification.id}
-                        className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${!notification.read ? "bg-blue-50" : ""
-                          }`}
+                        className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${
+                          !notification.read ? "bg-blue-50" : ""
+                        }`}
                         onClick={() => markAsRead(notification.id)}
                       >
                         <div className="flex items-start space-x-3">
@@ -351,8 +319,8 @@ const Header: React.FC<HeaderProps> = ({
                     {user && user.displayName
                       ? user.displayName.charAt(0).toUpperCase()
                       : user && user.email
-                        ? user.email.charAt(0).toUpperCase()
-                        : "U"}
+                      ? user.email.charAt(0).toUpperCase()
+                      : "U"}
                   </div>
                 )}
               </button>
@@ -374,8 +342,8 @@ const Header: React.FC<HeaderProps> = ({
                           {user && user.displayName
                             ? user.displayName.charAt(0).toUpperCase()
                             : user && user.email
-                              ? user.email.charAt(0).toUpperCase()
-                              : "U"}
+                            ? user.email.charAt(0).toUpperCase()
+                            : "U"}
                         </div>
                       )}
                       <div className="flex-1">

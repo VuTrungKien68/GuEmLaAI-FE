@@ -4,29 +4,45 @@ import { Header, Sidebar } from "../../components";
 import { useAuth } from "../../contexts/AuthContext";
 import {
   Edit2,
-  Share2,
-  Image as ImageIcon,
-  Droplet,
   X,
   Upload,
   User as UserIcon,
+  Zap,
+  Activity,
+  Ruler,
+  Weight,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { API } from "../../lib/api";
 
 export default function ProfilePage() {
   const { user } = useAuth();
   const router = useRouter();
-  const [coverImage, setCoverImage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editDisplayName, setEditDisplayName] = useState("");
+  const [editBio, setEditBio] = useState("");
+  const [bio, setBio] = useState("");
   const [editProfileImage, setEditProfileImage] = useState<string | null>(null);
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  
+  // Error and success messages
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  
+  // Credit balance
+  const [creditBalance, setCreditBalance] = useState<number>(0);
+  const [loadingCredits, setLoadingCredits] = useState(false);
+  
+  // BMI Info
+  const [height, setHeight] = useState<string>("");
+  const [weight, setWeight] = useState<string>("");
+  const [bmi, setBmi] = useState<number | null>(null);
 
-  // Check authentication on component mount
+  // Check authentication and fetch data on component mount
   useEffect(() => {
-    const checkAuth = () => {
+    const checkAuth = async () => {
       const accessToken = localStorage.getItem("accessToken");
 
       if (!accessToken) {
@@ -34,12 +50,82 @@ export default function ProfilePage() {
         return;
       }
 
-      // Optional: Add token validation logic here
+      // Fetch user profile and credit balance
+      await Promise.all([
+        fetchUserProfile(),
+        fetchCreditBalance()
+      ]);
+      
       setIsLoading(false);
     };
 
     checkAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
+
+  // Calculate BMI whenever height or weight changes
+  useEffect(() => {
+    if (height && weight) {
+      const heightInMeters = parseFloat(height) / 100; // Convert cm to meters
+      const weightInKg = parseFloat(weight);
+      if (heightInMeters > 0 && weightInKg > 0) {
+        const calculatedBmi = weightInKg / (heightInMeters * heightInMeters);
+        setBmi(parseFloat(calculatedBmi.toFixed(1)));
+      }
+    } else {
+      setBmi(null);
+    }
+  }, [height, weight]);
+
+  // Auto-dismiss success message after 3 seconds
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => {
+        setSuccessMessage(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
+
+  const fetchUserProfile = async () => {
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) return;
+
+      const profile = await API.User.getUserProfile(token);
+      
+      // Update states with profile data
+      setBio(profile.bio || "");
+      setHeight(profile.height?.toString() || "");
+      setWeight(profile.weight?.toString() || "");
+
+      // Update user context with fetched profile data
+      if (user) {
+        user.displayName = profile.displayName || user.displayName;
+        // Backend returns profilePictureUrl
+        user.avatar = profile.profilePictureUrl || user.avatar;
+        localStorage.setItem("user", JSON.stringify(user));
+      }
+    } catch (err) {
+      console.error("Failed to fetch user profile:", err);
+      // Don't block the page if profile fetch fails
+    }
+  };
+
+  const fetchCreditBalance = async () => {
+    setLoadingCredits(true);
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) return;
+
+      const data = await API.Credit.getCreditBalance(token);
+      setCreditBalance(data.balance);
+    } catch (err) {
+      console.error("Failed to fetch credit balance:", err);
+    } finally {
+      setLoadingCredits(false);
+    }
+  };
 
   // Show loading state while checking authentication
   if (isLoading) {
@@ -61,19 +147,9 @@ export default function ProfilePage() {
     console.log("Header action:", action);
   };
 
-  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setCoverImage(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleEditProfile = () => {
     setEditDisplayName(user?.displayName || "");
+    setEditBio(bio); // Load current bio into edit mode
     setEditProfileImage(user?.avatar || null);
     setShowEditModal(true);
   };
@@ -90,22 +166,125 @@ export default function ProfilePage() {
     }
   };
 
-  const handleSaveProfile = () => {
-    // TODO: Implement API call to save profile
-    console.log("Saving profile...", {
-      displayName: editDisplayName,
-      profileImage: profileImageFile,
-    });
+  const handleSaveProfile = async () => {
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        setErrorMessage("No access token found. Please log in again.");
+        return;
+      }
 
-    // For now, just close the modal
-    setShowEditModal(false);
+      setIsLoading(true);
+      setErrorMessage(null);
+      setSuccessMessage(null);
 
-    // TODO: After successful API call, update user context or refresh data
+      // Prepare profile data (only send what changed)
+      const profileData: {
+        displayName?: string;
+        bio?: string;
+        height?: number;
+        weight?: number;
+        profileImage?: File;
+      } = {};
+
+      if (editDisplayName) profileData.displayName = editDisplayName;
+      if (editBio !== undefined) profileData.bio = editBio;
+      
+      // Client-side validation for Height
+      if (height) {
+        const heightNum = parseFloat(height);
+        if (isNaN(heightNum)) {
+          setErrorMessage("Height must be a valid number");
+          setIsLoading(false);
+          return;
+        }
+        if (heightNum <= 0) {
+          setErrorMessage("Height must be greater than 0");
+          setIsLoading(false);
+          return;
+        }
+        profileData.height = heightNum;
+      }
+
+      // Client-side validation for Weight
+      if (weight) {
+        const weightNum = parseFloat(weight);
+        if (isNaN(weightNum)) {
+          setErrorMessage("Weight must be a valid number");
+          setIsLoading(false);
+          return;
+        }
+        if (weightNum <= 0) {
+          setErrorMessage("Weight must be greater than 0");
+          setIsLoading(false);
+          return;
+        }
+        profileData.weight = weightNum;
+      }
+
+      if (profileImageFile) profileData.profileImage = profileImageFile;
+
+      // Update profile on backend
+      const updatedProfile = await API.User.updateUserProfile(token, profileData);
+      
+      // Update local state with response from backend
+      setBio(updatedProfile.bio || "");
+      setHeight(updatedProfile.height?.toString() || "");
+      setWeight(updatedProfile.weight?.toString() || "");
+      // BMI is calculated client-side from height/weight via useEffect
+
+      // Update user context if displayName changed
+      if (updatedProfile.displayName && user) {
+        user.displayName = updatedProfile.displayName;
+        // Backend returns profilePictureUrl
+        user.avatar = updatedProfile.profilePictureUrl;
+        localStorage.setItem("user", JSON.stringify(user));
+      }
+      
+      // Close the modal
+      setShowEditModal(false);
+      setSuccessMessage("Profile updated successfully!");
+      
+    } catch (err) {
+      console.error("Failed to save profile:", err);
+      
+      // Parse backend validation errors
+      if (err && typeof err === 'object' && 'response' in err) {
+        const errorWithResponse = err as { response: Response };
+        try {
+          const errorData = await errorWithResponse.response.json();
+          if (errorData.errors) {
+            // Handle ASP.NET validation errors
+            const errorMessages = Object.entries(errorData.errors)
+              .map(([field, messages]) => {
+                if (Array.isArray(messages)) {
+                  return `${field}: ${messages.join(", ")}`;
+                }
+                return `${field}: ${messages}`;
+              })
+              .join("\n");
+            setErrorMessage(errorMessages);
+          } else if (errorData.message) {
+            setErrorMessage(errorData.message);
+          } else {
+            setErrorMessage("Failed to update profile. Please try again.");
+          }
+        } catch {
+          setErrorMessage("Failed to update profile. Please try again.");
+        }
+      } else {
+        const errorMessage = err instanceof Error ? err.message : "Failed to update profile. Please try again.";
+        setErrorMessage(errorMessage);
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleCancelEdit = () => {
     setShowEditModal(false);
     setEditDisplayName("");
+    setEditBio("");
     setEditProfileImage(null);
     setProfileImageFile(null);
   };
@@ -139,16 +318,7 @@ export default function ProfilePage() {
             {/* Cover Photo Section */}
             <div className="relative">
               {/* Cover Image */}
-              <div
-                className="h-48 w-full rounded-b-2xl overflow-hidden bg-gradient-to-r from-red-400 via-yellow-400 via-green-400 via-cyan-400 via-blue-400 to-purple-600"
-                style={{
-                  backgroundImage: coverImage
-                    ? `url(${coverImage})`
-                    : undefined,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }}
-              ></div>
+              <div className="h-48 w-full rounded-b-2xl overflow-hidden bg-gradient-to-r from-cyan-400 to-blue-600"></div>
 
               {/* Profile Picture - Overlapping Cover */}
               <div className="absolute -bottom-12 left-8">
@@ -175,64 +345,125 @@ export default function ProfilePage() {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <h1 className="text-2xl font-bold text-gray-900 mb-1">
-                    {user?.displayName || "User Name"}
+                    {user?.displayName || user?.email || "User Name"}
                   </h1>
-                  <p className="text-gray-600 text-sm">This is a bio tab</p>
+                  <p className="text-gray-600 text-sm">
+                    {bio || "No bio yet. Click Edit profile to add one."}
+                  </p>
                 </div>
 
                 {/* Action Buttons */}
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={handleEditProfile}
-                    className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                    className="flex items-center space-x-2 px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors shadow-sm"
                   >
                     <Edit2 size={16} />
                     <span className="text-sm font-medium">Edit profile</span>
-                  </button>
-                  <button className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-                    <Share2 size={16} />
-                    <span className="text-sm font-medium">Share profile</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Showcase Section */}
-            <div className="px-12 py-6 bg-gray-50">
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-bold text-gray-900">Showcase</h2>
-                  <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                    <Droplet size={20} className="text-cyan-500" />
+            {/* User Info Section */}
+            <div className="px-8 py-6 bg-gray-50">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Credit Balance Card */}
+                <div className="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold">Credit Balance</h3>
+                    <Zap className={`w-8 h-8 ${loadingCredits ? 'animate-spin' : ''}`} />
+                  </div>
+                  <div className="flex items-baseline space-x-2 mb-2">
+                    <p className="text-4xl font-bold">{creditBalance}</p>
+                    <span className="text-xl text-cyan-100">credits</span>
+                  </div>
+                  <p className="text-cyan-100 text-sm mb-4">
+                    ≈ {creditBalance} AI generations remaining
+                  </p>
+                  <button
+                    onClick={() => router.push('/credit-packs')}
+                    className="w-full bg-white text-cyan-600 px-4 py-2 rounded-lg font-medium hover:bg-cyan-50 transition-colors"
+                  >
+                    Buy More Credits
                   </button>
                 </div>
 
-                {/* Empty State */}
-                <div className="flex flex-col items-center justify-center py-16">
-                  <div className="w-32 h-32 mb-6 bg-gray-100 rounded-lg flex items-center justify-center">
-                    <svg
-                      className="w-16 h-16 text-gray-300"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                      />
-                    </svg>
+                {/* Account Info Card */}
+                <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900">Account Info</h3>
+                    <Activity className="w-6 h-6 text-gray-400" />
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    No showcased templates yet
-                  </h3>
-                  <p className="text-gray-500 text-sm mb-6">
-                    Your showcased templates will appear here.
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between py-2 border-b border-gray-100">
+                      <span className="text-sm text-gray-600">Email</span>
+                      <span className="text-sm font-medium text-gray-900">{user?.email}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2 border-b border-gray-100">
+                      <span className="text-sm text-gray-600">Display Name</span>
+                      <span className="text-sm font-medium text-gray-900">{user?.displayName || "Not set"}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-sm text-gray-600">Member Since</span>
+                      <span className="text-sm font-medium text-gray-900">
+                        {new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* BMI Info Card */}
+                <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm md:col-span-2">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900">Body Measurements</h3>
+                    <Weight className="w-6 h-6 text-gray-400" />
+                  </div>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Track your Body Mass Index to help with clothing size recommendations
                   </p>
-                  <button className="px-6 py-2.5 bg-cyan-500 text-white rounded-lg font-medium hover:bg-cyan-600 transition-colors">
-                    Create video
-                  </button>
+                  
+                  {height && weight && bmi ? (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {/* Height Display */}
+                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Ruler size={18} className="text-gray-400" />
+                          <span className="text-sm text-gray-600">Height</span>
+                        </div>
+                        <p className="text-2xl font-bold text-gray-900">{height} <span className="text-base font-normal text-gray-600">cm</span></p>
+                      </div>
+
+                      {/* Weight Display */}
+                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Weight size={18} className="text-gray-400" />
+                          <span className="text-sm text-gray-600">Weight</span>
+                        </div>
+                        <p className="text-2xl font-bold text-gray-900">{weight} <span className="text-base font-normal text-gray-600">kg</span></p>
+                      </div>
+
+                      {/* BMI Display */}
+                      <div className="bg-gradient-to-r from-cyan-50 to-blue-50 rounded-lg p-4 border border-cyan-200">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Activity size={18} className="text-cyan-600" />
+                          <span className="text-sm text-gray-600">BMI</span>
+                        </div>
+                        <p className="text-2xl font-bold text-gray-900">{bmi}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <Activity className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                      <p className="text-gray-500 text-sm mb-3">No measurements recorded yet</p>
+                      <button
+                        onClick={handleEditProfile}
+                        className="text-cyan-600 hover:text-cyan-700 text-sm font-medium"
+                      >
+                        Add your measurements
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -329,6 +560,86 @@ export default function ProfilePage() {
                 </p>
               </div>
 
+              {/* Bio Section */}
+              <div className="space-y-3">
+                <label
+                  htmlFor="bio"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Bio
+                </label>
+                <textarea
+                  id="bio"
+                  value={editBio}
+                  onChange={(e) => setEditBio(e.target.value)}
+                  placeholder="Tell us about yourself..."
+                  rows={3}
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all resize-none"
+                />
+                <p className="text-xs text-gray-500">
+                  Brief description for your profile. Maximum 150 characters.
+                </p>
+              </div>
+
+              {/* BMI Section */}
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-gray-700">
+                  Body Measurements
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {/* Height Input */}
+                  <div>
+                    <label htmlFor="edit-height" className="block text-xs text-gray-600 mb-1">
+                      Height (cm)
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Ruler size={16} className="text-gray-400" />
+                      </div>
+                      <input
+                        id="edit-height"
+                        type="number"
+                        value={height}
+                        onChange={(e) => setHeight(e.target.value)}
+                        placeholder="170"
+                        className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Weight Input */}
+                  <div>
+                    <label htmlFor="edit-weight" className="block text-xs text-gray-600 mb-1">
+                      Weight (kg)
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Weight size={16} className="text-gray-400" />
+                      </div>
+                      <input
+                        id="edit-weight"
+                        type="number"
+                        value={weight}
+                        onChange={(e) => setWeight(e.target.value)}
+                        placeholder="70"
+                        className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+                {bmi && (
+                  <div className="flex items-center space-x-2 p-3 bg-cyan-50 rounded-lg border border-cyan-200">
+                    <Activity size={16} className="text-cyan-600" />
+                    <span className="text-sm text-gray-700">
+                      Your BMI: <span className="font-bold text-cyan-700">{bmi}</span>
+                    </span>
+                  </div>
+                )}
+                <p className="text-xs text-gray-500">
+                  Used for personalized clothing size recommendations.
+                </p>
+              </div>
+
               {/* Info Box */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <div className="flex items-start space-x-3">
@@ -359,15 +670,74 @@ export default function ProfilePage() {
             <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-end space-x-3 sticky bottom-0 bg-white">
               <button
                 onClick={handleCancelEdit}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium"
+                disabled={isLoading}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveProfile}
-                className="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors font-medium"
+                disabled={isLoading}
+                className="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               >
-                Save Changes
+                {isLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <span>Save Changes</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Error Toast Notification */}
+      {errorMessage && (
+        <div className="fixed top-4 right-4 z-50 animate-slide-in">
+          <div className="bg-white rounded-lg shadow-xl border-l-4 border-red-500 p-4 max-w-md">
+            <div className="flex items-start space-x-3">
+              <div className="flex-shrink-0">
+                <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-sm font-semibold text-gray-900 mb-1">Error</h3>
+                <p className="text-sm text-gray-600 whitespace-pre-line">{errorMessage}</p>
+              </div>
+              <button
+                onClick={() => setErrorMessage(null)}
+                className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success Toast Notification */}
+      {successMessage && (
+        <div className="fixed top-4 right-4 z-50 animate-slide-in">
+          <div className="bg-white rounded-lg shadow-xl border-l-4 border-green-500 p-4 max-w-md">
+            <div className="flex items-start space-x-3">
+              <div className="flex-shrink-0">
+                <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-sm font-semibold text-gray-900 mb-1">Success</h3>
+                <p className="text-sm text-gray-600">{successMessage}</p>
+              </div>
+              <button
+                onClick={() => setSuccessMessage(null)}
+                className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X size={20} />
               </button>
             </div>
           </div>

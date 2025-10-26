@@ -7,6 +7,7 @@ import { useAuth } from "@/app/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { API_ENDPOINTS, getAuthHeaders } from "@/app/lib/api/config";
 import { Header, Sidebar } from "../../../components";
+import { ImageEditor } from "./ImageEditor";
 import { Menu, X } from "lucide-react";
 import itemData from "@/../public/item.json";
 
@@ -70,6 +71,9 @@ const WebcamDemo = () => {
     "user"
   );
   const [isMobile, setIsMobile] = useState(false);
+  const [captureSource, setCaptureSource] = useState<
+    "webcam" | "device" | null
+  >(null);
 
   // Segmentation states
   const [showSegment, setShowSegment] = useState(false);
@@ -88,6 +92,9 @@ const WebcamDemo = () => {
   const [aiResult, setAiResult] = useState<string | null>(null); // AI-smoothed garment
   const [aiError, setAiError] = useState<string | null>(null); // Error from AI API
   const [isAIProcessing, setIsAIProcessing] = useState(false); // AI segmentation loading state
+
+  // Image editor states
+  const [showImageEditor, setShowImageEditor] = useState(false);
 
   // Crop states
   const [showCropper, setShowCropper] = useState(false);
@@ -121,6 +128,7 @@ const WebcamDemo = () => {
   const maskCanvasRef = useRef<HTMLCanvasElement>(null);
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const deviceCameraInputRef = useRef<HTMLInputElement>(null);
 
   // Check authentication before loading UI
   useEffect(() => {
@@ -418,6 +426,11 @@ const WebcamDemo = () => {
     fileInputRef.current?.click();
   };
 
+  // Function to trigger device camera (mobile)
+  const triggerDeviceCamera = () => {
+    deviceCameraInputRef.current?.click();
+  };
+
   // Function to start segmentation mode
   const startSegmentation = () => {
     // Check if model is preloaded
@@ -540,6 +553,163 @@ const WebcamDemo = () => {
     }
   };
 
+  // Handle AI-Segmented Photo (Background Removal)
+  const handleAISegmentedPhoto = async () => {
+    if (!capturedImage) {
+      alert("Please capture or upload an image first.");
+      return;
+    }
+
+    if (!user) {
+      alert("User not found. Please log in again.");
+      return;
+    }
+
+    try {
+      setIsAIProcessing(true);
+      setSegmentStatus("Processing image with AI segmentation...");
+      setSegmentedOutput(null);
+
+      // Get access token from localStorage
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        throw new Error("Authentication token not found. Please log in again.");
+      }
+
+      // Convert data URL to File with improved error handling
+      let blob: Blob;
+      try {
+        const response = await fetch(capturedImage);
+        if (!response.ok) {
+          throw new Error("Failed to load captured image data");
+        }
+        blob = await response.blob();
+        if (blob.size === 0) {
+          throw new Error("Captured image is empty");
+        }
+      } catch (error) {
+        throw new Error(
+          `Failed to prepare image: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`
+        );
+      }
+
+      const file = new File([blob], "captured-image.png", {
+        type: "image/png",
+      });
+
+      const formData = new FormData();
+      formData.append("userId", user.id.toString());
+      formData.append("imageFile", file);
+
+      console.log(
+        "🤖 Sending AI-Segmented Photo request... (File size:",
+        file.size,
+        "bytes)"
+      );
+
+      // Call the REMOVE_BACKGROUND API endpoint with timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
+
+      try {
+        const apiResponse = await fetch(API_ENDPOINTS.ITEM.REMOVE_BACKGROUND, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+        console.log("📡 Response status:", apiResponse.status);
+
+        if (!apiResponse.ok) {
+          const contentType = apiResponse.headers.get("content-type");
+          let errorMessage = `API error: ${apiResponse.status}`;
+
+          try {
+            if (contentType?.includes("application/json")) {
+              const errorData = await apiResponse.json();
+              errorMessage =
+                errorData.error || errorData.message || errorMessage;
+            } else {
+              const text = await apiResponse.text();
+              errorMessage = text || errorMessage;
+            }
+          } catch (e) {
+            // If response body can't be parsed, use status message
+            errorMessage = `API error: ${apiResponse.status} ${apiResponse.statusText}`;
+          }
+
+          throw new Error(errorMessage);
+        }
+
+        const contentType = apiResponse.headers.get("content-type");
+        if (!contentType?.includes("application/json")) {
+          const text = await apiResponse.text();
+          throw new Error(
+            `Invalid response format. Expected JSON but got: ${text.substring(
+              0,
+              100
+            )}`
+          );
+        }
+
+        const data = await apiResponse.json();
+
+        // Check if response indicates success
+        if (!data.success || !data.data?.imageBase64) {
+          throw new Error(
+            data.error ||
+              data.message ||
+              "No processed image returned from server"
+          );
+        }
+
+        // Validate base64 data
+        if (!data.data.imageBase64 || data.data.imageBase64.length === 0) {
+          throw new Error("Processed image data is empty");
+        }
+
+        // Success - set the segmented output
+        setSegmentedOutput(`data:image/png;base64,${data.data.imageBase64}`);
+        setSegmentStatus("AI segmentation complete ✅");
+
+        console.log("✅ AI-Segmented Photo successful!");
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+
+        // Handle abort/timeout specifically
+        if (
+          fetchError instanceof DOMException &&
+          fetchError.name === "AbortError"
+        ) {
+          throw new Error(
+            "Request timed out after 2 minutes. The image processing is taking too long. Please try again or use a smaller/simpler image."
+          );
+        }
+
+        throw fetchError;
+      }
+    } catch (error) {
+      console.error("❌ Error during AI segmentation:", error);
+
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "AI segmentation failed. Please try again.";
+
+      setError(errorMessage);
+      setSegmentStatus("AI segmentation failed ❌");
+      alert(errorMessage);
+    } finally {
+      setIsAIProcessing(false);
+    }
+  };
+
   // Add point on image click
   const handleImageClick = (
     e: React.MouseEvent<HTMLDivElement, MouseEvent>
@@ -618,6 +788,21 @@ const WebcamDemo = () => {
     link.download = `segmented-${timestamp}.png`;
     link.href = segmentedOutput;
     link.click();
+  };
+
+  // Image editor handlers
+  const handleEditImage = () => {
+    setShowImageEditor(true);
+  };
+
+  const handleImageEditorSave = (editedImageData: string) => {
+    // Update segmented output with edited image
+    setSegmentedOutput(editedImageData);
+    setShowImageEditor(false);
+  };
+
+  const handleImageEditorCancel = () => {
+    setShowImageEditor(false);
   };
 
   // Open cropper modal
@@ -1339,6 +1524,33 @@ const WebcamDemo = () => {
 
                           {/* Start Camera and Upload Image buttons overlay */}
                           <div className="absolute bottom-4 sm:bottom-6 left-0 right-0 flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 px-4">
+                            {/* Show Device Camera button only on mobile */}
+                            {isMobile && (
+                              <button
+                                onClick={triggerDeviceCamera}
+                                disabled={isLoading}
+                                className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-full shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 font-semibold flex items-center justify-center gap-2 border border-white/20"
+                                title="Capture photo using device camera for better quality"
+                              >
+                                <svg
+                                  className="w-5 h-5"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                                  />
+                                </svg>
+                                <span className="text-sm sm:text-base">
+                                  {isLoading ? "Loading..." : "Device Camera"}
+                                </span>
+                              </button>
+                            )}
+
                             <button
                               onClick={() => enableVideoStream()}
                               disabled={isLoading}
@@ -1400,6 +1612,16 @@ const WebcamDemo = () => {
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
+                    onChange={handleImageUpload}
+                    style={{ display: "none" }}
+                  />
+
+                  {/* Hidden device camera file input for mobile */}
+                  <input
+                    ref={deviceCameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
                     onChange={handleImageUpload}
                     style={{ display: "none" }}
                   />
@@ -1595,26 +1817,6 @@ const WebcamDemo = () => {
                         {!showSegment ? (
                           <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
                             <button
-                              onClick={downloadPhoto}
-                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105"
-                            >
-                              <svg
-                                className="w-4 h-4 sm:w-5 sm:h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                                />
-                              </svg>
-                              Download Photo
-                            </button>
-
-                            <button
                               onClick={() => {
                                 setShowCropper(true);
                               }}
@@ -1714,6 +1916,61 @@ const WebcamDemo = () => {
                                     clipRule="evenodd"
                                   />
                                 </svg>
+                              )}
+                            </button>
+
+                            <button
+                              onClick={handleAISegmentedPhoto}
+                              disabled={isAIProcessing}
+                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
+                              title="Use AI to segment the photo background"
+                            >
+                              {isAIProcessing ? (
+                                <>
+                                  <svg
+                                    className="w-4 h-4 sm:w-5 sm:h-5 animate-spin"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <circle
+                                      className="opacity-25"
+                                      cx="12"
+                                      cy="12"
+                                      r="10"
+                                      stroke="currentColor"
+                                      strokeWidth="4"
+                                      fill="none"
+                                    />
+                                    <path
+                                      className="opacity-75"
+                                      fill="currentColor"
+                                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                    />
+                                  </svg>
+                                  <span>Processing...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <svg
+                                    className="w-4 h-4 sm:w-5 sm:h-5"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                    />
+                                  </svg>
+                                  <span className="hidden sm:inline">
+                                    AI-Segmented Photo
+                                  </span>
+                                  <span className="sm:hidden">
+                                    AI Segment Photo
+                                  </span>
+                                </>
                               )}
                             </button>
 
@@ -1870,6 +2127,26 @@ const WebcamDemo = () => {
                           </button>
 
                           <button
+                            onClick={handleEditImage}
+                            className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center"
+                          >
+                            <svg
+                              className="w-5 h-5 mr-2"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                              />
+                            </svg>
+                            Edit Image
+                          </button>
+
+                          <button
                             onClick={() => setShowSaveModal(true)}
                             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center"
                           >
@@ -1895,6 +2172,47 @@ const WebcamDemo = () => {
                           >
                             Back to Captured Photo
                           </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Image Editor Modal */}
+                  {showImageEditor && segmentedOutput && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/50 p-4 overflow-y-auto">
+                      <div className="bg-white rounded-lg shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col my-8">
+                        {/* Modal Header */}
+                        <div className="flex justify-between items-center p-6 border-b bg-gradient-to-r from-purple-50 to-indigo-50">
+                          <h3 className="text-2xl font-bold text-gray-800">
+                            Edit Segmented Image
+                          </h3>
+                          <button
+                            onClick={handleImageEditorCancel}
+                            className="text-gray-500 hover:text-gray-700 transition-colors p-1"
+                          >
+                            <svg
+                              className="w-6 h-6"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M6 18L18 6M6 6l12 12"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        {/* Editor Content */}
+                        <div className="flex-1 overflow-auto p-6">
+                          <ImageEditor
+                            imageUrl={segmentedOutput}
+                            onSave={handleImageEditorSave}
+                            onCancel={handleImageEditorCancel}
+                          />
                         </div>
                       </div>
                     </div>

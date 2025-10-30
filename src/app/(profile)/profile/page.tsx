@@ -290,46 +290,50 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
-
-      <div className="flex h-screen">
-        {/* Sidebar */}
-        <Sidebar
-          onCreateNew={() => handleSidebarAction("create-new")}
-          onNavigationClick={(itemId) =>
-            handleSidebarAction("navigation", itemId)
-          }
-          onInviteMembers={() => handleSidebarAction("invite-members")}
-          onCreateSpace={() => handleSidebarAction("create-space")}
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Header - Fixed positioning */}
+      <div className="sticky top-0 z-40 bg-white shadow-sm">
+        <Header
+          onUpgrade={() => handleHeaderAction("upgrade")}
+          onDownload={() => handleHeaderAction("download")}
+          onSettings={() => handleHeaderAction("settings")}
+          onNotifications={() => handleHeaderAction("notifications")}
+          onHelp={() => handleHeaderAction("help")}
+          onProfile={() => handleHeaderAction("profile")}
         />
+      </div>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto bg-gray-50">
-          <div className="max-w-6xl mx-auto">
+      <div className="flex flex-1">
+        {/* Sidebar - Hidden on mobile, shown on desktop */}
+        <div className="hidden lg:block lg:w-64 xl:w-72 flex-shrink-0">
+          <Sidebar
+            onCreateNew={() => handleSidebarAction("create-new")}
+            onNavigationClick={(itemId) =>
+              handleSidebarAction("navigation", itemId)
+            }
+            onInviteMembers={() => handleSidebarAction("invite-members")}
+            onCreateSpace={() => handleSidebarAction("create-space")}
+          />
+        </div>
+
+        {/* Main Content - REMOVED overflow-y-auto */}
+        <main className="flex-1 bg-gray-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
             {/* Cover Photo Section */}
-            <div className="relative">
-              {/* Cover Image */}
-              <div className="h-48 w-full rounded-b-2xl overflow-hidden bg-gradient-to-r from-cyan-400 to-blue-600"></div>
+            <div className="relative mb-16 sm:mb-20">
+              {/* Cover Image - Responsive height */}
+              <div className="h-32 sm:h-40 md:h-48 w-full rounded-b-xl sm:rounded-b-2xl overflow-hidden bg-gradient-to-r from-cyan-400 to-blue-600"></div>
 
-              {/* Profile Picture - Overlapping Cover */}
-              <div className="absolute -bottom-12 left-8">
+              {/* Profile Picture - Responsive size and position */}
+              <div className="absolute -bottom-12 sm:-bottom-16 left-4 sm:left-8">
                 {user && user.avatar ? (
                   <img
                     src={user.avatar}
                     alt={user.displayName || "User"}
-                    className="w-24 h-24 rounded-full border-4 border-white shadow-lg object-cover bg-white"
+                    className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full border-4 border-white shadow-lg object-cover bg-white"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-full border-4 border-white shadow-lg bg-cyan-400 flex items-center justify-center text-white text-3xl font-bold">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full border-4 border-white shadow-lg bg-cyan-400 flex items-center justify-center text-white text-2xl sm:text-3xl md:text-4xl font-bold">
                     {user && user.displayName
                       ? user.displayName.charAt(0).toUpperCase()
                       : user && user.email
@@ -341,13 +345,13 @@ export default function ProfilePage() {
             </div>
 
             {/* Profile Info Section */}
-            <div className="px-8 pt-16 pb-6 bg-white">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <h1 className="text-2xl font-bold text-gray-900 mb-1">
+            <div className="px-4 sm:px-6 lg:px-8 pb-6 bg-white rounded-lg shadow-sm mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-1 truncate">
                     {user?.displayName || user?.email || "User Name"}
                   </h1>
-                  <p className="text-gray-600 text-sm">
+                  <p className="text-gray-600 text-sm sm:text-base break-words">
                     {bio || "No bio yet. Click Edit profile to add one."}
                   </p>
                 </div>
@@ -356,57 +360,57 @@ export default function ProfilePage() {
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={handleEditProfile}
-                    className="flex items-center space-x-2 px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors shadow-sm"
+                    className="flex items-center space-x-2 px-3 sm:px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors shadow-sm text-sm sm:text-base"
                   >
-                    <Edit2 size={16} />
-                    <span className="text-sm font-medium">Edit profile</span>
+                    <Edit2 size={16} className="sm:w-5 sm:h-5" />
+                    <span className="font-medium">Edit profile</span>
                   </button>
                 </div>
               </div>
             </div>
 
             {/* User Info Section */}
-            <div className="px-8 py-6 bg-gray-50">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="pb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* Credit Balance Card */}
-                <div className="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+                <div className="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl p-4 sm:p-6 text-white shadow-lg">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold">Credit Balance</h3>
-                    <Zap className={`w-8 h-8 ${loadingCredits ? 'animate-spin' : ''}`} />
+                    <h3 className="text-base sm:text-lg font-semibold">Credit Balance</h3>
+                    <Zap className={`w-6 h-6 sm:w-8 sm:h-8 ${loadingCredits ? 'animate-spin' : ''}`} />
                   </div>
                   <div className="flex items-baseline space-x-2 mb-2">
-                    <p className="text-4xl font-bold">{creditBalance}</p>
-                    <span className="text-xl text-cyan-100">credits</span>
+                    <p className="text-3xl sm:text-4xl font-bold">{creditBalance}</p>
+                    <span className="text-lg sm:text-xl text-cyan-100">credits</span>
                   </div>
-                  <p className="text-cyan-100 text-sm mb-4">
+                  <p className="text-cyan-100 text-xs sm:text-sm mb-4">
                     ≈ {creditBalance} AI generations remaining
                   </p>
                   <button
                     onClick={() => router.push('/credit-packs')}
-                    className="w-full bg-white text-cyan-600 px-4 py-2 rounded-lg font-medium hover:bg-cyan-50 transition-colors"
+                    className="w-full bg-white text-cyan-600 px-4 py-2 rounded-lg font-medium hover:bg-cyan-50 transition-colors text-sm sm:text-base"
                   >
                     Buy More Credits
                   </button>
                 </div>
 
                 {/* Account Info Card */}
-                <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Account Info</h3>
-                    <Activity className="w-6 h-6 text-gray-400" />
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900">Account Info</h3>
+                    <Activity className="w-5 h-5 sm:w-6 sm:h-6 text-gray-400" />
                   </div>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                      <span className="text-sm text-gray-600">Email</span>
-                      <span className="text-sm font-medium text-gray-900">{user?.email}</span>
+                      <span className="text-xs sm:text-sm text-gray-600">Email</span>
+                      <span className="text-xs sm:text-sm font-medium text-gray-900 truncate ml-2">{user?.email}</span>
                     </div>
                     <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                      <span className="text-sm text-gray-600">Display Name</span>
-                      <span className="text-sm font-medium text-gray-900">{user?.displayName || "Not set"}</span>
+                      <span className="text-xs sm:text-sm text-gray-600">Display Name</span>
+                      <span className="text-xs sm:text-sm font-medium text-gray-900 truncate ml-2">{user?.displayName || "Not set"}</span>
                     </div>
                     <div className="flex items-center justify-between py-2">
-                      <span className="text-sm text-gray-600">Member Since</span>
-                      <span className="text-sm font-medium text-gray-900">
+                      <span className="text-xs sm:text-sm text-gray-600">Member Since</span>
+                      <span className="text-xs sm:text-sm font-medium text-gray-900">
                         {new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
@@ -414,51 +418,51 @@ export default function ProfilePage() {
                 </div>
 
                 {/* BMI Info Card */}
-                <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm md:col-span-2">
+                <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm lg:col-span-2">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Body Measurements</h3>
-                    <Weight className="w-6 h-6 text-gray-400" />
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900">Body Measurements</h3>
+                    <Weight className="w-5 h-5 sm:w-6 sm:h-6 text-gray-400" />
                   </div>
-                  <p className="text-sm text-gray-600 mb-4">
+                  <p className="text-xs sm:text-sm text-gray-600 mb-4">
                     Track your Body Mass Index to help with clothing size recommendations
                   </p>
                   
                   {height && weight && bmi ? (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                       {/* Height Display */}
-                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                      <div className="bg-gray-50 rounded-lg p-3 sm:p-4 border border-gray-200">
                         <div className="flex items-center space-x-2 mb-2">
-                          <Ruler size={18} className="text-gray-400" />
-                          <span className="text-sm text-gray-600">Height</span>
+                          <Ruler size={16} className="sm:w-5 sm:h-5 text-gray-400" />
+                          <span className="text-xs sm:text-sm text-gray-600">Height</span>
                         </div>
-                        <p className="text-2xl font-bold text-gray-900">{height} <span className="text-base font-normal text-gray-600">cm</span></p>
+                        <p className="text-xl sm:text-2xl font-bold text-gray-900">{height} <span className="text-sm sm:text-base font-normal text-gray-600">cm</span></p>
                       </div>
 
                       {/* Weight Display */}
-                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                      <div className="bg-gray-50 rounded-lg p-3 sm:p-4 border border-gray-200">
                         <div className="flex items-center space-x-2 mb-2">
-                          <Weight size={18} className="text-gray-400" />
-                          <span className="text-sm text-gray-600">Weight</span>
+                          <Weight size={16} className="sm:w-5 sm:h-5 text-gray-400" />
+                          <span className="text-xs sm:text-sm text-gray-600">Weight</span>
                         </div>
-                        <p className="text-2xl font-bold text-gray-900">{weight} <span className="text-base font-normal text-gray-600">kg</span></p>
+                        <p className="text-xl sm:text-2xl font-bold text-gray-900">{weight} <span className="text-sm sm:text-base font-normal text-gray-600">kg</span></p>
                       </div>
 
                       {/* BMI Display */}
-                      <div className="bg-gradient-to-r from-cyan-50 to-blue-50 rounded-lg p-4 border border-cyan-200">
+                      <div className="bg-gradient-to-r from-cyan-50 to-blue-50 rounded-lg p-3 sm:p-4 border border-cyan-200">
                         <div className="flex items-center space-x-2 mb-2">
-                          <Activity size={18} className="text-cyan-600" />
-                          <span className="text-sm text-gray-600">BMI</span>
+                          <Activity size={16} className="sm:w-5 sm:h-5 text-cyan-600" />
+                          <span className="text-xs sm:text-sm text-gray-600">BMI</span>
                         </div>
-                        <p className="text-2xl font-bold text-gray-900">{bmi}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-gray-900">{bmi}</p>
                       </div>
                     </div>
                   ) : (
-                    <div className="text-center py-8">
-                      <Activity className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                      <p className="text-gray-500 text-sm mb-3">No measurements recorded yet</p>
+                    <div className="text-center py-6 sm:py-8">
+                      <Activity className="w-10 h-10 sm:w-12 sm:h-12 text-gray-300 mx-auto mb-3" />
+                      <p className="text-gray-500 text-xs sm:text-sm mb-3">No measurements recorded yet</p>
                       <button
                         onClick={handleEditProfile}
-                        className="text-cyan-600 hover:text-cyan-700 text-sm font-medium"
+                        className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm font-medium"
                       >
                         Add your measurements
                       </button>
@@ -471,39 +475,39 @@ export default function ProfilePage() {
         </main>
       </div>
 
-      {/* Edit Profile Modal */}
+      {/* Edit Profile Modal - Responsive */}
       {showEditModal && (
-        <div className="fixed inset-0 backdrop-blur-xs bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between sticky top-0 bg-white">
-              <h2 className="text-xl font-bold text-gray-900">Edit Profile</h2>
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200 flex items-center justify-between sticky top-0 bg-white z-10">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900">Edit Profile</h2>
               <button
                 onClick={handleCancelEdit}
                 className="text-gray-400 hover:text-gray-600 transition-colors"
               >
-                <X size={24} />
+                <X size={20} className="sm:w-6 sm:h-6" />
               </button>
             </div>
 
             {/* Modal Content */}
-            <div className="px-6 py-6 space-y-6">
+            <div className="px-4 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
               {/* Profile Image Section */}
               <div className="space-y-3">
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700">
                   Profile Picture
                 </label>
-                <div className="flex items-center space-x-4">
+                <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-3 sm:space-y-0 sm:space-x-4">
                   {/* Current/Preview Image */}
                   <div className="flex-shrink-0">
                     {editProfileImage ? (
                       <img
                         src={editProfileImage}
                         alt="Profile preview"
-                        className="w-20 h-20 rounded-full object-cover border-2 border-gray-200"
+                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-gray-200"
                       />
                     ) : (
-                      <div className="w-20 h-20 rounded-full bg-cyan-400 flex items-center justify-center text-white text-2xl font-bold border-2 border-gray-200">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-cyan-400 flex items-center justify-center text-white text-xl sm:text-2xl font-bold border-2 border-gray-200">
                         {editDisplayName
                           ? editDisplayName.charAt(0).toUpperCase()
                           : "U"}
@@ -512,13 +516,13 @@ export default function ProfilePage() {
                   </div>
 
                   {/* Upload Button */}
-                  <div className="flex-1">
+                  <div className="flex-1 w-full">
                     <label
                       htmlFor="profile-image-upload"
-                      className="inline-flex items-center space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg cursor-pointer transition-colors border border-gray-300"
+                      className="inline-flex items-center justify-center w-full sm:w-auto space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg cursor-pointer transition-colors border border-gray-300"
                     >
-                      <Upload size={16} />
-                      <span className="text-sm font-medium">Upload Photo</span>
+                      <Upload size={14} className="sm:w-4 sm:h-4" />
+                      <span className="text-xs sm:text-sm font-medium">Upload Photo</span>
                     </label>
                     <input
                       id="profile-image-upload"
@@ -527,7 +531,7 @@ export default function ProfilePage() {
                       className="hidden"
                       onChange={handleProfileImageChange}
                     />
-                    <p className="text-xs text-gray-500 mt-2">
+                    <p className="text-xs text-gray-500 mt-2 text-center sm:text-left">
                       JPG, PNG or GIF. Max size 5MB.
                     </p>
                   </div>
@@ -535,16 +539,16 @@ export default function ProfilePage() {
               </div>
 
               {/* Display Name Section */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <label
                   htmlFor="display-name"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-xs sm:text-sm font-medium text-gray-700"
                 >
                   Display Name
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <UserIcon size={18} className="text-gray-400" />
+                    <UserIcon size={16} className="sm:w-5 sm:h-5 text-gray-400" />
                   </div>
                   <input
                     id="display-name"
@@ -552,7 +556,7 @@ export default function ProfilePage() {
                     value={editDisplayName}
                     onChange={(e) => setEditDisplayName(e.target.value)}
                     placeholder="Enter your display name"
-                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+                    className="w-full pl-9 sm:pl-10 pr-4 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
                   />
                 </div>
                 <p className="text-xs text-gray-500">
@@ -561,10 +565,10 @@ export default function ProfilePage() {
               </div>
 
               {/* Bio Section */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <label
                   htmlFor="bio"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-xs sm:text-sm font-medium text-gray-700"
                 >
                   Bio
                 </label>
@@ -574,7 +578,7 @@ export default function ProfilePage() {
                   onChange={(e) => setEditBio(e.target.value)}
                   placeholder="Tell us about yourself..."
                   rows={3}
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all resize-none"
+                  className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all resize-none"
                 />
                 <p className="text-xs text-gray-500">
                   Brief description for your profile. Maximum 150 characters.
@@ -582,19 +586,19 @@ export default function ProfilePage() {
               </div>
 
               {/* BMI Section */}
-              <div className="space-y-3">
-                <label className="block text-sm font-medium text-gray-700">
+              <div className="space-y-2 sm:space-y-3">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700">
                   Body Measurements
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {/* Height Input */}
                   <div>
                     <label htmlFor="edit-height" className="block text-xs text-gray-600 mb-1">
                       Height (cm)
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Ruler size={16} className="text-gray-400" />
+                      <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
+                        <Ruler size={14} className="sm:w-4 sm:h-4 text-gray-400" />
                       </div>
                       <input
                         id="edit-height"
@@ -602,7 +606,7 @@ export default function ProfilePage() {
                         value={height}
                         onChange={(e) => setHeight(e.target.value)}
                         placeholder="170"
-                        className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm"
+                        className="w-full pl-7 sm:pl-9 pr-2 sm:pr-3 py-1.5 sm:py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
                       />
                     </div>
                   </div>
@@ -613,8 +617,8 @@ export default function ProfilePage() {
                       Weight (kg)
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Weight size={16} className="text-gray-400" />
+                      <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
+                        <Weight size={14} className="sm:w-4 sm:h-4 text-gray-400" />
                       </div>
                       <input
                         id="edit-weight"
@@ -622,15 +626,15 @@ export default function ProfilePage() {
                         value={weight}
                         onChange={(e) => setWeight(e.target.value)}
                         placeholder="70"
-                        className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm"
+                        className="w-full pl-7 sm:pl-9 pr-2 sm:pr-3 py-1.5 sm:py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
                       />
                     </div>
                   </div>
                 </div>
                 {bmi && (
-                  <div className="flex items-center space-x-2 p-3 bg-cyan-50 rounded-lg border border-cyan-200">
-                    <Activity size={16} className="text-cyan-600" />
-                    <span className="text-sm text-gray-700">
+                  <div className="flex items-center space-x-2 p-2 sm:p-3 bg-cyan-50 rounded-lg border border-cyan-200">
+                    <Activity size={14} className="sm:w-4 sm:h-4 text-cyan-600" />
+                    <span className="text-xs sm:text-sm text-gray-700">
                       Your BMI: <span className="font-bold text-cyan-700">{bmi}</span>
                     </span>
                   </div>
@@ -641,11 +645,11 @@ export default function ProfilePage() {
               </div>
 
               {/* Info Box */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <div className="flex items-start space-x-3">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
+                <div className="flex items-start space-x-2 sm:space-x-3">
                   <div className="flex-shrink-0">
                     <svg
-                      className="w-5 h-5 text-blue-500"
+                      className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500"
                       fill="currentColor"
                       viewBox="0 0 20 20"
                     >
@@ -657,7 +661,7 @@ export default function ProfilePage() {
                     </svg>
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm text-blue-800">
+                    <p className="text-xs sm:text-sm text-blue-800">
                       Changes will be saved to your profile. Make sure your
                       information is accurate.
                     </p>
@@ -667,22 +671,22 @@ export default function ProfilePage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-end space-x-3 sticky bottom-0 bg-white">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-gray-200 flex items-center justify-end space-x-2 sm:space-x-3 sticky bottom-0 bg-white">
               <button
                 onClick={handleCancelEdit}
                 disabled={isLoading}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveProfile}
                 disabled={isLoading}
-                className="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                className="px-3 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               >
                 {isLoading ? (
                   <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <div className="animate-spin rounded-full h-3 w-3 sm:h-4 sm:w-4 border-b-2 border-white"></div>
                     <span>Saving...</span>
                   </>
                 ) : (
@@ -694,50 +698,50 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* Error Toast Notification */}
+      {/* Error Toast Notification - Responsive positioning */}
       {errorMessage && (
-        <div className="fixed top-4 right-4 z-50 animate-slide-in">
-          <div className="bg-white rounded-lg shadow-xl border-l-4 border-red-500 p-4 max-w-md">
-            <div className="flex items-start space-x-3">
+        <div className="fixed top-4 right-4 left-4 sm:left-auto sm:right-4 z-50 animate-slide-in">
+          <div className="bg-white rounded-lg shadow-xl border-l-4 border-red-500 p-3 sm:p-4 max-w-md mx-auto sm:mx-0">
+            <div className="flex items-start space-x-2 sm:space-x-3">
               <div className="flex-shrink-0">
-                <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <div className="flex-1">
-                <h3 className="text-sm font-semibold text-gray-900 mb-1">Error</h3>
-                <p className="text-sm text-gray-600 whitespace-pre-line">{errorMessage}</p>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-xs sm:text-sm font-semibold text-gray-900 mb-1">Error</h3>
+                <p className="text-xs sm:text-sm text-gray-600 whitespace-pre-line break-words">{errorMessage}</p>
               </div>
               <button
                 onClick={() => setErrorMessage(null)}
                 className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
               >
-                <X size={20} />
+                <X size={18} className="sm:w-5 sm:h-5" />
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Success Toast Notification */}
+      {/* Success Toast Notification - Responsive positioning */}
       {successMessage && (
-        <div className="fixed top-4 right-4 z-50 animate-slide-in">
-          <div className="bg-white rounded-lg shadow-xl border-l-4 border-green-500 p-4 max-w-md">
-            <div className="flex items-start space-x-3">
+        <div className="fixed top-4 right-4 left-4 sm:left-auto sm:right-4 z-50 animate-slide-in">
+          <div className="bg-white rounded-lg shadow-xl border-l-4 border-green-500 p-3 sm:p-4 max-w-md mx-auto sm:mx-0">
+            <div className="flex items-start space-x-2 sm:space-x-3">
               <div className="flex-shrink-0">
-                <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <div className="flex-1">
-                <h3 className="text-sm font-semibold text-gray-900 mb-1">Success</h3>
-                <p className="text-sm text-gray-600">{successMessage}</p>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-xs sm:text-sm font-semibold text-gray-900 mb-1">Success</h3>
+                <p className="text-xs sm:text-sm text-gray-600 break-words">{successMessage}</p>
               </div>
               <button
                 onClick={() => setSuccessMessage(null)}
                 className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
               >
-                <X size={20} />
+                <X size={18} className="sm:w-5 sm:h-5" />
               </button>
             </div>
           </div>

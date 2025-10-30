@@ -130,6 +130,49 @@ const WebcamDemo = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const deviceCameraInputRef = useRef<HTMLInputElement>(null);
 
+  // New state for photo guide carousel
+  const [currentGuideIndex, setCurrentGuideIndex] = useState(0);
+
+  // Example images for photo guide carousel
+  const photoGuideImages = [
+    {
+      id: 1,
+      url: "/photoguide/example1.jpg", // Replace with your actual image paths
+      label: "Picture Example 1",
+      description: "Clear, well-lit garment on plain background",
+    },
+    {
+      id: 2,
+      url: "/photoguide/example2.jpg",
+      label: "Picture Example 2",
+      description: "Item laid flat, no wrinkles",
+    },
+    {
+      id: 3,
+      url: "/photoguide/example3.jpg",
+      label: "Picture Example 3",
+      description: "Full view of the garment",
+    },
+    {
+      id: 4,
+      url: "/photoguide/example4.jpg",
+      label: "Picture Example 4",
+      description: "Centered in frame",
+    },
+    {
+      id: 5,
+      url: "/photoguide/example5.jpg",
+      label: "Picture Example 5",
+      description: "No shadows or reflections",
+    },
+    {
+      id: 6,
+      url: "/photoguide/example6.jpg",
+      label: "Picture Example 6",
+      description: "High contrast for easy segmentation",
+    },
+  ];
+
   // Check authentication before loading UI
   useEffect(() => {
     const checkAuth = () => {
@@ -268,7 +311,7 @@ const WebcamDemo = () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error(
           "Camera API is not supported. Please use HTTPS or try a different browser. " +
-            "On mobile, camera access requires a secure context (HTTPS)."
+          "On mobile, camera access requires a secure context (HTTPS)."
         );
       }
 
@@ -513,8 +556,7 @@ const WebcamDemo = () => {
         const errorText = await response.text();
         console.error("❌ API error response:", errorText);
         throw new Error(
-          `Failed to process garment (${response.status}): ${
-            errorText || response.statusText
+          `Failed to process garment (${response.status}): ${errorText || response.statusText
           }`
         );
       }
@@ -526,8 +568,8 @@ const WebcamDemo = () => {
       if (!data.imageBase64) {
         throw new Error(
           data.error ||
-            data.message ||
-            "No processed image returned from server"
+          data.message ||
+          "No processed image returned from server"
         );
       }
 
@@ -589,8 +631,7 @@ const WebcamDemo = () => {
         }
       } catch (error) {
         throw new Error(
-          `Failed to prepare image: ${
-            error instanceof Error ? error.message : "Unknown error"
+          `Failed to prepare image: ${error instanceof Error ? error.message : "Unknown error"
           }`
         );
       }
@@ -664,8 +705,8 @@ const WebcamDemo = () => {
         if (!data.success || !data.data?.imageBase64) {
           throw new Error(
             data.error ||
-              data.message ||
-              "No processed image returned from server"
+            data.message ||
+            "No processed image returned from server"
           );
         }
 
@@ -1050,6 +1091,21 @@ const WebcamDemo = () => {
     // You can implement specific actions here
   };
 
+  // Add carousel navigation functions:
+  const nextGuideImage = () => {
+    setCurrentGuideIndex((prev) => (prev + 1) % photoGuideImages.length);
+  };
+
+  const prevGuideImage = () => {
+    setCurrentGuideIndex((prev) =>
+      prev === 0 ? photoGuideImages.length - 1 : prev - 1
+    );
+  };
+
+  const goToGuideImage = (index: number) => {
+    setCurrentGuideIndex(index);
+  };
+
   return (
     <div className="min-h-screen bg-white">
       {/* Authentication Error */}
@@ -1108,9 +1164,8 @@ const WebcamDemo = () => {
 
         {/* Sidebar - Hidden on mobile, slides in when open */}
         <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
         >
           <Sidebar
             onCreateNew={() => {
@@ -1197,6 +1252,12 @@ const WebcamDemo = () => {
                             strokeWidth={2}
                             d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
                           />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
                         </svg>
                       </div>
                       <div>
@@ -1210,6 +1271,153 @@ const WebcamDemo = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* 🆕 PHOTO GUIDE CAROUSEL - Add this new section here */}
+                <div className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 px-4 sm:px-6 py-5 sm:py-6 border-b border-purple-100">
+                  {/* Title */}
+                  <div className="text-center mb-4 sm:mb-5">
+                    <h3 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 uppercase tracking-wide mb-1">
+                      📸 Photo Guide
+                    </h3>
+                    <p className="text-xs sm:text-sm text-gray-600">
+                      Swipe to see examples of good garment photos
+                    </p>
+                  </div>
+
+                  {/* Carousel Container */}
+                  <div className="relative max-w-2xl mx-auto">
+                    {/* Image Display */}
+                    <div className="relative overflow-hidden rounded-xl shadow-lg bg-white">
+                      <div className="aspect-[4/3] relative">
+                        {/* Images */}
+                        {photoGuideImages.map((image, index) => (
+                          <div
+                            key={image.id}
+                            className={`absolute inset-0 transition-all duration-500 ease-in-out ${index === currentGuideIndex
+                              ? "opacity-100 translate-x-0"
+                              : index < currentGuideIndex
+                                ? "opacity-0 -translate-x-full"
+                                : "opacity-0 translate-x-full"
+                              }`}
+                          >
+                            {/* Actual Image */}
+                            <img
+                              src={image.url}
+                              alt={image.label}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                // Fallback if image fails to load
+                                const target = e.currentTarget as HTMLImageElement;
+                                target.style.display = 'none';
+                                const fallback = target.nextElementSibling as HTMLElement;
+                                if (fallback) fallback.classList.remove('hidden');
+                              }}
+                            />
+
+                            {/* Overlay with description */}
+                            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3 sm:p-4">
+                              <p className="text-white font-semibold text-sm sm:text-base mb-1">
+                                {image.label}
+                              </p>
+                              <p className="text-white/90 text-xs sm:text-sm">
+                                {image.description}
+                              </p>
+                            </div>
+
+                            {/* Fallback placeholder (shown if image fails to load) */}
+                            <div className="hidden w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                              <div className="w-20 h-20 sm:w-24 sm:h-24 bg-purple-200 rounded-full flex items-center justify-center mb-3 sm:mb-4">
+                                <svg
+                                  className="w-10 h-10 sm:w-12 sm:h-12 text-purple-600"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                  />
+                                </svg>
+                              </div>
+                              <p className="text-base sm:text-lg font-bold text-gray-700 mb-1 sm:mb-2">
+                                {image.label}
+                              </p>
+                              <p className="text-xs sm:text-sm text-gray-600 text-center px-4">
+                                {image.description}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Navigation Arrows */}
+                      <button
+                        onClick={prevGuideImage}
+                        className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-white/90 hover:bg-white rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10"
+                        aria-label="Previous image"
+                      >
+                        <svg
+                          className="w-5 h-5 sm:w-6 sm:h-6 text-gray-800"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M15 19l-7-7 7-7"
+                          />
+                        </svg>
+                      </button>
+
+                      <button
+                        onClick={nextGuideImage}
+                        className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-white/90 hover:bg-white rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10"
+                        aria-label="Next image"
+                      >
+                        <svg
+                          className="w-5 h-5 sm:w-6 sm:h-6 text-gray-800"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {/* Dot Indicators */}
+                    <div className="flex justify-center items-center gap-2 mt-4">
+                      {photoGuideImages.map((_, index) => (
+                        <button
+                          key={index}
+                          onClick={() => goToGuideImage(index)}
+                          className={`transition-all duration-300 rounded-full ${index === currentGuideIndex
+                            ? "w-8 sm:w-10 h-2 sm:h-2.5 bg-purple-600"
+                            : "w-2 sm:w-2.5 h-2 sm:h-2.5 bg-gray-300 hover:bg-gray-400"
+                            }`}
+                          aria-label={`Go to image ${index + 1}`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Counter */}
+                    <div className="text-center mt-3">
+                      <span className="text-xs sm:text-sm text-gray-600 font-medium">
+                        {currentGuideIndex + 1} / {photoGuideImages.length}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                {/* END PHOTO GUIDE CAROUSEL */}
 
                 {/* Main Content Area */}
                 <div className="p-4 sm:p-6">
@@ -1399,9 +1607,8 @@ const WebcamDemo = () => {
 
                   {/* Video display - Visually hidden when photo is captured, but kept in DOM */}
                   <div
-                    className={`flex justify-center w-full ${
-                      capturedImage ? "hidden" : ""
-                    }`}
+                    className={`flex justify-center w-full ${capturedImage ? "hidden" : ""
+                      }`}
                   >
                     <div className="relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl overflow-hidden w-full max-w-3xl shadow-2xl border border-gray-700">
                       {isStreamActive ? (
@@ -1445,10 +1652,11 @@ const WebcamDemo = () => {
                               </button>
                             )}
 
-                            {/* Capture Photo - Large center button */}
+                            {/* Capture Photo Button */}
                             <button
                               onClick={capturePhoto}
-                              className="p-4 sm:p-5 bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-full shadow-2xl transition-all hover:scale-110 hover:shadow-green-500/50 border-2 border-white/20"
+                              disabled={isLoading}
+                              className="p-4 sm:p-5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-full shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-110 hover:shadow-2xl"
                               title="Capture Photo"
                             >
                               <svg
@@ -1460,22 +1668,22 @@ const WebcamDemo = () => {
                                 <path
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  strokeWidth={2.5}
+                                  strokeWidth={2}
                                   d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
                                 />
                                 <path
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  strokeWidth={2.5}
+                                  strokeWidth={2}
                                   d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
                                 />
                               </svg>
                             </button>
 
-                            {/* Stop Camera */}
+                            {/* Stop Stream Button */}
                             <button
                               onClick={stopVideoStream}
-                              className="p-3 sm:p-3.5 bg-gradient-to-br from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white rounded-full shadow-xl transition-all hover:scale-110 hover:shadow-2xl border border-white/20"
+                              className="p-3 sm:p-3.5 bg-white/95 hover:bg-white text-gray-800 rounded-full shadow-xl transition-all hover:scale-110 hover:shadow-2xl backdrop-blur-sm border border-gray-200"
                               title="Stop Camera"
                             >
                               <svg
@@ -1487,7 +1695,7 @@ const WebcamDemo = () => {
                                 <path
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  strokeWidth={2.5}
+                                  strokeWidth={2}
                                   d="M6 18L18 6M6 6l12 12"
                                 />
                               </svg>
@@ -1495,45 +1703,55 @@ const WebcamDemo = () => {
                           </div>
                         </>
                       ) : (
+                        <div className="flex items-center justify-center h-96">
+                          <p className="text-gray-400 text-lg">
+                            Camera not active
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Control buttons - Below video */}
+                  {!capturedImage && (
+                    <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4 mt-4 sm:mt-6">
+                      {!isStreamActive ? (
                         <>
-                          <div className="w-full h-96 flex items-center justify-center text-gray-400 bg-gradient-to-br from-gray-800/50 to-gray-900/50">
-                            <div className="text-center px-4">
-                              <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6 backdrop-blur-sm border border-gray-600/50">
+                          <button
+                            onClick={() => {
+                              enableVideoStream();
+                              setCaptureSource("webcam");
+                            }}
+                            disabled={isLoading}
+                            className="px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transform hover:scale-105"
+                          >
+                            {isLoading ? (
+                              <>
                                 <svg
-                                  className="w-10 h-10 sm:w-12 sm:h-12 text-gray-300"
+                                  className="animate-spin h-5 w-5 sm:h-6 sm:w-6"
                                   fill="none"
                                   viewBox="0 0 24 24"
-                                  stroke="currentColor"
                                 >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  />
                                   <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                                   />
                                 </svg>
-                              </div>
-                              <p className="text-base sm:text-lg font-medium text-gray-300">
-                                Start camera or upload an image
-                              </p>
-                              <p className="text-xs sm:text-sm text-gray-500 mt-2">
-                                Capture your garment to get started
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Start Camera and Upload Image buttons overlay */}
-                          <div className="absolute bottom-4 sm:bottom-6 left-0 right-0 flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 px-4">
-                            {/* Show Device Camera button only on mobile */}
-                            {isMobile && (
-                              <button
-                                onClick={triggerDeviceCamera}
-                                disabled={isLoading}
-                                className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-full shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 font-semibold flex items-center justify-center gap-2 border border-white/20"
-                                title="Capture photo using device camera for better quality"
-                              >
+                                <span>Starting...</span>
+                              </>
+                            ) : (
+                              <>
                                 <svg
-                                  className="w-5 h-5"
+                                  className="w-5 h-5 sm:w-6 sm:h-6"
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1542,90 +1760,57 @@ const WebcamDemo = () => {
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
                                     strokeWidth={2}
-                                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"
                                   />
                                 </svg>
-                                <span className="text-sm sm:text-base">
-                                  {isLoading ? "Loading..." : "Device Camera"}
-                                </span>
-                              </button>
+                                <span>Start Webcam</span>
+                              </>
                             )}
+                          </button>
 
-                            <button
-                              onClick={() => enableVideoStream()}
-                              disabled={isLoading}
-                              className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-full shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 font-semibold flex items-center justify-center gap-2 border border-white/20"
+                          <button
+                            onClick={triggerFileUpload}
+                            className="px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transform hover:scale-105"
+                          >
+                            <svg
+                              className="w-5 h-5 sm:w-6 sm:h-6"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
                             >
-                              <svg
-                                className="w-5 h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                                />
-                              </svg>
-                              <span className="text-sm sm:text-base">
-                                {isLoading
-                                  ? "Requesting Access..."
-                                  : "Start Camera"}
-                              </span>
-                            </button>
-
-                            <button
-                              onClick={triggerFileUpload}
-                              disabled={isLoading}
-                              className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-full shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 font-semibold flex items-center justify-center gap-2 border border-white/20"
-                            >
-                              <svg
-                                className="w-5 h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                />
-                              </svg>
-                              <span className="text-sm sm:text-base">
-                                Upload Image
-                              </span>
-                            </button>
-                          </div>
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                              />
+                            </svg>
+                            <span>Upload Image</span>
+                          </button>
                         </>
-                      )}
+                      ) : null}
                     </div>
-                  </div>
+                  )}
 
-                  {/* Hidden canvas for capturing */}
-                  <canvas ref={canvasRef} style={{ display: "none" }} />
-
-                  {/* Hidden file input for image upload */}
+                  {/* Hidden file inputs */}
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     onChange={handleImageUpload}
-                    style={{ display: "none" }}
+                    className="hidden"
                   />
-
-                  {/* Hidden device camera file input for mobile */}
                   <input
                     ref={deviceCameraInputRef}
                     type="file"
                     accept="image/*"
                     capture="environment"
                     onChange={handleImageUpload}
-                    style={{ display: "none" }}
+                    className="hidden"
                   />
 
+                  {/* Hidden canvas for capturing */}
+                  <canvas ref={canvasRef} className="hidden" />
                   {/* Captured image display and download - Replaces webcam view - Hidden when segmented output is shown */}
                   {capturedImage && !segmentedOutput && (
                     <div className="flex justify-center">
@@ -1832,7 +2017,7 @@ const WebcamDemo = () => {
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
                                   strokeWidth={2}
-                                  d="M4 16l2.586-2.586a2 2 0 012.828 0L16 20m-2-2l1.586-1.586a2 2 0 012.828 0L20 18m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                  d="M4 16l2.586-2.586a2 2 0 012.828 0L16 20m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                                 />
                               </svg>
                               Crop Image
@@ -1918,7 +2103,6 @@ const WebcamDemo = () => {
                                 </svg>
                               )}
                             </button>
-
                             <button
                               onClick={handleAISegmentedPhoto}
                               disabled={isAIProcessing}
@@ -1984,6 +2168,7 @@ const WebcamDemo = () => {
                         ) : (
                           <div>
                             <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
+// ...existing code...
                               <button
                                 onClick={handleClearPoints}
                                 disabled={points.length === 0}
@@ -2096,12 +2281,7 @@ const WebcamDemo = () => {
                           <img
                             src={segmentedOutput}
                             alt="Segmented"
-                            className="w-full rounded-lg"
-                            style={{
-                              maxWidth: "800px",
-                              margin: "0 auto",
-                              display: "block",
-                            }}
+                            className="w-full rounded-lg border border-gray-200 shadow-sm"
                           />
                         </div>
 
@@ -2356,9 +2536,8 @@ const WebcamDemo = () => {
                                   {selectedSubCategory || "Select category"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 text-gray-400 transition-transform ${
-                                    categoryDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 text-gray-400 transition-transform ${categoryDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -2393,9 +2572,8 @@ const WebcamDemo = () => {
                                         >
                                           <span>{category.name}</span>
                                           <svg
-                                            className={`w-5 h-5 text-gray-500 transition-transform ${
-                                              isExpanded ? "rotate-180" : ""
-                                            }`}
+                                            className={`w-5 h-5 text-gray-500 transition-transform ${isExpanded ? "rotate-180" : ""
+                                              }`}
                                             fill="none"
                                             viewBox="0 0 24 24"
                                             stroke="currentColor"
@@ -2421,12 +2599,11 @@ const WebcamDemo = () => {
                                                     subcategory
                                                   )
                                                 }
-                                                className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${
-                                                  selectedSubCategory ===
+                                                className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${selectedSubCategory ===
                                                   subcategory
-                                                    ? "bg-blue-50 text-blue-600 font-medium"
-                                                    : "text-gray-700"
-                                                }`}
+                                                  ? "bg-blue-50 text-blue-600 font-medium"
+                                                  : "text-gray-700"
+                                                  }`}
                                               >
                                                 {subcategory}
                                               </button>
@@ -2462,9 +2639,8 @@ const WebcamDemo = () => {
                                   {selectedSize || "Select size"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
-                                    sizeDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${sizeDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -2485,11 +2661,10 @@ const WebcamDemo = () => {
                                     <button
                                       key={size}
                                       onClick={() => handleSizeSelect(size)}
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${
-                                        selectedSize === size
-                                          ? "bg-blue-50 text-blue-600 font-medium"
-                                          : "text-gray-700"
-                                      }`}
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${selectedSize === size
+                                        ? "bg-blue-50 text-blue-600 font-medium"
+                                        : "text-gray-700"
+                                        }`}
                                     >
                                       {size}
                                     </button>
@@ -2538,9 +2713,8 @@ const WebcamDemo = () => {
                                     : "Select colors"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
-                                    colorDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${colorDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -2563,11 +2737,10 @@ const WebcamDemo = () => {
                                       onClick={() =>
                                         toggleColorSelection(color)
                                       }
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
-                                        selectedColors.includes(color)
-                                          ? "bg-blue-50 text-blue-600 font-medium"
-                                          : "text-gray-700"
-                                      }`}
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${selectedColors.includes(color)
+                                        ? "bg-blue-50 text-blue-600 font-medium"
+                                        : "text-gray-700"
+                                        }`}
                                     >
                                       <span>{color}</span>
                                       {selectedColors.includes(color) && (
@@ -2631,9 +2804,8 @@ const WebcamDemo = () => {
                                     : "Select seasons"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
-                                    seasonDropdownOpen ? "rotate-180" : ""
-                                  }`}
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${seasonDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -2656,11 +2828,10 @@ const WebcamDemo = () => {
                                       onClick={() =>
                                         toggleSeasonSelection(season)
                                       }
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
-                                        selectedSeasons.includes(season)
-                                          ? "bg-green-50 text-green-600 font-medium"
-                                          : "text-gray-700"
-                                      }`}
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${selectedSeasons.includes(season)
+                                        ? "bg-green-50 text-green-600 font-medium"
+                                        : "text-gray-700"
+                                        }`}
                                     >
                                       <span>{season}</span>
                                       {selectedSeasons.includes(season) && (
@@ -2713,7 +2884,8 @@ const WebcamDemo = () => {
                                     r="10"
                                     stroke="currentColor"
                                     strokeWidth="4"
-                                  ></circle>
+                                    fill="none"
+                                  />
                                   <path
                                     className="opacity-75"
                                     fill="currentColor"

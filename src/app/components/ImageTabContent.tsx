@@ -114,6 +114,9 @@ const ImageTabContent: React.FC<ImageTabContentProps> = ({ onImageAction }) => {
         </div>
       </section>
 
+      {/* Public Collections Section */}
+      <PublicCollectionsSection />
+
       {/* Template Categories for Images */}
       <section className="p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-6">
@@ -188,9 +191,6 @@ const ImageTabContent: React.FC<ImageTabContentProps> = ({ onImageAction }) => {
           ))}
         </div>
       </section>
-
-      {/* Public Collections Section */}
-      <PublicCollectionsSection />
     </div>
   );
 };

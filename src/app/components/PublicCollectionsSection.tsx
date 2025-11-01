@@ -193,15 +193,36 @@ const PublicCollectionsSection: React.FC = () => {
               onClick={() => handleCollectionClick(collection.id)}
               className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden transform hover:scale-105 duration-300"
             >
-              {/* Slideshow Image */}
+              {/* Slideshow Image - Carousel Style */}
               <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-purple-100 to-pink-100">
-                {currentOutfit?.imageUrl ? (
-                  <img
-                    src={currentOutfit.imageUrl}
-                    alt={currentOutfit.name || "Outfit"}
-                    className="w-full h-full object-cover transition-opacity duration-500"
-                    key={collection.currentImageIndex} // Force re-render for smooth transition
-                  />
+                {collection.outfits.length > 0 ? (
+                  <div
+                    className="flex h-full transition-transform duration-700 ease-in-out"
+                    style={{
+                      transform: `translateX(-${collection.currentImageIndex * 100}%)`,
+                      width: `${collection.outfits.length * 100}%`,
+                    }}
+                  >
+                    {collection.outfits.map((outfit, index) => (
+                      <div
+                        key={outfit.id}
+                        className="w-full h-full flex-shrink-0"
+                        style={{ width: `${100 / collection.outfits.length}%` }}
+                      >
+                        {outfit.imageUrl ? (
+                          <img
+                            src={outfit.imageUrl}
+                            alt={outfit.name || "Outfit"}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-200 to-pink-200">
+                            <Layers size={48} className="text-purple-400 opacity-50" />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 ) : collection.imageCoverUrl ? (
                   <img
                     src={collection.imageCoverUrl}

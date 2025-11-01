@@ -693,6 +693,8 @@ export default function WardrobePage() {
   const handleCloseCollectionDetailModal = () => {
     setShowCollectionDetailModal(false);
     setSelectedCollectionId(null);
+    // Refresh collections to update outfit count
+    fetchCollections();
   };
 
   // Calculate time ago from date
@@ -718,7 +720,7 @@ export default function WardrobePage() {
   };
 
   // Filter and Search Bar Component (reusable for each tab)
-  const renderFilterBar = (showCreateButton: boolean = false) => (
+  const renderFilterBar = (showCreateButton: boolean = false, showFavoriteFilter: boolean = true) => (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between mb-4 sm:mb-6 gap-3 sm:gap-4">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
         {/* Filter Buttons */}
@@ -731,14 +733,16 @@ export default function WardrobePage() {
           >
             All
           </Button>
-          <Button
-            variant={filterType === "favorite" ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => setFilterType("favorite")}
-            className="whitespace-nowrap"
-          >
-            Favorite
-          </Button>
+          {showFavoriteFilter && (
+            <Button
+              variant={filterType === "favorite" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setFilterType("favorite")}
+              className="whitespace-nowrap"
+            >
+              Favorite
+            </Button>
+          )}
           <Button
             variant={filterType === "public" ? "primary" : "secondary"}
             size="sm"
@@ -1416,7 +1420,7 @@ export default function WardrobePage() {
                 {activeTab === "Collections" && (
                   <>
                     {/* Filter Bar for Collections */}
-                    {renderFilterBar(true)}
+                    {renderFilterBar(true, false)}
 
                     {/* Collections Grid */}
                     {collections && collections.length > 0 ? (

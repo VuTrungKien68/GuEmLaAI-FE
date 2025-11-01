@@ -76,7 +76,21 @@ export const API_ENDPOINTS = {
     UPDATE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/update/${outfitId}`,
     DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
   },
-  
+
+  // Collection endpoints
+  COLLECTION: {
+    CREATE_COLLECTION: `${API_BASE_URLS.BACKEND}/api/Collection/create`,
+    GET_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}`,
+    GET_COLLECTION_DETAILS: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/details`,
+    GET_USER_COLLECTIONS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/user/${userId}`,
+    GET_MY_COLLECTIONS: `${API_BASE_URLS.BACKEND}/api/Collection/my-collections`,
+    GET_PUBLIC_COLLECTIONS: `${API_BASE_URLS.BACKEND}/api/Collection/public`,
+    UPDATE_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}`,
+    DELETE_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}`,
+    ADD_OUTFIT_TO_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/outfits`,
+    REMOVE_OUTFIT_FROM_COLLECTION: (collectionId: number, outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/outfits/${outfitId}`,
+  },
+
    // User profile endpoints
   USER: {
     GET_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,

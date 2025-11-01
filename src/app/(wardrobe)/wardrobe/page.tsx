@@ -19,6 +19,10 @@ import EditBoardModal from "./components/EditBoardModal";
 import HistoryBoardCard from "./components/HistoryBoardCard";
 import ItemCard from "./components/ItemCard";
 import EditItemModal from "./components/EditItemModal";
+import CollectionCard from "./components/CollectionCard";
+import CreateCollectionModal from "./components/CreateCollectionModal";
+import EditCollectionModal from "./components/EditCollectionModal";
+import CollectionDetailModal from "./components/CollectionDetailModal";
 import { API_ENDPOINTS, getAuthHeaders } from "../../lib/api/config";
 import {
   Board,
@@ -27,6 +31,7 @@ import {
   Item,
   GetUserItemsResponse,
   Outfit,
+  Collection,
 } from "../../types";
 import { Button, Input, Container, Grid } from "../../components/ui";
 import { useResponsive } from "../../hooks";
@@ -160,9 +165,9 @@ export default function WardrobePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isMobile, isDesktop } = useResponsive();
-  const [activeTab, setActiveTab] = useState<"Items" | "Outfits" | "Boards">(
-    "Items"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "Items" | "Outfits" | "Boards" | "Collections"
+  >("Items");
   const [filterType, setFilterType] = useState<"all" | "favorite" | "public">(
     "all"
   );
@@ -182,6 +187,13 @@ export default function WardrobePage() {
   const [showOutfitModal, setShowOutfitModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [showEditItemModal, setShowEditItemModal] = useState(false);
+  // Collection states
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [selectedCollection, setSelectedCollection] = useState<Collection | null>(null);
+  const [showCreateCollectionModal, setShowCreateCollectionModal] = useState(false);
+  const [showEditCollectionModal, setShowEditCollectionModal] = useState(false);
+  const [showCollectionDetailModal, setShowCollectionDetailModal] = useState(false);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null);
   // Pagination states for Items
   const [itemsPageNumber, setItemsPageNumber] = useState(1);
   const [itemsTotalPages, setItemsTotalPages] = useState(1);
@@ -251,7 +263,7 @@ export default function WardrobePage() {
   // Handle tab query parameter
   useEffect(() => {
     const tab = searchParams.get("tab");
-    if (tab === "Items" || tab === "Outfits" || tab === "Boards") {
+    if (tab === "Items" || tab === "Outfits" || tab === "Boards" || tab === "Collections") {
       setActiveTab(tab);
     }
   }, [searchParams]);
@@ -515,6 +527,53 @@ export default function WardrobePage() {
     fetchOutfits();
   }, [user?.id]);
 
+  // Fetch user's collections
+  const fetchCollections = async () => {
+    if (!user?.id) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        throw new Error("Authentication token not found. Please log in again.");
+      }
+
+      const endpoint = API_ENDPOINTS.COLLECTION.GET_MY_COLLECTIONS;
+      console.log("Fetching collections from:", endpoint);
+
+      const response = await fetch(endpoint, {
+        headers: getAuthHeaders(token),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Error response body:", errorText);
+
+        if (response.status === 401) {
+          throw new Error("Authentication failed. Please log in again.");
+        }
+
+        throw new Error(
+          `Failed to fetch collections: ${response.status} ${response.statusText}`
+        );
+      }
+
+      const data: Collection[] = await response.json();
+      console.log("Collections data received:", data);
+
+      setCollections(data);
+    } catch (err) {
+      console.error("Error fetching collections:", err);
+      // Don't set global error for collections, just log it
+    }
+  };
+
+  // Fetch user's collections on mount
+  useEffect(() => {
+    fetchCollections();
+  }, [user?.id]);
+
   // Refresh boards after creating a new one
   const handleBoardCreated = async () => {
     if (!user?.id) {
@@ -601,6 +660,11 @@ export default function WardrobePage() {
     setShowCreateDropdown(false);
   };
 
+  const handleCreateCollection = () => {
+    setShowCreateCollectionModal(true);
+    setShowCreateDropdown(false);
+  };
+
   const handleEditBoard = (board: Board) => {
     setSelectedBoard(board);
     setShowEditModal(true);
@@ -609,6 +673,26 @@ export default function WardrobePage() {
   const handleCloseEditModal = () => {
     setShowEditModal(false);
     setSelectedBoard(null);
+  };
+
+  const handleEditCollection = (collection: Collection) => {
+    setSelectedCollection(collection);
+    setShowEditCollectionModal(true);
+  };
+
+  const handleCloseEditCollectionModal = () => {
+    setShowEditCollectionModal(false);
+    setSelectedCollection(null);
+  };
+
+  const handleViewCollection = (collectionId: number) => {
+    setSelectedCollectionId(collectionId);
+    setShowCollectionDetailModal(true);
+  };
+
+  const handleCloseCollectionDetailModal = () => {
+    setShowCollectionDetailModal(false);
+    setSelectedCollectionId(null);
   };
 
   // Calculate time ago from date
@@ -719,6 +803,14 @@ export default function WardrobePage() {
                   </span>
                 </button>
                 <button
+                  onClick={handleCreateCollection}
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100"
+                >
+                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                    Create a collection
+                  </span>
+                </button>
+                <button
                   onClick={handleCreateBoard}
                   className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors"
                 >
@@ -824,6 +916,16 @@ export default function WardrobePage() {
                   }`}
                 >
                   Outfits
+                </button>
+                <button
+                  onClick={() => setActiveTab("Collections")}
+                  className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                    activeTab === "Collections"
+                      ? "border-black text-black"
+                      : "border-transparent text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Collections
                 </button>
                 <button
                   onClick={() => setActiveTab("Boards")}
@@ -1310,6 +1412,77 @@ export default function WardrobePage() {
                   </>
                 )}
 
+                {/* Collections Tab */}
+                {activeTab === "Collections" && (
+                  <>
+                    {/* Filter Bar for Collections */}
+                    {renderFilterBar(true)}
+
+                    {/* Collections Grid */}
+                    {collections && collections.length > 0 ? (
+                      <Grid
+                        cols={{
+                          default: 2,
+                          sm: 3,
+                          md: 4,
+                          lg: 5,
+                          xl: 6,
+                        }}
+                        gap={3}
+                      >
+                        {collections
+                          .filter((collection) => {
+                            if (filterType === "favorite") return false; // Collections don't have favorite flag yet
+                            if (filterType === "public") return collection.isPublic;
+                            return true;
+                          })
+                          .filter((collection) => {
+                            if (!searchQuery.trim()) return true;
+                            return (
+                              collection.name
+                                .toLowerCase()
+                                .includes(searchQuery.toLowerCase()) ||
+                              collection.description
+                                ?.toLowerCase()
+                                .includes(searchQuery.toLowerCase())
+                            );
+                          })
+                          .map((collection) => (
+                            <CollectionCard
+                              key={collection.id}
+                              collection={collection}
+                              onClick={() => handleViewCollection(collection.id)}
+                              onEdit={() => handleEditCollection(collection)}
+                              getTimeAgo={getTimeAgo}
+                            />
+                          ))}
+                      </Grid>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-12 sm:py-16">
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gradient-to-br from-purple-100 to-pink-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                          <Plus
+                            size={36}
+                            className="sm:w-12 sm:h-12 text-purple-400"
+                          />
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                          No collections yet
+                        </h3>
+                        <p className="text-sm sm:text-base text-gray-600 text-center max-w-md px-4 mb-6">
+                          Create collections to organize your outfits into themed groups
+                        </p>
+                        <button
+                          onClick={handleCreateCollection}
+                          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center space-x-2 text-sm sm:text-base"
+                        >
+                          <Plus size={18} className="sm:w-5 sm:h-5" />
+                          <span>Create Your First Collection</span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+
                 {/* Boards Tab - Show History Boards + Regular Boards in same grid */}
                 {activeTab === "Boards" && (
                   <>
@@ -1637,6 +1810,40 @@ export default function WardrobePage() {
           }}
           onUpdate={() => {
             fetchItems(); // Refresh items list after update
+          }}
+        />
+      )}
+
+      {/* Create Collection Modal */}
+      <CreateCollectionModal
+        isOpen={showCreateCollectionModal}
+        onClose={() => setShowCreateCollectionModal(false)}
+        onSuccess={fetchCollections}
+      />
+
+      {/* Edit Collection Modal */}
+      {selectedCollection && (
+        <EditCollectionModal
+          collection={selectedCollection}
+          isOpen={showEditCollectionModal}
+          onClose={handleCloseEditCollectionModal}
+          onSuccess={fetchCollections}
+        />
+      )}
+
+      {/* Collection Detail Modal */}
+      {selectedCollectionId && (
+        <CollectionDetailModal
+          collectionId={selectedCollectionId}
+          isOpen={showCollectionDetailModal}
+          onClose={handleCloseCollectionDetailModal}
+          onEdit={() => {
+            // Find the collection and open edit modal
+            const collection = collections.find(c => c.id === selectedCollectionId);
+            if (collection) {
+              handleCloseCollectionDetailModal();
+              handleEditCollection(collection);
+            }
           }}
         />
       )}

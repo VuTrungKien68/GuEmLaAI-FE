@@ -268,6 +268,18 @@ export default function WardrobePage() {
     }
   }, [searchParams]);
 
+  // Handle collectionId query parameter to open collection detail modal
+  useEffect(() => {
+    const collectionId = searchParams.get("collectionId");
+    if (collectionId) {
+      const id = parseInt(collectionId);
+      if (!isNaN(id)) {
+        setSelectedCollectionId(id);
+        setShowCollectionDetailModal(true);
+      }
+    }
+  }, [searchParams]);
+
   // Fetch user's boards
   useEffect(() => {
     const fetchBoards = async () => {

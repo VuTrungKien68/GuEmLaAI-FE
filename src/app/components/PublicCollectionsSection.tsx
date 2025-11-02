@@ -191,7 +191,7 @@ const PublicCollectionsSection: React.FC = () => {
           </p>
         </div>
         <button
-          onClick={() => router.push("/wardrobe?tab=Collections")}
+          onClick={() => router.push("/collections")}
           className="px-4 py-2 text-sm font-semibold text-purple-700 hover:text-purple-900 hover:bg-white/50 rounded-lg transition-all"
         >
           View All

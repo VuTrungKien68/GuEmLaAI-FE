@@ -5,6 +5,7 @@ import { Layers, ChevronLeft, ChevronRight } from "lucide-react";
 import { API_ENDPOINTS } from "../lib/api/config";
 import { CollectionDetail } from "../types";
 import { useRouter } from "next/navigation";
+import PublicCollectionPreviewModal from "./PublicCollectionPreviewModal";
 
 interface CollectionWithOutfits extends CollectionDetail {
   currentImageIndex: number;
@@ -14,6 +15,8 @@ const PublicCollectionsSection: React.FC = () => {
   const router = useRouter();
   const [collections, setCollections] = useState<CollectionWithOutfits[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   // Fetch public collections with their details (including outfits)
   useEffect(() => {
@@ -142,8 +145,13 @@ const PublicCollectionsSection: React.FC = () => {
   };
 
   const handleCollectionClick = (collectionId: number) => {
-    // Navigate to wardrobe with collection detail modal open
-    router.push(`/wardrobe?tab=Collections&collectionId=${collectionId}`);
+    setSelectedCollectionId(collectionId);
+    setShowPreviewModal(true);
+  };
+
+  const handleClosePreviewModal = () => {
+    setShowPreviewModal(false);
+    setSelectedCollectionId(null);
   };
 
   if (loading) {
@@ -315,6 +323,14 @@ const PublicCollectionsSection: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Public Collection Preview Modal */}
+      {showPreviewModal && selectedCollectionId && (
+        <PublicCollectionPreviewModal
+          collectionId={selectedCollectionId}
+          onClose={handleClosePreviewModal}
+        />
+      )}
     </section>
   );
 };

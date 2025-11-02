@@ -204,24 +204,23 @@ const PublicCollectionsSection: React.FC = () => {
               {/* Slideshow Image - Carousel Style */}
               <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-purple-100 to-pink-100">
                 {collection.outfits.length > 0 ? (
-                  <div
-                    className="flex h-full transition-transform duration-700 ease-in-out"
-                    style={{
-                      transform: `translateX(-${collection.currentImageIndex * 100}%)`,
-                      width: `${collection.outfits.length * 100}%`,
-                    }}
-                  >
+                  <div className="relative w-full h-full">
                     {collection.outfits.map((outfit, index) => (
                       <div
                         key={outfit.id}
-                        className="w-full h-full flex-shrink-0"
-                        style={{ width: `${100 / collection.outfits.length}%` }}
+                        className="absolute inset-0 w-full h-full transition-transform duration-700 ease-in-out"
+                        style={{
+                          transform: `translateX(${(index - collection.currentImageIndex) * 100}%)`,
+                        }}
                       >
                         {outfit.imageUrl ? (
                           <img
                             src={outfit.imageUrl}
                             alt={outfit.name || "Outfit"}
                             className="w-full h-full object-cover"
+                            onError={(e) => {
+                              console.error(`Failed to load image for outfit ${outfit.id}:`, outfit.imageUrl);
+                            }}
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-200 to-pink-200">

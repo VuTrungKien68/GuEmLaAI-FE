@@ -64,6 +64,14 @@ const PublicCollectionsSection: React.FC = () => {
           (c): c is CollectionWithOutfits => c !== null && c.outfits.length > 0
         );
 
+        console.log("Valid collections with outfits:", validCollections);
+        validCollections.forEach((c, index) => {
+          console.log(`Collection ${index}: ${c.name}, ${c.outfits.length} outfits`);
+          c.outfits.forEach((outfit, oIndex) => {
+            console.log(`  Outfit ${oIndex}: ${outfit.name}, imageUrl: ${outfit.imageUrl ? "✓" : "✗"}`);
+          });
+        });
+
         setCollections(validCollections);
       } catch (err) {
         console.error("Error fetching public collections:", err);

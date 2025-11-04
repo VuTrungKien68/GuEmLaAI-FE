@@ -17,6 +17,7 @@ import {
   ChevronDown,
   Sparkles,
   Coins,
+  Gift,
   Menu,
   X,
 } from "lucide-react";
@@ -62,6 +63,7 @@ const defaultNavigationItems: NavigationItem[] = [
     ],
   },
   { id: "wardrobe", icon: Clock, label: "Wardrobe" },
+  { id: "referral", icon: Gift, label: "Referral Program" },
   { id: "credit-packs", icon: Coins, label: "Credit Packs" },
   { id: "faq", icon: Palette, label: "FAQ" },
 ];
@@ -124,6 +126,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         return pathname === "/suggest";
       case "wardrobe":
         return pathname === "/wardrobe";
+      case "referral":
+        return pathname === "/referral";
       case "credit-packs":
         return pathname === "/credit-packs";
       case "faq":
@@ -193,6 +197,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         break;
       case "wardrobe":
         router.push("/wardrobe");
+        break;
+      case "referral":
+        router.push("/referral");
         break;
       case "credit-packs":
         router.push("/credit-packs");

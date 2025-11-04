@@ -7,7 +7,6 @@ import { authService } from "../../lib/auth";
 import { API } from "../../lib/api";
 import { AlertCircle } from "lucide-react";
 
-
 // Google SVG Icon Component
 const GoogleIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -30,7 +29,11 @@ const GoogleIcon = () => (
   </svg>
 );
 
-export const SignUpForm = () => {
+export const SignUpForm = ({
+  referralCode,
+}: {
+  referralCode?: string | null;
+}) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -48,7 +51,11 @@ export const SignUpForm = () => {
   });
 
   const PasswordRule = ({ valid, text }: { valid: boolean; text: string }) => (
-    <li className={`flex items-center space-x-2 ${valid ? "text-green-600" : "text-red-500"}`}>
+    <li
+      className={`flex items-center space-x-2 ${
+        valid ? "text-green-600" : "text-red-500"
+      }`}
+    >
       {valid ? (
         <span className="text-green-600">✔</span>
       ) : (
@@ -115,18 +122,31 @@ export const SignUpForm = () => {
     setIsLoading(true);
 
     try {
+      const requestBody: {
+        username: string;
+        password: string;
+        confirmPassword: string;
+        email: string;
+        referralCode?: string;
+      } = {
+        username,
+        password,
+        confirmPassword,
+        email,
+      };
+
+      // Include referralCode if it exists
+      if (referralCode) {
+        requestBody.referralCode = referralCode;
+      }
+
       const response = await fetch(API.ENDPOINTS.AUTH.REGISTER, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({
-          username,
-          password,
-          confirmPassword,
-          email,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (response.ok) {
@@ -161,8 +181,7 @@ export const SignUpForm = () => {
         let errorMessage;
         try {
           const errorData = JSON.parse(errorText);
-          errorMessage =
-            errorData.message || errorData.title || "asd";
+          errorMessage = errorData.message || errorData.title || "asd";
         } catch {
           errorMessage = errorText || "asd";
         }
@@ -202,7 +221,8 @@ export const SignUpForm = () => {
     setIsGoogleLoading(true);
 
     try {
-      await authService.loginWithGoogle();
+      // Pass referral code to Google login handler
+      await authService.loginWithGoogle(referralCode);
     } catch (error) {
       console.error("Google signup failed:", error);
       setIsGoogleLoading(false);
@@ -229,8 +249,9 @@ export const SignUpForm = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={(e) => e.target.reportValidity()}
-              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.email ? "border-red-500" : "border-gray-300"
-                }`}
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                errors.email ? "border-red-500" : "border-gray-300"
+              }`}
               placeholder="Enter your email"
               required
               onInvalid={(e) =>
@@ -267,8 +288,9 @@ export const SignUpForm = () => {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.username ? "border-red-500" : "border-gray-300"
-                }`}
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                errors.username ? "border-red-500" : "border-gray-300"
+              }`}
               placeholder="Enter your username"
               required
             />
@@ -294,8 +316,11 @@ export const SignUpForm = () => {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${password && !isPasswordValid ? "border-red-500" : "border-gray-300"
-                }`}
+              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                password && !isPasswordValid
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
               placeholder="Enter your password"
               required
             />
@@ -305,20 +330,41 @@ export const SignUpForm = () => {
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
             >
-              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              {showPassword ? (
+                <EyeOff className="w-5 h-5" />
+              ) : (
+                <Eye className="w-5 h-5" />
+              )}
             </button>
           </div>
 
           {/* Password requirement checklist */}
           {password && (
             <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm">
-              <p className="font-medium text-gray-700 mb-2">Password requirements:</p>
+              <p className="font-medium text-gray-700 mb-2">
+                Password requirements:
+              </p>
               <ul className="space-y-1">
-                <PasswordRule valid={password.length >= 8} text="At least 8 characters" />
-                <PasswordRule valid={/[A-Z]/.test(password)} text="At least 1 uppercase letter" />
-                <PasswordRule valid={/[a-z]/.test(password)} text="At least 1 lowercase letter" />
-                <PasswordRule valid={/[0-9]/.test(password)} text="At least 1 number" />
-                <PasswordRule valid={/[^A-Za-z0-9]/.test(password)} text="At least 1 special character" />
+                <PasswordRule
+                  valid={password.length >= 8}
+                  text="At least 8 characters"
+                />
+                <PasswordRule
+                  valid={/[A-Z]/.test(password)}
+                  text="At least 1 uppercase letter"
+                />
+                <PasswordRule
+                  valid={/[a-z]/.test(password)}
+                  text="At least 1 lowercase letter"
+                />
+                <PasswordRule
+                  valid={/[0-9]/.test(password)}
+                  text="At least 1 number"
+                />
+                <PasswordRule
+                  valid={/[^A-Za-z0-9]/.test(password)}
+                  text="At least 1 special character"
+                />
               </ul>
             </div>
           )}
@@ -339,8 +385,9 @@ export const SignUpForm = () => {
               type={showConfirmPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.confirmPassword ? "border-red-500" : "border-gray-300"
-                }`}
+              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                errors.confirmPassword ? "border-red-500" : "border-gray-300"
+              }`}
               placeholder="Confirm your password"
               required
             />

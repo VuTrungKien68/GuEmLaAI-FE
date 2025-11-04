@@ -13,7 +13,7 @@ interface CapCutDashboardProps {
 }
 
 const CapCutDashboard: React.FC<CapCutDashboardProps> = ({ onToolAction }) => {
-  const [activeTab, setActiveTab] = useState<"video" | "image">("video");
+  const [activeTab, setActiveTab] = useState<"video" | "image">("image");
   const pathname = usePathname();
 
   // Handler functions for different actions

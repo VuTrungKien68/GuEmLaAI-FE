@@ -7,6 +7,7 @@ import {
   Filter,
   Sparkles,
 } from "lucide-react";
+import PublicCollectionsSection from "./PublicCollectionsSection";
 
 interface ImageTabContentProps {
   onImageAction?: (action: string, data?: unknown) => void;
@@ -112,6 +113,9 @@ const ImageTabContent: React.FC<ImageTabContentProps> = ({ onImageAction }) => {
           ))}
         </div>
       </section>
+
+      {/* Public Collections Section */}
+      <PublicCollectionsSection />
 
       {/* Template Categories for Images */}
       <section className="p-6">

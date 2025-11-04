@@ -24,16 +24,6 @@ export interface AuthResponse {
   token?: string;
   message?: string;
   user?: any;
-  accessToken?: string;
-  displayName?: string;
-  id?: number;
-  role?: number;
-  referralCode?: string;
-  referralStatus?: string;
-  referredById?: number;
-  itemUploadCount?: number;
-  outfitUploadCount?: number;
-  virtualTryOnUsedCount?: number;
 }
 
 /**

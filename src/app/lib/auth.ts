@@ -41,21 +41,13 @@ export const authService = {
     return response.json();
   },
 
-  async loginWithGoogle(referralCode?: string | null): Promise<void> {
+  async loginWithGoogle(): Promise<void> {
     // Simple redirect approach - let the backend handle everything
     // The key is to tell the backend to redirect back to our domain
     const returnUrl = encodeURIComponent(window.location.origin);
     
-    // Build URL with optional referralCode parameter
-    let url = `${API_ENDPOINTS.AUTH.GOOGLE_LOGIN}?returnUrl=${returnUrl}`;
-    
-    // Add referralCode if it exists
-    if (referralCode) {
-      url += `&referralCode=${encodeURIComponent(referralCode)}`;
-    }
-    
     // Direct redirect to backend Google OAuth
-    window.location.href = url;
+    window.location.href = `${API_ENDPOINTS.AUTH.GOOGLE_LOGIN}?returnUrl=${returnUrl}`;
   },
 
   async logout(): Promise<void> {

@@ -7,8 +7,12 @@ import { useAuth } from "@/app/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { API_ENDPOINTS, getAuthHeaders } from "@/app/lib/api/config";
 import { Header, Sidebar } from "../../../components";
+import { ImageEditor } from "./ImageEditor";
 import { Menu, X } from "lucide-react";
 import itemData from "@/../public/item.json";
+
+// Path to worker.js in public folder
+const WORKER_PATH = "/worker.js";
 
 // Types for segmentation
 interface Point {
@@ -90,7 +94,7 @@ const WebcamDemo = () => {
   const [isAIProcessing, setIsAIProcessing] = useState(false); // AI segmentation loading state
 
   // Image editor states
-  //const [showImageEditor, setShowImageEditor] = useState(false);
+  const [showImageEditor, setShowImageEditor] = useState(false);
 
   // Crop states
   const [showCropper, setShowCropper] = useState(false);
@@ -121,7 +125,7 @@ const WebcamDemo = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  //const maskCanvasRef = useRef<HTMLCanvasElement>(null);
+  const maskCanvasRef = useRef<HTMLCanvasElement>(null);
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const deviceCameraInputRef = useRef<HTMLInputElement>(null);
@@ -185,6 +189,94 @@ const WebcamDemo = () => {
 
     checkAuth();
   }, []);
+
+  // Load worker for segmentation
+  useEffect(() => {
+    const w = new Worker(WORKER_PATH, { type: "module" });
+    setWorker(w);
+    return () => w.terminate();
+  }, []);
+
+  // Check if model was previously preloaded
+  useEffect(() => {
+    const checkPreloadStatus = localStorage.getItem("sam-model-preloaded");
+    if (checkPreloadStatus === "true") {
+      setHasPreloaded(true);
+    }
+  }, []);
+
+  // Worker message handler for segmentation
+  useEffect(() => {
+    if (!worker) return;
+    worker.onmessage = (e) => {
+      const { type, data } = e.data;
+      if (type === "ready") {
+        setModelReady(true);
+        setSegmentStatus("Ready");
+      } else if (type === "preload_status") {
+        setPreloadProgress(data.progress || 0);
+        setPreloadMessage(data.message || "Loading...");
+      } else if (type === "preload_complete") {
+        setIsPreloading(false);
+        setHasPreloaded(true);
+        setPreloadMessage("Model cached successfully!");
+        localStorage.setItem("sam-model-preloaded", "true");
+        setTimeout(() => setPreloadMessage(""), 3000);
+      } else if (type === "segment_result") {
+        if (data === "start") setSegmentStatus("Extracting image embedding...");
+        else {
+          setSegmentStatus("Embedding extracted!");
+          setIsEncoded(true);
+        }
+      } else if (type === "decode_result") {
+        setIsDecoding(false);
+        if (!isEncoded) return;
+        const { mask: maskObj, scores } = data;
+        setScores(scores);
+        // Draw mask
+        if (maskCanvasRef.current && maskObj && maskObj.data) {
+          const canvas = maskCanvasRef.current;
+          const ctx = canvas.getContext("2d")!;
+
+          // Set canvas size to match mask dimensions
+          if (
+            canvas.width !== maskObj.width ||
+            canvas.height !== maskObj.height
+          ) {
+            canvas.width = maskObj.width;
+            canvas.height = maskObj.height;
+          }
+
+          // Create image data at mask size
+          const imageData = ctx.createImageData(canvas.width, canvas.height);
+
+          // Find best mask
+          const numMasks = scores.length;
+          let bestIdx = 0;
+          for (let i = 1; i < numMasks; ++i) {
+            if (scores[i] > scores[bestIdx]) bestIdx = i;
+          }
+
+          // Fill mask with color (semi-transparent blue)
+          const pixelData = imageData.data;
+          for (let i = 0; i < pixelData.length; i += 4) {
+            const pixelIndex = i / 4;
+            if (maskObj.data[numMasks * pixelIndex + bestIdx] === 1) {
+              pixelData[i] = 0; // red
+              pixelData[i + 1] = 114; // green
+              pixelData[i + 2] = 189; // blue
+              pixelData[i + 3] = 120; // alpha (was 255, now ~47% opacity)
+            }
+          }
+
+          // Draw image data to canvas
+          ctx.putImageData(imageData, 0, 0);
+          setLastMask(imageData);
+          setSegmentStatus(`Segment score: ${scores[bestIdx].toFixed(2)}`);
+        }
+      }
+    };
+  }, [worker, isEncoded]);
 
   // Detect if user is on mobile device
   useEffect(() => {
@@ -382,6 +474,37 @@ const WebcamDemo = () => {
     deviceCameraInputRef.current?.click();
   };
 
+  // Function to start segmentation mode
+  const startSegmentation = () => {
+    // Check if model is preloaded
+    if (!hasPreloaded) {
+      alert(
+        "Please preload the AI model first by clicking the 'Preload Model' button at the top of the page."
+      );
+      return;
+    }
+
+    setShowSegment(true);
+    setSegmentStatus("Loading model...");
+    setPoints([]);
+    setIsEncoded(false);
+    setLastMask(null);
+    setScores(null);
+
+    // Get image dimensions
+    if (capturedImage) {
+      const img = new window.Image();
+      img.onload = () => {
+        setImageDims({ w: img.width, h: img.height });
+        // Send to worker for embedding
+        if (worker) {
+          worker.postMessage({ type: "segment", data: capturedImage });
+        }
+      };
+      img.src = capturedImage;
+    }
+  };
+
   interface CleanGarmentResponse {
     imageBase64?: string;
     message?: string;
@@ -389,6 +512,15 @@ const WebcamDemo = () => {
   }
 
   const startAISegmentation = async () => {
+    if (!hasPreloaded) {
+      alert("Please preload the AI model first.");
+      return;
+    }
+    if (!capturedImage) {
+      alert("Please capture or upload an image first.");
+      return;
+    }
+
     try {
       // Set loading state
       setIsAIProcessing(true);
@@ -639,6 +771,22 @@ const WebcamDemo = () => {
     }
   }, [points, isEncoded, worker, showSegment]);
 
+  // Clear points and mask
+  const handleClearPoints = () => {
+    setPoints([]);
+    setLastMask(null);
+    setScores(null);
+    if (maskCanvasRef.current)
+      maskCanvasRef.current
+        .getContext("2d")
+        ?.clearRect(
+          0,
+          0,
+          maskCanvasRef.current.width,
+          maskCanvasRef.current.height
+        );
+  };
+
   // Generate segmented output
   const handleGenerateSegment = async () => {
     if (!lastMask || !capturedImage || !imageDims) return;
@@ -681,6 +829,21 @@ const WebcamDemo = () => {
     link.download = `segmented-${timestamp}.png`;
     link.href = segmentedOutput;
     link.click();
+  };
+
+  // Image editor handlers
+  const handleEditImage = () => {
+    setShowImageEditor(true);
+  };
+
+  const handleImageEditorSave = (editedImageData: string) => {
+    // Update segmented output with edited image
+    setSegmentedOutput(editedImageData);
+    setShowImageEditor(false);
+  };
+
+  const handleImageEditorCancel = () => {
+    setShowImageEditor(false);
   };
 
   // Open cropper modal
@@ -1258,6 +1421,62 @@ const WebcamDemo = () => {
 
                 {/* Main Content Area */}
                 <div className="p-4 sm:p-6">
+                  {/* Content continues */}
+
+                  {/* Model Preload Section */}
+                  {!hasPreloaded && !isPreloading && (
+                    <div className="mb-4 sm:mb-6 bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-purple-200 rounded-xl p-4 sm:p-5">
+                      <div className="flex items-start space-x-3 sm:space-x-4">
+                        <div className="flex-shrink-0">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                            <svg
+                              className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M13 10V3L4 14h7v7l9-11h-7z"
+                              />
+                            </svg>
+                          </div>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-sm sm:text-base font-semibold text-purple-900 mb-1">
+                            First Time Here? Preload AI Model
+                          </h3>
+                          <p className="text-xs sm:text-sm text-purple-700 mb-3">
+                            Download and cache the segmentation model for faster
+                            performance. This only needs to be done once and
+                            will be stored in your browser.
+                          </p>
+                          <button
+                            onClick={handlePreloadModel}
+                            className="inline-flex items-center px-4 sm:px-5 py-2 sm:py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-semibold rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+                          >
+                            <svg
+                              className="w-4 h-4 mr-2"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                              />
+                            </svg>
+                            Preload Model (~10-30 MB)
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Preload Progress */}
                   {isPreloading && (
                     <div className="mb-4 sm:mb-6 bg-blue-50 border-2 border-blue-200 rounded-xl p-4 sm:p-5">
@@ -1762,6 +1981,18 @@ const WebcamDemo = () => {
                                     {pt.label === 1 ? "★" : "✖"}
                                   </span>
                                 ))}
+                                {/* Mask canvas overlay */}
+                                <canvas
+                                  ref={maskCanvasRef}
+                                  style={{
+                                    position: "absolute",
+                                    left: 0,
+                                    top: 0,
+                                    width: "100%",
+                                    height: "100%",
+                                    pointerEvents: "none",
+                                  }}
+                                />
                               </div>
                             </div>
                           )}
@@ -1793,8 +2024,53 @@ const WebcamDemo = () => {
                             </button>
 
                             <button
+                              onClick={startSegmentation}
+                              disabled={!hasPreloaded}
+                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
+                              title={
+                                !hasPreloaded
+                                  ? "Please preload the model first"
+                                  : ""
+                              }
+                            >
+                              <svg
+                                className="w-4 h-4 sm:w-5 sm:h-5"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"
+                                />
+                              </svg>
+                              <span>Segment Photo</span>
+                              {!hasPreloaded && (
+                                <svg
+                                  className="w-4 h-4 text-yellow-300"
+                                  fill="currentColor"
+                                  viewBox="0 0 20 20"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                                    clipRule="evenodd"
+                                  />
+                                </svg>
+                              )}
+                            </button>
+
+                            <button
                               onClick={startAISegmentation}
+                              disabled={!hasPreloaded}
                               className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
+                              title={
+                                !hasPreloaded
+                                  ? "Please preload the model first"
+                                  : ""
+                              }
                             >
                               <svg
                                 className="w-4 h-4 sm:w-5 sm:h-5"
@@ -1809,8 +2085,23 @@ const WebcamDemo = () => {
                                   d="M13 10V3L4 14h7v7l9-11h-7z"
                                 />
                               </svg>
-                              <span className=" sm:inline">Segment AI</span>
+                              <span className="hidden sm:inline">
+                                Segment AI
+                              </span>
                               <span className="sm:hidden">AI Segment</span>
+                              {!hasPreloaded && (
+                                <svg
+                                  className="w-4 h-4 text-yellow-300"
+                                  fill="currentColor"
+                                  viewBox="0 0 20 20"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                                    clipRule="evenodd"
+                                  />
+                                </svg>
+                              )}
                             </button>
                             <button
                               onClick={handleAISegmentedPhoto}
@@ -1878,6 +2169,26 @@ const WebcamDemo = () => {
                           <div>
                             <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
 // ...existing code...
+                              <button
+                                onClick={handleClearPoints}
+                                disabled={points.length === 0}
+                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 flex items-center justify-center gap-2"
+                              >
+                                <svg
+                                  className="w-4 h-4 sm:w-5 sm:h-5"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                  />
+                                </svg>
+                                Clear Points
+                              </button>
                               <button
                                 onClick={handleGenerateSegment}
                                 disabled={!lastMask}
@@ -1996,6 +2307,26 @@ const WebcamDemo = () => {
                           </button>
 
                           <button
+                            onClick={handleEditImage}
+                            className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center"
+                          >
+                            <svg
+                              className="w-5 h-5 mr-2"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                              />
+                            </svg>
+                            Edit Image
+                          </button>
+
+                          <button
                             onClick={() => setShowSaveModal(true)}
                             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center"
                           >
@@ -2021,6 +2352,47 @@ const WebcamDemo = () => {
                           >
                             Back to Captured Photo
                           </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Image Editor Modal */}
+                  {showImageEditor && segmentedOutput && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/50 p-4 overflow-y-auto">
+                      <div className="bg-white rounded-lg shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col my-8">
+                        {/* Modal Header */}
+                        <div className="flex justify-between items-center p-6 border-b bg-gradient-to-r from-purple-50 to-indigo-50">
+                          <h3 className="text-2xl font-bold text-gray-800">
+                            Edit Segmented Image
+                          </h3>
+                          <button
+                            onClick={handleImageEditorCancel}
+                            className="text-gray-500 hover:text-gray-700 transition-colors p-1"
+                          >
+                            <svg
+                              className="w-6 h-6"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M6 18L18 6M6 6l12 12"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        {/* Editor Content */}
+                        <div className="flex-1 overflow-auto p-6">
+                          <ImageEditor
+                            imageUrl={segmentedOutput}
+                            onSave={handleImageEditorSave}
+                            onCancel={handleImageEditorCancel}
+                          />
                         </div>
                       </div>
                     </div>

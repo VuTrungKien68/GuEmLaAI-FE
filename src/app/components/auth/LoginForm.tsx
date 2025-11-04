@@ -29,11 +29,7 @@ const GoogleIcon = () => (
   </svg>
 );
 
-export const LoginForm = ({
-  referralCode,
-}: {
-  referralCode?: string | null;
-} = {}) => {
+export const LoginForm = () => {
   const router = useRouter();
   const { setUser } = useAuth();
   const [email, setEmail] = useState("");
@@ -87,12 +83,6 @@ export const LoginForm = ({
           email: email,
           role: data.role || "user",
           accessToken: data.accessToken,
-          referralCode: data.referralCode,
-          referralStatus: data.referralStatus,
-          referredById: data.referredById,
-          itemUploadCount: data.itemUploadCount,
-          outfitUploadCount: data.outfitUploadCount,
-          virtualTryOnUsedCount: data.virtualTryOnUsedCount,
         };
 
         localStorage.setItem("user", JSON.stringify(userData));
@@ -165,8 +155,7 @@ export const LoginForm = ({
     setIsGoogleLoading(true);
 
     try {
-      // Pass referral code to Google login handler
-      await authService.loginWithGoogle(referralCode);
+      await authService.loginWithGoogle();
     } catch (error) {
       alert("Google login failed. Please try again.");
       setIsGoogleLoading(false);

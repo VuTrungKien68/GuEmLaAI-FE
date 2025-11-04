@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Heart, Star } from "lucide-react";
 import { Item } from "../../../types";
+import { getProxiedImageUrl } from "../../../lib/api/config";
 
 interface ItemCardProps {
   item: Item;
@@ -22,9 +23,9 @@ const ItemCard: React.FC<ItemCardProps> = ({
 
   useEffect(() => {
     if (item.imageUrl) {
-      // Preload the image using raw URL
+      // Preload the image using proxied URL
       const img = new Image();
-      img.src = item.imageUrl;
+      img.src = getProxiedImageUrl(item.imageUrl);
       img.onload = () => {
         setImageLoaded(true);
       };
@@ -56,7 +57,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
               <div
                 className="w-full h-full"
                 style={{
-                  backgroundImage: `url(${item.imageUrl})`,
+                  backgroundImage: `url(${getProxiedImageUrl(item.imageUrl)})`,
                   backgroundSize: "cover",
                   backgroundPosition: "center",
                   backgroundRepeat: "no-repeat",

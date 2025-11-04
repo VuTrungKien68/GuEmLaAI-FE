@@ -182,6 +182,9 @@ const Header: React.FC<HeaderProps> = ({
 
         {/* Action Buttons */}
         <div className="flex items-center space-x-4">
+          <button className="btn btn-primary" onClick={onUpgrade}>
+            Upgrade
+          </button>
           {/* Notification Button with Dropdown */}
           <div className="relative" ref={notificationRef}>
             <button

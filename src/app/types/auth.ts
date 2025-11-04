@@ -6,10 +6,6 @@ export interface User {
   accessToken?: string;
   avatar?: string;
   provider?: 'email' | 'google' | 'github'; // Track auth provider
-  
-  itemUploadCount?: number;
-  outfitUploadCount?: number;
-  virtualTryOnUsedCount?: number;
 }
 
 export interface LoginCredentials {

@@ -6,7 +6,11 @@ import { Canvas, FabricImage } from "fabric";
 import { Trash2, RotateCw, Menu, X, Search } from "lucide-react";
 import { Header, Sidebar } from "../../../components";
 import { useAuth } from "../../../contexts/AuthContext";
-import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
+import {
+  API_ENDPOINTS,
+  getAuthHeaders,
+  getProxiedImageUrl,
+} from "../../../lib/api/config";
 import { Item } from "../../../types";
 import itemData from "@/../public/item.json";
 
@@ -277,7 +281,9 @@ const OutfitPage = () => {
       return;
     }
 
-    FabricImage.fromURL(imageUrl, {
+    const proxiedUrl = getProxiedImageUrl(imageUrl);
+
+    FabricImage.fromURL(proxiedUrl, {
       crossOrigin: "anonymous", // Important for CORS if needed
     })
       .then((img) => {
@@ -706,7 +712,9 @@ const OutfitPage = () => {
       if (isImageType && objData.imageSource) {
         try {
           if (objData.imageSource.type === "url") {
-            const img = await FabricImage.fromURL(objData.imageSource.url, {
+            const proxiedUrl = getProxiedImageUrl(objData.imageSource.url);
+
+            const img = await FabricImage.fromURL(proxiedUrl, {
               crossOrigin: "anonymous",
             });
 
@@ -768,8 +776,9 @@ const OutfitPage = () => {
         );
         try {
           // Backend already injected presigned URL into src, use it directly
-          console.log("🔗 Loading image from presigned URL:", objData.src);
-          const img = await FabricImage.fromURL(objData.src, {
+          const proxiedUrl = getProxiedImageUrl(objData.src);
+          console.log("🔗 Loading image from proxied URL:", proxiedUrl);
+          const img = await FabricImage.fromURL(proxiedUrl, {
             crossOrigin: "anonymous",
           });
 

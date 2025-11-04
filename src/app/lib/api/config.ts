@@ -77,10 +77,12 @@ export const API_ENDPOINTS = {
     DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
   },
   
-   // User profile endpoints
+   // User profile, Referral endpoints
   USER: {
     GET_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
     UPDATE_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
+    GET_REFERRAL_INFO: `${API_BASE_URLS.BACKEND}/api/Referral/referral-info`,
+    APPLY_REFERRAL: `${API_BASE_URLS.BACKEND}/api/Referral/apply-referral`,
   },
   
   // Credit endpoints

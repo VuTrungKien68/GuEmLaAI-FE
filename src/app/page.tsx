@@ -26,6 +26,20 @@ export default function Home() {
         email: urlParams.get("email") || "",
         role: parseInt(role),
         accessToken: accessToken,
+        referralCode: urlParams.get("referralCode") || "",
+        referralStatus: urlParams.get("referralStatus") || "",
+        referredById: urlParams.get("referredById")
+          ? parseInt(urlParams.get("referredById")!)
+          : undefined,
+        itemUploadCount: urlParams.get("itemUploadCount")
+          ? parseInt(urlParams.get("itemUploadCount")!)
+          : 0,
+        outfitUploadCount: urlParams.get("outfitUploadCount")
+          ? parseInt(urlParams.get("outfitUploadCount")!)
+          : 0,
+        virtualTryOnUsedCount: urlParams.get("virtualTryOnUsedCount")
+          ? parseInt(urlParams.get("virtualTryOnUsedCount")!)
+          : 0,
       };
 
       // Store in localStorage and auth context

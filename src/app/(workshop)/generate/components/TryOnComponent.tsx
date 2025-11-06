@@ -1153,15 +1153,19 @@ export default function TryOnComponent() {
   const ShareModal = () => {
     if (!showShareModal || !result) return null;
 
-    const pageUrl = typeof window !== 'undefined' ? window.location.href : '';
+    // Generate shareable URL with image as query parameter
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    // Pass the image URL as a query parameter so the share page can use it in metadata
+    const sharePageUrl = `${baseUrl}/share?img=${encodeURIComponent(result)}`;
+    
     const shareText = "Check out my AI-generated fashion try-on!";
     const hashtags = "AI,Fashion,VirtualTryOn,GuEmLaAI";
 
-    // Social sharing URLs based on the article
-    const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}&quote=${encodeURIComponent(shareText)}`;
-    const twitterUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(shareText)}&hashtags=${hashtags}`;
-    const linkedInUrl = `https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(pageUrl)}`;
-    const pinterestUrl = `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(result)}&description=${encodeURIComponent(shareText)}`;
+    // Social sharing URLs - now using the share page URL with OG metadata
+    const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(sharePageUrl)}&quote=${encodeURIComponent(shareText)}`;
+    const twitterUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(sharePageUrl)}&text=${encodeURIComponent(shareText)}&hashtags=${hashtags}`;
+    const linkedInUrl = `https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(sharePageUrl)}`;
+    const pinterestUrl = `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(sharePageUrl)}&media=${encodeURIComponent(result)}&description=${encodeURIComponent(shareText)}`;
 
     const socialPlatforms = [
       {
@@ -1242,26 +1246,50 @@ export default function TryOnComponent() {
               ))}
             </div>
 
-            {/* Copy Image Link Section */}
-            <div className="border-t pt-4">
-              <p className="text-sm text-gray-600 mb-2">Or copy image URL:</p>
-              <div className="flex space-x-2">
-                <input
-                  type="text"
-                  value={result}
-                  readOnly
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-gray-50"
-                  onClick={(e) => e.currentTarget.select()}
-                />
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(result);
-                    alert('Image URL copied to clipboard!');
-                  }}
-                  className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition-colors"
-                >
-                  Copy
-                </button>
+            {/* Copy Share Link Section */}
+            <div className="border-t pt-4 space-y-3">
+              <div>
+                <p className="text-sm text-gray-600 mb-2">Share this link:</p>
+                <div className="flex space-x-2">
+                  <input
+                    type="text"
+                    value={sharePageUrl}
+                    readOnly
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-gray-50"
+                    onClick={(e) => e.currentTarget.select()}
+                  />
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(sharePageUrl);
+                      alert('Share link copied to clipboard!');
+                    }}
+                    className="px-4 py-2 bg-cyan-500 hover:bg-cyan-600 text-white rounded-lg text-sm font-medium transition-colors"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+              
+              <div>
+                <p className="text-sm text-gray-600 mb-2">Or copy image URL directly:</p>
+                <div className="flex space-x-2">
+                  <input
+                    type="text"
+                    value={result}
+                    readOnly
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-gray-50"
+                    onClick={(e) => e.currentTarget.select()}
+                  />
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(result);
+                      alert('Image URL copied to clipboard!');
+                    }}
+                    className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition-colors"
+                  >
+                    Copy
+                  </button>
+                </div>
               </div>
             </div>
           </div>

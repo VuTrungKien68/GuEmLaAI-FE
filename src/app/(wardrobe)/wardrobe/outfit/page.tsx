@@ -29,6 +29,7 @@ const OutfitPage = () => {
   const [items, setItems] = useState<Item[]>([]);
   const [itemsLoading, setItemsLoading] = useState(false);
   const [itemSearchQuery, setItemSearchQuery] = useState("");
+  const [addingItemId, setAddingItemId] = useState<number | null>(null);
 
   // Store metadata for images
   const imageMetadataRef = useRef<
@@ -112,7 +113,7 @@ const OutfitPage = () => {
       const canvas = new Canvas(canvasRef.current, {
         width,
         height,
-        backgroundColor: "#ffffff",
+        backgroundColor: "transparent",
         selection: true,
       });
 
@@ -436,7 +437,7 @@ const OutfitPage = () => {
       "🧹 clearCanvas called - Resetting all fields including seasons"
     );
     fabricCanvasRef.current.clear();
-    fabricCanvasRef.current.backgroundColor = "#ffffff";
+    fabricCanvasRef.current.backgroundColor = "transparent";
     fabricCanvasRef.current.renderAll();
     setSelectedObject(null);
 
@@ -765,7 +766,7 @@ const OutfitPage = () => {
       // Clear canvas and set background
       fabricCanvasRef.current.clear();
       fabricCanvasRef.current.backgroundColor =
-        jsonData.background || "#ffffff";
+        jsonData.background || "transparent";
       fabricCanvasRef.current.renderAll();
       imageMetadataRef.current.clear();
 
@@ -922,36 +923,100 @@ const OutfitPage = () => {
     fetchUserItems();
   };
 
+  // Helper function to check if an item is already added to the canvas
+  const isItemAlreadyOnCanvas = (itemId: number): boolean => {
+    if (!fabricCanvasRef.current) return false;
+
+    // Get all objects on canvas
+    const objects = fabricCanvasRef.current.getObjects();
+
+    // Check if any object has metadata with matching itemId
+    for (const obj of objects) {
+      const metadata = imageMetadataRef.current.get(obj);
+      if (metadata && metadata.itemId === itemId) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
   const closeItemModal = () => {
     setShowItemModal(false);
     setItemSearchQuery("");
   };
 
   const handleSelectItem = async (item: Item) => {
-    console.log(`📸 Selected item:`, {
+    console.log(`📸 Selected item - fetching fresh data from API:`, {
       id: item.id,
       categoryName: item.categoryName,
-      imageUrl: item.imageUrl,
     });
 
-    if (!item.imageUrl) {
-      alert("Item does not have an image URL");
+    // Check if item is already on canvas
+    if (isItemAlreadyOnCanvas(item.id)) {
+      alert(`"${item.categoryName}" is already added to the canvas!`);
       return;
     }
 
+    // Set loading state
+    setAddingItemId(item.id);
+
     try {
-      // Load the image directly to canvas
-      await loadImageFromURL(item.imageUrl, {
-        itemId: item.id,
-        imagePreview: item.imagePreview,
+      // Step 1: Call GET_ITEM_IMAGE API to get fresh src, name, itemId
+      console.log(
+        `🔄 [STEP 1] Calling GET_ITEM_IMAGE API for item ${item.id}...`
+      );
+
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        throw new Error("Authentication token not found");
+      }
+
+      const response = await fetch(API_ENDPOINTS.ITEM.GET_ITEM_IMAGE(item.id), {
+        headers: getAuthHeaders(token),
       });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch item image: ${response.statusText}`);
+      }
+
+      const imageData = await response.json();
+      console.log(`📸 [STEP 1] ✅ API Response received:`, imageData);
+
+      // Step 2: Validate response has required fields
+      if (!imageData.src || !imageData.name || imageData.itemId === undefined) {
+        throw new Error("Invalid response: missing src, name, or itemId");
+      }
+
+      const { src, name, itemId } = imageData;
+      console.log(`📸 [STEP 2] Extracted data:`, { src, name, itemId });
+
+      // Step 3: Load image to canvas using the fresh presigned URL (src)
+      console.log(
+        `🔄 [STEP 3] Loading image to canvas from fresh presigned URL...`
+      );
+      await loadImageFromURL(src, {
+        itemId: itemId,
+        imagePreview: name,
+      });
+
+      console.log(`✅ [STEP 3] Successfully added item to canvas:`, name);
 
       // Close modal after successful add
       closeItemModal();
-      alert(`✅ ${item.categoryName} added to canvas!`);
+
+      // Show success message
+      console.log(`🎉 Item "${name}" (ID: ${itemId}) added to canvas!`);
     } catch (error) {
-      console.error("Failed to add item:", error);
-      alert("Failed to add item to canvas. Please try again.");
+      console.error("❌ Failed to add item to canvas:", error);
+      alert(
+        `Failed to add "${item.categoryName}" to canvas. ${
+          error instanceof Error ? error.message : "Please try again."
+        }`
+      );
+    } finally {
+      // Clear loading state
+      setAddingItemId(null);
     }
   };
 
@@ -1347,7 +1412,7 @@ const OutfitPage = () => {
                           Add from Wardrobe
                         </h3>
                         <p className="text-xs sm:text-sm text-gray-600">
-                          Select items to add to your outfit
+                          Click any item to add to canvas
                         </p>
                       </div>
                     </div>
@@ -1436,50 +1501,170 @@ const OutfitPage = () => {
                             .toLowerCase()
                             .includes(itemSearchQuery.toLowerCase());
                         })
-                        .map((item) => (
-                          <div
-                            key={item.id}
-                            onClick={() => handleSelectItem(item)}
-                            className="relative cursor-pointer rounded-lg overflow-hidden transition-all hover:shadow-lg hover:scale-105 transform"
-                          >
-                            {/* Item Image */}
-                            <div className="aspect-square bg-gray-100 relative">
-                              {item.imageUrl ? (
-                                <img
-                                  src={item.imageUrl}
-                                  alt={item.categoryName}
-                                  className="w-full h-full object-contain"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <svg
-                                    className="w-12 h-12 text-gray-300"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 15.5M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                    />
-                                  </svg>
+                        .map((item) => {
+                          const isAdding = addingItemId === item.id;
+                          const isAlreadyAdded = isItemAlreadyOnCanvas(item.id);
+
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={() =>
+                                !isAdding &&
+                                !isAlreadyAdded &&
+                                handleSelectItem(item)
+                              }
+                              className={`group relative rounded-xl overflow-hidden transition-all border-2 ${
+                                isAlreadyAdded
+                                  ? "border-blue-500 bg-blue-50 cursor-not-allowed"
+                                  : isAdding
+                                  ? "border-green-500 bg-green-50 cursor-wait"
+                                  : "border-gray-200 hover:border-green-500 cursor-pointer hover:shadow-xl hover:scale-105 transform"
+                              }`}
+                            >
+                              {/* Already Added Overlay */}
+                              {isAlreadyAdded && (
+                                <div className="absolute inset-0 bg-blue-500/20 backdrop-blur-sm z-10 flex items-center justify-center">
+                                  <div className="bg-white rounded-full p-4 shadow-xl">
+                                    <svg
+                                      className="w-8 h-8 text-blue-600"
+                                      fill="currentColor"
+                                      viewBox="0 0 24 24"
+                                    >
+                                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+                                    </svg>
+                                  </div>
                                 </div>
                               )}
-                            </div>
+                              {/* Loading Overlay */}
+                              {isAdding && (
+                                <div className="absolute inset-0 bg-green-500/20 backdrop-blur-sm z-10 flex items-center justify-center">
+                                  <div className="bg-white rounded-full p-4 shadow-xl">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-4 border-green-600 border-t-transparent"></div>
+                                  </div>
+                                </div>
+                              )}
+                              {/* Item Image */}
+                              <div className="aspect-square bg-white relative overflow-hidden">
+                                {item.imageUrl ? (
+                                  <>
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.categoryName}
+                                      className="w-full h-full object-contain p-2"
+                                      onError={(e) => {
+                                        // Fallback if presigned URL expires
+                                        e.currentTarget.style.display = "none";
+                                      }}
+                                    />
+                                  </>
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center bg-gray-50">
+                                    <div className="text-center">
+                                      <svg
+                                        className="w-12 h-12 text-gray-300 mx-auto mb-2"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 15.5M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                        />
+                                      </svg>
+                                      <p className="text-xs text-gray-400">
+                                        No Image
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
 
-                            {/* Item Info */}
-                            <div className="p-2 bg-white">
-                              <p className="text-sm font-medium text-gray-900 truncate">
-                                {item.categoryName}
-                              </p>
-                              <p className="text-xs text-gray-500 mt-1">
-                                Click to add
-                              </p>
+                                {/* Hover Overlay with Add Icon */}
+                                {!isAdding && (
+                                  <div className="absolute inset-0 bg-gradient-to-t from-green-600/90 via-green-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                                    <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
+                                      <div className="bg-white rounded-full p-3 shadow-lg">
+                                        <svg
+                                          className="w-8 h-8 text-green-600"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          stroke="currentColor"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={3}
+                                            d="M12 4v16m8-8H4"
+                                          />
+                                        </svg>
+                                      </div>
+                                      <p className="text-white font-bold text-center mt-2 text-sm">
+                                        Click to Add
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>{" "}
+                              {/* Item Info */}
+                              <div
+                                className={`p-3 border-t border-gray-200 ${
+                                  isAlreadyAdded
+                                    ? "bg-blue-100"
+                                    : isAdding
+                                    ? "bg-green-100"
+                                    : "bg-gradient-to-r from-gray-50 to-gray-100"
+                                }`}
+                              >
+                                <p className="text-sm font-semibold text-gray-900 truncate">
+                                  {item.categoryName}
+                                </p>
+                                <div className="flex items-center gap-1 mt-1">
+                                  {isAlreadyAdded ? (
+                                    <>
+                                      <svg
+                                        className="w-3 h-3 text-blue-600"
+                                        fill="currentColor"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+                                      </svg>
+                                      <p className="text-xs text-blue-700 font-medium">
+                                        Already on canvas
+                                      </p>
+                                    </>
+                                  ) : isAdding ? (
+                                    <>
+                                      <div className="w-3 h-3 border-2 border-green-600 border-t-transparent rounded-full animate-spin"></div>
+                                      <p className="text-xs text-green-700 font-medium">
+                                        Adding to canvas...
+                                      </p>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <svg
+                                        className="w-3 h-3 text-green-600"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M5 13l4 4L19 7"
+                                        />
+                                      </svg>
+                                      <p className="text-xs text-gray-600 font-medium">
+                                        Ready to add
+                                      </p>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                     </div>
                   )}
                 </div>

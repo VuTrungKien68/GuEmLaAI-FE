@@ -62,6 +62,7 @@ export const API_ENDPOINTS = {
   ITEM: {
     CREATE_ITEM: `${API_BASE_URLS.BACKEND}/api/Item/create`,
     GET_USER_ITEMS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${userId}/items`,
+    GET_ITEM_IMAGE: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}/image`,
     UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/update/${itemId}`,
     DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
     GENERATE_CLEAN_GARMENT: `${API_BASE_URLS.BACKEND}/api/Item/generateCleanGarment`,

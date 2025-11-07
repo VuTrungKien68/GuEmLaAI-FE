@@ -13,10 +13,14 @@ interface CollectionWithOutfits extends CollectionDetail {
 
 const PublicCollectionsPage: React.FC = () => {
   const [collections, setCollections] = useState<CollectionWithOutfits[]>([]);
-  const [filteredCollections, setFilteredCollections] = useState<CollectionWithOutfits[]>([]);
+  const [filteredCollections, setFilteredCollections] = useState<
+    CollectionWithOutfits[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<
+    number | null
+  >(null);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   // Fetch public collections
@@ -169,16 +173,16 @@ const PublicCollectionsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex flex-col min-h-screen bg-base-100">
       <Header />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
         {/* Page Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
+          <h1 className="text-4xl font-bold text-base-content mb-2">
             Public Collections
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="text-lg text-base-content/60">
             Explore curated outfit collections from our community
           </p>
         </div>
@@ -187,7 +191,7 @@ const PublicCollectionsPage: React.FC = () => {
         <div className="mb-8">
           <div className="relative max-w-md">
             <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40"
               size={20}
             />
             <input
@@ -195,16 +199,19 @@ const PublicCollectionsPage: React.FC = () => {
               placeholder="Search collections..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
+              className="w-full pl-10 pr-4 py-3 border border-base-300 bg-base-100 text-base-content rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all placeholder:text-base-content/40"
             />
           </div>
         </div>
 
         {/* Collections Count */}
         {!loading && (
-          <div className="mb-6 text-gray-600">
-            <span className="font-semibold">{filteredCollections.length}</span>{" "}
-            {filteredCollections.length === 1 ? "collection" : "collections"} found
+          <div className="mb-6 text-base-content/60">
+            <span className="font-semibold text-base-content">
+              {filteredCollections.length}
+            </span>{" "}
+            {filteredCollections.length === 1 ? "collection" : "collections"}{" "}
+            found
           </div>
         )}
 
@@ -212,7 +219,10 @@ const PublicCollectionsPage: React.FC = () => {
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
-              <div key={i} className="bg-white rounded-2xl shadow-sm overflow-hidden">
+              <div
+                key={i}
+                className="bg-base-200 rounded-2xl shadow-sm overflow-hidden"
+              >
                 <div className="skeleton aspect-square w-full"></div>
                 <div className="p-4 space-y-2">
                   <div className="skeleton h-4 w-3/4"></div>
@@ -223,8 +233,8 @@ const PublicCollectionsPage: React.FC = () => {
           </div>
         ) : filteredCollections.length === 0 ? (
           <div className="text-center py-16">
-            <Layers size={64} className="mx-auto text-gray-300 mb-4" />
-            <p className="text-gray-500 text-lg mb-2">
+            <Layers size={64} className="mx-auto text-base-300 mb-4" />
+            <p className="text-base-content/60 text-lg mb-2">
               {searchQuery
                 ? "No collections found matching your search"
                 : "No public collections available"}
@@ -232,7 +242,7 @@ const PublicCollectionsPage: React.FC = () => {
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="mt-4 px-4 py-2 text-purple-600 hover:text-purple-700 font-medium"
+                className="mt-4 px-4 py-2 text-accent hover:text-accent/80 font-medium transition-colors"
               >
                 Clear search
               </button>
@@ -244,10 +254,10 @@ const PublicCollectionsPage: React.FC = () => {
               <div
                 key={collection.id}
                 onClick={() => handleCollectionClick(collection.id)}
-                className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden transform hover:scale-105 duration-300"
+                className="bg-base-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden transform hover:scale-105 duration-300 border border-base-300"
               >
                 {/* Slideshow Image */}
-                <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-purple-100 to-pink-100">
+                <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-accent/10 to-error/10">
                   {collection.outfits.length > 0 ? (
                     <div className="relative w-full h-full">
                       {collection.outfits.map((outfit, index) => (
@@ -267,11 +277,8 @@ const PublicCollectionsPage: React.FC = () => {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-200 to-pink-200">
-                              <Layers
-                                size={48}
-                                className="text-purple-400 opacity-50"
-                              />
+                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/20 to-error/20">
+                              <Layers size={48} className="text-accent/50" />
                             </div>
                           )}
                         </div>
@@ -285,7 +292,7 @@ const PublicCollectionsPage: React.FC = () => {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <Layers size={64} className="text-purple-300 opacity-50" />
+                      <Layers size={64} className="text-accent/30" />
                     </div>
                   )}
 
@@ -294,15 +301,15 @@ const PublicCollectionsPage: React.FC = () => {
                     <>
                       <button
                         onClick={(e) => handlePrevImage(collection.id, e)}
-                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-base-100/80 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
                       >
-                        <ChevronLeft size={18} className="text-gray-700" />
+                        <ChevronLeft size={18} className="text-base-content" />
                       </button>
                       <button
                         onClick={(e) => handleNextImage(collection.id, e)}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-base-100/80 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
                       >
-                        <ChevronRight size={18} className="text-gray-700" />
+                        <ChevronRight size={18} className="text-base-content" />
                       </button>
 
                       {/* Indicators */}
@@ -322,7 +329,7 @@ const PublicCollectionsPage: React.FC = () => {
                   )}
 
                   {/* Outfit Count Badge */}
-                  <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-purple-700 px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
+                  <div className="absolute top-3 left-3 bg-base-100/95 backdrop-blur-sm text-accent px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
                     <Layers size={12} />
                     <span className="text-xs font-bold">
                       {collection.outfits.length}
@@ -335,20 +342,20 @@ const PublicCollectionsPage: React.FC = () => {
 
                 {/* Collection Info */}
                 <div className="p-4">
-                  <h3 className="font-bold text-gray-900 truncate mb-1 group-hover:text-purple-700 transition-colors">
+                  <h3 className="font-bold text-base-content truncate mb-1 group-hover:text-accent transition-colors">
                     {collection.name}
                   </h3>
                   {collection.description && (
-                    <p className="text-xs text-gray-500 line-clamp-2 mb-2">
+                    <p className="text-xs text-base-content/60 line-clamp-2 mb-2">
                       {collection.description}
                     </p>
                   )}
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-accent/20 text-accent">
                       Public
                     </span>
                     {collection.outfits.length > 1 && (
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-base-content/50">
                         {collection.currentImageIndex + 1} /{" "}
                         {collection.outfits.length}
                       </span>

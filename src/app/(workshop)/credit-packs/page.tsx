@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Header, Sidebar } from "../../components";
+import ResponsiveNavigation from "../../components/ResponsiveNavigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { API } from "../../lib/api";
 import {
@@ -253,7 +254,7 @@ export default function CreditPacksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-base-100">
       {/* Header */}
       <Header
         onUpgrade={() => handleHeaderAction("upgrade")}
@@ -263,6 +264,9 @@ export default function CreditPacksPage() {
         onHelp={() => handleHeaderAction("help")}
         onProfile={() => handleHeaderAction("profile")}
       />
+
+      {/* Responsive Navigation */}
+      <ResponsiveNavigation />
 
       <div className="flex h-screen">
         {/* Sidebar */}
@@ -276,47 +280,49 @@ export default function CreditPacksPage() {
         />
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-8">
+        <main className="flex-1 overflow-y-auto p-8 bg-base-100">
           <div className="max-w-7xl mx-auto">
             {/* Hero Section */}
             <div className="text-center mb-12">
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full mb-6">
-                <Sparkles className="w-10 h-10 text-white" />
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-accent to-error rounded-full mb-6">
+                <Sparkles className="w-10 h-10 text-accent-content" />
               </div>
-              <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              <h1 className="text-4xl font-bold text-base-content mb-4">
                 Power Up Your Creativity
               </h1>
-              <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+              <p className="text-xl text-base-content/60 max-w-2xl mx-auto">
                 Purchase credits to unlock unlimited AI-powered try-on
                 generations
               </p>
             </div>
 
             {/* Current Balance Card */}
-            <div className="bg-gradient-to-r from-cyan-500 to-blue-600 rounded-2xl p-8 text-white mb-12 shadow-xl">
+            <div className="bg-gradient-to-r from-accent to-error rounded-2xl p-8 text-accent-content mb-12 shadow-xl">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-cyan-100 text-sm mb-2">
+                  <p className="text-accent-content/80 text-xl font-bold mb-2">
                     Your Current Balance
                   </p>
                   <div className="flex items-baseline space-x-3">
                     <h2 className="text-5xl font-bold">{balance}</h2>
-                    <span className="text-2xl text-cyan-100">credits</span>
+                    <span className="text-2xl text-accent-content/80">
+                      credits
+                    </span>
                   </div>
-                  <p className="text-cyan-100 text-sm mt-2">
+                  <p className="text-accent-content/80 text-sm mt-2">
                     ≈ {balance} AI generations remaining
                   </p>
                 </div>
                 <div className="text-right">
                   <Zap
-                    className={`w-16 h-16 text-cyan-200 mb-2 ${
+                    className={`w-16 h-16 text-accent-content/80 mb-2 ${
                       refreshing ? "animate-spin" : ""
                     }`}
                   />
                   <button
                     onClick={fetchCreditBalance}
                     disabled={refreshing}
-                    className="text-sm text-cyan-100 hover:text-white transition-all border-2 border-cyan-200/50 hover:border-white/80 px-3 py-1 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-sm text-accent-content/80 hover:text-accent-content transition-all border-2 border-accent-content/30 hover:border-accent-content/80 px-3 py-1 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {refreshing ? "Refreshing..." : "Refresh"}
                   </button>
@@ -326,20 +332,20 @@ export default function CreditPacksPage() {
 
             {/* Success Message */}
             {successMessage && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
+              <div className="bg-success/10 border border-success rounded-lg p-4 mb-8">
                 <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-5 h-5 text-green-600" />
-                  <p className="text-green-700 font-medium">{successMessage}</p>
+                  <CheckCircle2 className="w-5 h-5 text-success" />
+                  <p className="text-success font-medium">{successMessage}</p>
                 </div>
               </div>
             )}
 
             {/* Error Message */}
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-8">
+              <div className="bg-error/10 border border-error rounded-lg p-4 mb-8">
                 <div className="flex items-center space-x-2">
                   <svg
-                    className="w-5 h-5 text-red-600"
+                    className="w-5 h-5 text-error"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -349,30 +355,30 @@ export default function CreditPacksPage() {
                       clipRule="evenodd"
                     />
                   </svg>
-                  <p className="text-red-600 font-medium">{error}</p>
+                  <p className="text-error font-medium">{error}</p>
                 </div>
               </div>
             )}
 
             {/* Credit Packs Grid */}
             <div className="mb-12">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">
+              <h2 className="text-2xl font-bold text-base-content mb-6">
                 Choose Your Pack
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {CREDIT_PACKS.map((pack) => (
                   <div
                     key={pack.id}
-                    className={`relative bg-white rounded-xl border-2 p-6 transition-all hover:shadow-xl ${
+                    className={`relative bg-base-200 rounded-xl border-2 p-6 transition-all hover:shadow-xl ${
                       pack.popular
-                        ? "border-cyan-500 shadow-lg scale-105"
-                        : "border-gray-200 hover:border-cyan-300"
+                        ? "border-accent shadow-lg scale-105"
+                        : "border-base-300 hover:border-accent"
                     }`}
                   >
                     {/* Badge */}
                     {pack.badge && (
                       <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                        <span className="inline-flex items-center px-4 py-1 bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-xs font-semibold rounded-full shadow-lg">
+                        <span className="inline-flex items-center px-4 py-1 bg-gradient-to-r from-accent to-error text-accent-content text-xs font-semibold rounded-full shadow-lg">
                           {pack.badge}
                         </span>
                       </div>
@@ -380,21 +386,21 @@ export default function CreditPacksPage() {
 
                     {/* Pack Header */}
                     <div className="text-center mb-6 mt-2">
-                      <h3 className="text-xl font-bold text-gray-900 mb-2">
+                      <h3 className="text-xl font-bold text-base-content mb-2">
                         {pack.name}
                       </h3>
                       <div className="flex items-baseline justify-center space-x-1">
-                        <span className="text-3xl font-bold text-gray-900">
+                        <span className="text-3xl font-bold text-base-content">
                           {pack.credits}
                         </span>
-                        <span className="text-gray-600">credits</span>
+                        <span className="text-base-content/60">credits</span>
                       </div>
                       <div className="mt-3">
-                        <span className="text-2xl font-bold text-cyan-600">
+                        <span className="text-2xl font-bold text-accent">
                           {formatVND(pack.price)}
                         </span>
                         {pack.priceUSD && (
-                          <span className="text-sm text-gray-500 block mt-1">
+                          <span className="text-sm text-base-content/60 block mt-1">
                             ≈ ${pack.priceUSD} USD
                           </span>
                         )}
@@ -405,8 +411,8 @@ export default function CreditPacksPage() {
                     <ul className="space-y-3 mb-6">
                       {pack.features.map((feature, index) => (
                         <li key={index} className="flex items-start space-x-2">
-                          <CheckCircle2 className="w-5 h-5 text-cyan-500 flex-shrink-0 mt-0.5" />
-                          <span className="text-sm text-gray-700">
+                          <CheckCircle2 className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                          <span className="text-sm text-base-content/80">
                             {feature}
                           </span>
                         </li>
@@ -417,10 +423,10 @@ export default function CreditPacksPage() {
                     <button
                       onClick={() => handlePurchase(pack)}
                       disabled={loading && purchasingPackId === pack.id}
-                      className={`w-full py-3 px-6 rounded-lg font-semibold transition-all ${
+                      className={`w-full py-3 px-6 rounded-lg font-semibold transition-all duration-200 hover:scale-105 ${
                         pack.popular
-                          ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700"
-                          : "bg-gray-100 text-gray-900 hover:bg-gray-200"
+                          ? "bg-gradient-to-r from-accent to-error text-accent-content hover:shadow-lg"
+                          : "bg-base-300 text-base-content hover:bg-base-300/80"
                       } ${
                         loading && purchasingPackId === pack.id
                           ? "opacity-50 cursor-not-allowed"
@@ -429,7 +435,7 @@ export default function CreditPacksPage() {
                     >
                       {loading && purchasingPackId === pack.id ? (
                         <div className="flex items-center justify-center space-x-2">
-                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
                           <span>Processing...</span>
                         </div>
                       ) : (
@@ -443,38 +449,38 @@ export default function CreditPacksPage() {
 
             {/* Recent Transactions */}
             {recentTransactions.length > 0 && (
-              <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+              <div className="bg-base-200 rounded-xl border border-base-300 p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-xl font-bold text-gray-900">
+                  <h3 className="text-xl font-bold text-base-content">
                     Recent Transactions
                   </h3>
-                  <Clock className="w-5 h-5 text-gray-400" />
+                  <Clock className="w-5 h-5 text-base-content/40" />
                 </div>
                 <div className="space-y-4">
                   {recentTransactions.map((transaction) => (
                     <div
                       key={transaction.id}
-                      className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+                      className="flex items-center justify-between p-4 bg-base-100 rounded-lg"
                     >
                       <div className="flex items-center space-x-4">
                         <div
                           className={`w-10 h-10 rounded-full flex items-center justify-center ${
                             transaction.amount > 0
-                              ? "bg-green-100"
-                              : "bg-red-100"
+                              ? "bg-success/10"
+                              : "bg-error/10"
                           }`}
                         >
                           {transaction.amount > 0 ? (
-                            <TrendingUp className="w-5 h-5 text-green-600" />
+                            <TrendingUp className="w-5 h-5 text-success" />
                           ) : (
-                            <Zap className="w-5 h-5 text-red-600" />
+                            <Zap className="w-5 h-5 text-error" />
                           )}
                         </div>
                         <div>
-                          <p className="font-medium text-gray-900">
+                          <p className="font-medium text-base-content">
                             {transaction.description}
                           </p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-base-content/60">
                             {formatDate(transaction.createdAt)}
                           </p>
                         </div>
@@ -483,14 +489,14 @@ export default function CreditPacksPage() {
                         <p
                           className={`text-lg font-semibold ${
                             transaction.amount > 0
-                              ? "text-green-600"
-                              : "text-red-600"
+                              ? "text-success"
+                              : "text-error"
                           }`}
                         >
                           {transaction.amount > 0 ? "+" : ""}
                           {transaction.amount}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-base-content/60">
                           {transaction.type}
                         </p>
                       </div>
@@ -507,28 +513,32 @@ export default function CreditPacksPage() {
                 onClick={() => setShowPaymentModal(false)}
               >
                 <div
-                  className="bg-white rounded-xl shadow-2xl w-full max-w-md p-8"
+                  className="bg-base-200 rounded-xl shadow-2xl w-full max-w-md p-8 border border-base-300"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="text-center">
-                    <div className="mx-auto w-16 h-16 bg-cyan-100 rounded-full flex items-center justify-center mb-4">
-                      <Rocket className="w-8 h-8 text-cyan-600" />
+                    <div className="mx-auto w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mb-4">
+                      <Rocket className="w-8 h-8 text-accent" />
                     </div>
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                    <h3 className="text-xl font-semibold text-base-content mb-2">
                       Payment Link Created!
                     </h3>
-                    <p className="text-gray-600 text-sm mb-6">
+                    <p className="text-base-content/60 text-sm mb-6">
                       A payment window has been opened. Complete your payment to
                       receive credits.
                     </p>
 
-                    <div className="bg-gray-50 rounded-lg p-4 mb-6 text-left">
-                      <p className="text-xs text-gray-500 mb-2">Order Code:</p>
-                      <p className="font-mono text-sm font-semibold text-gray-900 mb-4">
+                    <div className="bg-base-100 rounded-lg p-4 mb-6 text-left border border-base-300">
+                      <p className="text-xs text-base-content/60 mb-2">
+                        Order Code:
+                      </p>
+                      <p className="font-mono text-sm font-semibold text-base-content mb-4">
                         {paymentResult.orderCode}
                       </p>
-                      <p className="text-xs text-gray-500 mb-2">Amount:</p>
-                      <p className="text-lg font-bold text-cyan-600">
+                      <p className="text-xs text-base-content/60 mb-2">
+                        Amount:
+                      </p>
+                      <p className="text-lg font-bold text-accent">
                         {formatVND(paymentResult.amount)}
                       </p>
                     </div>
@@ -536,7 +546,7 @@ export default function CreditPacksPage() {
                     <div className="flex space-x-3">
                       <button
                         onClick={() => setShowPaymentModal(false)}
-                        className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                        className="flex-1 px-4 py-3 bg-base-300 text-base-content rounded-lg hover:bg-base-300/80 transition-colors font-medium"
                       >
                         Close
                       </button>
@@ -546,7 +556,7 @@ export default function CreditPacksPage() {
                             window.open(paymentResult.checkoutUrl, "_blank");
                           }
                         }}
-                        className="flex-1 px-4 py-3 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors font-medium"
+                        className="flex-1 px-4 py-3 bg-gradient-to-r from-accent to-error text-accent-content rounded-lg hover:shadow-lg transition-all font-medium hover:scale-105"
                       >
                         Open Payment
                       </button>

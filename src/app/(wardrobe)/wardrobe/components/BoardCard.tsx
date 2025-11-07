@@ -43,7 +43,7 @@ const BoardCard: React.FC<BoardCardProps> = ({
     <div className="group cursor-pointer">
       {/* Board Image Grid */}
       <div
-        className="relative aspect-square rounded-2xl overflow-hidden bg-gray-200 mb-3 group-hover:shadow-lg transition-shadow"
+        className="relative aspect-square rounded-2xl overflow-hidden bg-base-200 mb-3 group-hover:shadow-lg transition-shadow border border-base-300"
         onClick={onClick}
       >
         {!imageLoaded && board.coverImageUrl && (
@@ -68,7 +68,7 @@ const BoardCard: React.FC<BoardCardProps> = ({
               // Default grid layout when no cover image or error
               <div className="grid grid-cols-2 gap-0.5 h-full w-full">
                 {[0, 1, 2, 3].map((idx) => (
-                  <div key={idx} className="bg-gray-300" />
+                  <div key={idx} className="bg-base-300" />
                 ))}
               </div>
             )}
@@ -81,7 +81,7 @@ const BoardCard: React.FC<BoardCardProps> = ({
                 e.stopPropagation();
                 onEdit();
               }}
-              className="absolute bottom-3 right-3 bg-white hover:bg-gray-100 text-gray-800 p-3 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-200 transform hover:scale-110 z-10"
+              className="absolute bottom-3 right-3 bg-base-100 hover:bg-base-200 text-base-content p-3 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-200 transform hover:scale-110 z-10 border border-base-300"
               aria-label="Edit board"
             >
               <Pencil size={18} />
@@ -92,14 +92,14 @@ const BoardCard: React.FC<BoardCardProps> = ({
 
       {/* Board Info */}
       <div>
-        <h3 className="text-base font-semibold text-gray-900 mb-0.5 group-hover:underline">
+        <h3 className="text-base font-semibold text-base-content mb-0.5 group-hover:underline">
           {board.title}
         </h3>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-base-content/60">
           0 Pins · {getTimeAgo(board.createdAt)}
         </p>
         {board.description && (
-          <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+          <p className="text-xs text-base-content/50 mt-1 line-clamp-2">
             {board.description}
           </p>
         )}

@@ -53,13 +53,13 @@ export const SignUpForm = ({
   const PasswordRule = ({ valid, text }: { valid: boolean; text: string }) => (
     <li
       className={`flex items-center space-x-2 ${
-        valid ? "text-green-600" : "text-red-500"
+        valid ? "text-success" : "text-error"
       }`}
     >
       {valid ? (
-        <span className="text-green-600">✔</span>
+        <span className="text-success">✔</span>
       ) : (
-        <span className="text-red-500">✖</span>
+        <span className="text-error">✖</span>
       )}
       <span>{text}</span>
     </li>
@@ -231,26 +231,41 @@ export const SignUpForm = ({
   };
 
   return (
-    <div className="bg-white p-8 rounded-lg shadow-lg">
+    <div className="bg-base-200 p-8 rounded-3xl shadow-lg border border-base-300">
       <form onSubmit={handleSubmit} className="space-y-6">
+        <h2 className="text-3xl sm:text-4xl font-bold text-base-content break-words">
+          Đăng Kí Tài Khoản
+        </h2>
+        {/* Links */}
+        <div className="text-center text-sm">
+          <span className="text-base-content/60">
+            Already have an account?{" "}
+          </span>
+          <a
+            href="/login"
+            className="text-accent hover:text-accent/80 font-medium transition-colors"
+          >
+            Sign in
+          </a>
+        </div>
         {/* Email Input */}
         <div>
           <label
             htmlFor="email"
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-base-content mb-2"
           >
             Email
           </label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-base-content/50 w-5 h-5" />
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={(e) => e.target.reportValidity()}
-              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                errors.email ? "border-red-500" : "border-gray-300"
+              className={`w-full pl-10 pr-4 py-3 bg-base-100 border rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition-all ${
+                errors.email ? "border-error" : "border-base-300"
               }`}
               placeholder="Enter your email"
               required
@@ -265,7 +280,7 @@ export const SignUpForm = ({
             />
           </div>
           {errors.email && (
-            <div className="mt-1 flex items-center text-sm text-red-500">
+            <div className="mt-1 flex items-center text-sm text-error">
               <AlertCircle className="w-4 h-4 mr-1" />
               {/* <span>{errors.email}</span> */}
               <span>Email already exists.</span>
@@ -277,26 +292,26 @@ export const SignUpForm = ({
         <div>
           <label
             htmlFor="username"
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-base-content mb-2"
           >
             Username
           </label>
           <div className="relative">
-            <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-base-content/50 w-5 h-5" />
             <input
               id="username"
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                errors.username ? "border-red-500" : "border-gray-300"
+              className={`w-full pl-10 pr-4 py-3 bg-base-100 border rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition-all ${
+                errors.username ? "border-error" : "border-base-300"
               }`}
               placeholder="Enter your username"
               required
             />
           </div>
           {errors.username && (
-            <p className="mt-1 text-sm text-red-500">{errors.username}</p>
+            <p className="mt-1 text-sm text-error">{errors.username}</p>
           )}
         </div>
 
@@ -304,22 +319,22 @@ export const SignUpForm = ({
         <div>
           <label
             htmlFor="password"
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-base-content mb-2"
           >
             Password
           </label>
 
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-base-content/50 w-5 h-5" />
             <input
               id="password"
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+              className={`w-full pl-10 pr-12 py-3 bg-base-100 border rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition-all ${
                 password && !isPasswordValid
-                  ? "border-red-500"
-                  : "border-gray-300"
+                  ? "border-error"
+                  : "border-base-300"
               }`}
               placeholder="Enter your password"
               required
@@ -328,7 +343,7 @@ export const SignUpForm = ({
               type="button"
               tabIndex={-1}
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-base-content/50 hover:text-base-content"
             >
               {showPassword ? (
                 <EyeOff className="w-5 h-5" />
@@ -340,8 +355,8 @@ export const SignUpForm = ({
 
           {/* Password requirement checklist */}
           {password && (
-            <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm">
-              <p className="font-medium text-gray-700 mb-2">
+            <div className="mt-3 p-3 bg-base-100 border border-base-300 rounded-lg text-sm">
+              <p className="font-medium text-base-content mb-2">
                 Password requirements:
               </p>
               <ul className="space-y-1">
@@ -374,19 +389,19 @@ export const SignUpForm = ({
         <div>
           <label
             htmlFor="confirmPassword"
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-base-content mb-2"
           >
             Confirm Password
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-base-content/50 w-5 h-5" />
             <input
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                errors.confirmPassword ? "border-red-500" : "border-gray-300"
+              className={`w-full pl-10 pr-12 py-3 bg-base-100 border rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition-all ${
+                errors.confirmPassword ? "border-error" : "border-base-300"
               }`}
               placeholder="Confirm your password"
               required
@@ -395,7 +410,7 @@ export const SignUpForm = ({
               type="button"
               tabIndex={-1}
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-base-content/50 hover:text-base-content"
             >
               {showConfirmPassword ? (
                 <EyeOff className="w-5 h-5" />
@@ -405,9 +420,7 @@ export const SignUpForm = ({
             </button>
           </div>
           {errors.confirmPassword && (
-            <p className="mt-1 text-sm text-red-500">
-              {errors.confirmPassword}
-            </p>
+            <p className="mt-1 text-sm text-error">{errors.confirmPassword}</p>
           )}
         </div>
 
@@ -415,7 +428,7 @@ export const SignUpForm = ({
         <button
           type="submit"
           disabled={isLoading || isGoogleLoading}
-          className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white py-3 rounded-lg font-medium hover:from-cyan-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="w-full bg-gradient-to-r from-accent to-error text-accent-content py-3 rounded-lg font-medium hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-base-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105"
         >
           {isLoading ? "Creating account..." : "Create account"}
         </button>
@@ -423,10 +436,10 @@ export const SignUpForm = ({
         {/* Divider */}
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-300" />
+            <div className="w-full border-t border-base-300" />
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="px-2 bg-white text-gray-500">
+            <span className="px-2 bg-base-200 text-base-content/60">
               Or continue with
             </span>
           </div>
@@ -437,10 +450,10 @@ export const SignUpForm = ({
           type="button"
           onClick={handleGoogleSignUp}
           disabled={isLoading || isGoogleLoading}
-          className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="w-full flex items-center justify-center px-4 py-3 border border-base-300 rounded-lg bg-base-100 text-base-content hover:bg-base-300 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-base-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105"
         >
           {isGoogleLoading ? (
-            <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin mr-3" />
+            <div className="w-5 h-5 border-2 border-base-300 border-t-accent rounded-full animate-spin mr-3" />
           ) : (
             <GoogleIcon />
           )}
@@ -448,17 +461,6 @@ export const SignUpForm = ({
             {isGoogleLoading ? "Signing up..." : "Continue with Google"}
           </span>
         </button>
-
-        {/* Links */}
-        <div className="text-center text-sm">
-          <span className="text-gray-600">Already have an account? </span>
-          <a
-            href="/login"
-            className="text-blue-600 hover:text-blue-500 font-medium"
-          >
-            Sign in
-          </a>
-        </div>
       </form>
     </div>
   );

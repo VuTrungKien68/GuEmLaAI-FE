@@ -43,7 +43,7 @@ const HistoryBoardCard: React.FC<HistoryBoardCardProps> = ({
   return (
     <div className="group cursor-pointer" onClick={onClick}>
       {/* History Board Image */}
-      <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-200 mb-3 group-hover:shadow-lg transition-shadow">
+      <div className="relative aspect-square rounded-2xl overflow-hidden bg-base-200 mb-3 group-hover:shadow-lg transition-shadow border border-base-300">
         {!imageLoaded && historyBoard.imageUrl && (
           // Skeleton loading animation
           <div className="skeleton w-full h-full"></div>
@@ -64,15 +64,15 @@ const HistoryBoardCard: React.FC<HistoryBoardCardProps> = ({
               />
             ) : (
               // Fallback when no image
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-300 to-pink-400">
-                <Clock size={48} className="text-white" />
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/20 to-error/20">
+                <Clock size={48} className="text-base-content/30" />
               </div>
             )}
 
             {/* Expired Overlay */}
             {isExpired && (
               <div className="absolute inset-0 bg-black bg-opacity-60 flex items-center justify-center">
-                <div className="text-white text-center">
+                <div className="text-base-content text-center">
                   <Clock size={32} className="mx-auto mb-2" />
                   <p className="text-sm font-semibold">Expired</p>
                 </div>
@@ -87,19 +87,19 @@ const HistoryBoardCard: React.FC<HistoryBoardCardProps> = ({
 
       {/* History Board Info */}
       <div>
-        <h3 className="text-base font-semibold text-gray-900 mb-0.5 group-hover:underline">
+        <h3 className="text-base font-semibold text-base-content mb-0.5 group-hover:underline">
           History
         </h3>
-        <div className="flex items-center space-x-2 text-sm text-gray-600">
+        <div className="flex items-center space-x-2 text-sm text-base-content/60">
           <Clock size={14} />
           <span>{getTimeAgo(historyBoard.createdAt)}</span>
         </div>
         {isExpired ? (
-          <p className="text-xs text-red-500 mt-1">
+          <p className="text-xs text-error mt-1">
             Expired {getTimeAgo(historyBoard.expiredAt)}
           </p>
         ) : (
-          <p className="text-xs text-green-600 mt-1">
+          <p className="text-xs text-success mt-1">
             Expires {getTimeAgo(historyBoard.expiredAt)}
           </p>
         )}

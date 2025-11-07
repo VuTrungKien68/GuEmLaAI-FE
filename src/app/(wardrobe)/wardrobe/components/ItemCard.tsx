@@ -41,7 +41,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
     <div className="group cursor-pointer">
       {/* Item Image */}
       <div
-        className="relative aspect-square rounded-2xl overflow-hidden bg-gray-200 mb-3 group-hover:shadow-lg transition-shadow"
+        className="relative aspect-square rounded-2xl overflow-hidden bg-base-200 mb-3 group-hover:shadow-lg transition-shadow border border-base-300"
         onClick={onClick}
       >
         {!imageLoaded && item.imageUrl && (
@@ -64,8 +64,8 @@ const ItemCard: React.FC<ItemCardProps> = ({
               />
             ) : (
               // Placeholder when no image or error
-              <div className="w-full h-full bg-gray-300 flex items-center justify-center">
-                <span className="text-gray-500 text-sm">No Image</span>
+              <div className="w-full h-full bg-base-200 flex items-center justify-center border border-base-300">
+                <span className="text-base-content/40 text-sm">No Image</span>
               </div>
             )}
 
@@ -81,8 +81,8 @@ const ItemCard: React.FC<ItemCardProps> = ({
                 }}
                 className={`absolute top-3 right-3 p-2 rounded-full shadow-lg transition-all duration-200 transform hover:scale-110 z-10 ${
                   item.isFavorite
-                    ? "bg-red-500 text-white opacity-100"
-                    : "bg-white text-gray-600 opacity-0 group-hover:opacity-100"
+                    ? "bg-error text-error-content opacity-100 border border-error"
+                    : "bg-base-100 text-base-content/60 opacity-0 group-hover:opacity-100 border border-base-300"
                 }`}
                 aria-label="Toggle favorite"
               >
@@ -95,7 +95,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
 
             {/* Public Badge */}
             {item.isPublic && (
-              <div className="absolute top-3 left-3 bg-blue-500 text-white px-2 py-1 rounded-full text-xs font-medium">
+              <div className="absolute top-3 left-3 bg-accent text-accent-content px-2 py-1 rounded-full text-xs font-medium">
                 Public
               </div>
             )}
@@ -105,19 +105,19 @@ const ItemCard: React.FC<ItemCardProps> = ({
 
       {/* Item Info */}
       <div>
-        <h3 className="text-base font-semibold text-gray-900 mb-0.5 group-hover:underline line-clamp-1">
+        <h3 className="text-base font-semibold text-base-content mb-0.5 group-hover:underline line-clamp-1">
           {item.categoryName}
         </h3>
-        <div className="flex items-center justify-between text-sm text-gray-600">
+        <div className="flex items-center justify-between text-sm text-base-content/60">
           <span>{getTimeAgo(item.createdAt)}</span>
           {item.size && (
-            <span className="text-xs bg-gray-100 px-2 py-0.5 rounded-full">
+            <span className="text-xs bg-base-200 text-base-content px-2 py-0.5 rounded-full border border-base-300">
               {item.size}
             </span>
           )}
         </div>
         {item.comment && (
-          <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+          <p className="text-xs text-base-content/50 mt-1 line-clamp-2">
             {item.comment}
           </p>
         )}

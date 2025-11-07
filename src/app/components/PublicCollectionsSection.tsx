@@ -15,7 +15,9 @@ const PublicCollectionsSection: React.FC = () => {
   const router = useRouter();
   const [collections, setCollections] = useState<CollectionWithOutfits[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<
+    number | null
+  >(null);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   // Fetch public collections with their details (including outfits)
@@ -69,9 +71,15 @@ const PublicCollectionsSection: React.FC = () => {
 
         console.log("Valid collections with outfits:", validCollections);
         validCollections.forEach((c, index) => {
-          console.log(`Collection ${index}: ${c.name}, ${c.outfits.length} outfits`);
+          console.log(
+            `Collection ${index}: ${c.name}, ${c.outfits.length} outfits`
+          );
           c.outfits.forEach((outfit, oIndex) => {
-            console.log(`  Outfit ${oIndex}: ${outfit.name}, imageUrl: ${outfit.imageUrl ? "✓" : "✗"}`);
+            console.log(
+              `  Outfit ${oIndex}: ${outfit.name}, imageUrl: ${
+                outfit.imageUrl ? "✓" : "✗"
+              }`
+            );
           });
         });
 
@@ -136,8 +144,7 @@ const PublicCollectionsSection: React.FC = () => {
           ? {
               ...collection,
               currentImageIndex:
-                (collection.currentImageIndex + 1) %
-                collection.outfits.length,
+                (collection.currentImageIndex + 1) % collection.outfits.length,
             }
           : collection
       )
@@ -156,13 +163,16 @@ const PublicCollectionsSection: React.FC = () => {
 
   if (loading) {
     return (
-      <section className="p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-6">
+      <section className="p-6 bg-base-100">
+        <h2 className="text-lg font-semibold text-base-content mb-6">
           Explore Public Collections
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div
+              key={i}
+              className="bg-base-200 rounded-xl shadow-sm overflow-hidden"
+            >
               <div className="skeleton aspect-square w-full"></div>
               <div className="p-4 space-y-2">
                 <div className="skeleton h-4 w-3/4"></div>
@@ -180,157 +190,165 @@ const PublicCollectionsSection: React.FC = () => {
   }
 
   return (
-    <section className="p-6 bg-gradient-to-br from-purple-50 to-pink-50">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-1">
-            Explore Public Collections
-          </h2>
-          <p className="text-sm text-gray-600">
-            Discover curated outfit collections from our community
-          </p>
+    <section className="bg-gradient-to-br from-base-100 to-base-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h2 className="text-2xl font-bold text-base-content mb-1">
+              Explore Public Collections
+            </h2>
+            <p className="text-sm text-base-content/60">
+              Discover curated outfit collections from our community
+            </p>
+          </div>
+          <button
+            onClick={() => router.push("/collections")}
+            className="px-4 py-2 text-sm font-semibold text-accent hover:text-accent/80 hover:bg-accent/10 rounded-lg transition-all"
+          >
+            View All
+          </button>
         </div>
-        <button
-          onClick={() => router.push("/collections")}
-          className="px-4 py-2 text-sm font-semibold text-purple-700 hover:text-purple-900 hover:bg-white/50 rounded-lg transition-all"
-        >
-          View All
-        </button>
-      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-        {collections.map((collection) => {
-          const currentOutfit =
-            collection.outfits[collection.currentImageIndex];
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+          {collections.map((collection) => {
+            const currentOutfit =
+              collection.outfits[collection.currentImageIndex];
 
-          return (
-            <div
-              key={collection.id}
-              onClick={() => handleCollectionClick(collection.id)}
-              className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden transform hover:scale-105 duration-300"
-            >
-              {/* Slideshow Image - Carousel Style */}
-              <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-purple-100 to-pink-100">
-                {collection.outfits.length > 0 ? (
-                  <div className="relative w-full h-full">
-                    {collection.outfits.map((outfit, index) => (
-                      <div
-                        key={outfit.id}
-                        className="absolute inset-0 w-full h-full transition-transform duration-700 ease-in-out"
-                        style={{
-                          transform: `translateX(${(index - collection.currentImageIndex) * 100}%)`,
-                        }}
-                      >
-                        {outfit.imageUrl ? (
-                          <img
-                            src={outfit.imageUrl}
-                            alt={outfit.name || "Outfit"}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              console.error(`Failed to load image for outfit ${outfit.id}:`, outfit.imageUrl);
-                            }}
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-200 to-pink-200">
-                            <Layers size={48} className="text-purple-400 opacity-50" />
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : collection.imageCoverUrl ? (
-                  <img
-                    src={collection.imageCoverUrl}
-                    alt={collection.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Layers size={64} className="text-purple-300 opacity-50" />
-                  </div>
-                )}
-
-                {/* Slideshow Navigation - Only show if multiple outfits */}
-                {collection.outfits.length > 1 && (
-                  <>
-                    {/* Previous Button */}
-                    <button
-                      onClick={(e) => handlePrevImage(collection.id, e)}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                    >
-                      <ChevronLeft size={18} className="text-gray-700" />
-                    </button>
-
-                    {/* Next Button */}
-                    <button
-                      onClick={(e) => handleNextImage(collection.id, e)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                    >
-                      <ChevronRight size={18} className="text-gray-700" />
-                    </button>
-
-                    {/* Slideshow Indicators */}
-                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                      {collection.outfits.map((_, index) => (
+            return (
+              <div
+                key={collection.id}
+                onClick={() => handleCollectionClick(collection.id)}
+                className="collection-card rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden transform hover:scale-105 duration-300"
+              >
+                {/* Slideshow Image - Carousel Style */}
+                <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-accent/10 to-error/10">
+                  {collection.outfits.length > 0 ? (
+                    <div className="relative w-full h-full">
+                      W
+                      {collection.outfits.map((outfit, index) => (
                         <div
-                          key={index}
-                          className={`h-1.5 rounded-full transition-all ${
-                            index === collection.currentImageIndex
-                              ? "w-6 bg-white"
-                              : "w-1.5 bg-white/50"
-                          }`}
-                        />
+                          key={outfit.id}
+                          className="absolute inset-0 w-full h-full transition-transform duration-700 ease-in-out"
+                          style={{
+                            transform: `translateX(${
+                              (index - collection.currentImageIndex) * 100
+                            }%)`,
+                          }}
+                        >
+                          {outfit.imageUrl ? (
+                            <img
+                              src={outfit.imageUrl}
+                              alt={outfit.name || "Outfit"}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                console.error(
+                                  `Failed to load image for outfit ${outfit.id}:`,
+                                  outfit.imageUrl
+                                );
+                              }}
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/20 to-error/20">
+                              <Layers size={48} className="text-accent/50" />
+                            </div>
+                          )}
+                        </div>
                       ))}
                     </div>
-                  </>
-                )}
+                  ) : collection.imageCoverUrl ? (
+                    <img
+                      src={collection.imageCoverUrl}
+                      alt={collection.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Layers size={64} className="text-accent/30" />
+                    </div>
+                  )}
 
-                {/* Outfit Count Badge */}
-                <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-purple-700 px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
-                  <Layers size={12} />
-                  <span className="text-xs font-bold">
-                    {collection.outfits.length}
-                  </span>
-                </div>
-
-                {/* Overlay on hover */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              </div>
-
-              {/* Collection Info */}
-              <div className="p-4">
-                <h3 className="font-bold text-gray-900 truncate mb-1 group-hover:text-purple-700 transition-colors">
-                  {collection.name}
-                </h3>
-                {collection.description && (
-                  <p className="text-xs text-gray-500 line-clamp-2 mb-2">
-                    {collection.description}
-                  </p>
-                )}
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
-                    Public
-                  </span>
+                  {/* Slideshow Navigation - Only show if multiple outfits */}
                   {collection.outfits.length > 1 && (
-                    <span className="text-xs text-gray-500">
-                      {collection.currentImageIndex + 1} /{" "}
+                    <>
+                      {/* Previous Button */}
+                      <button
+                        onClick={(e) => handlePrevImage(collection.id, e)}
+                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-base-100/80 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                      >
+                        <ChevronLeft size={18} className="text-base-content" />
+                      </button>
+
+                      {/* Next Button */}
+                      <button
+                        onClick={(e) => handleNextImage(collection.id, e)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-base-100/80 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                      >
+                        <ChevronRight size={18} className="text-base-content" />
+                      </button>
+
+                      {/* Slideshow Indicators */}
+                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+                        {collection.outfits.map((_, index) => (
+                          <div
+                            key={index}
+                            className={`h-1.5 rounded-full transition-all ${
+                              index === collection.currentImageIndex
+                                ? "w-6 bg-white"
+                                : "w-1.5 bg-white/50"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {/* Outfit Count Badge */}
+                  <div className="absolute top-3 left-3 bg-base-100/95 backdrop-blur-sm text-accent px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
+                    <Layers size={12} />
+                    <span className="text-xs font-bold">
                       {collection.outfits.length}
                     </span>
+                  </div>
+
+                  {/* Overlay on hover */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                </div>
+
+                {/* Collection Info */}
+                <div className="p-4">
+                  <h3 className="font-bold text-base-content truncate mb-1 group-hover:text-accent transition-colors">
+                    {collection.name}
+                  </h3>
+                  {collection.description && (
+                    <p className="text-xs text-base-content/60 line-clamp-2 mb-2">
+                      {collection.description}
+                    </p>
                   )}
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-accent/20 text-accent">
+                      Public
+                    </span>
+                    {collection.outfits.length > 1 && (
+                      <span className="text-xs text-base-content/50">
+                        {collection.currentImageIndex + 1} /{" "}
+                        {collection.outfits.length}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
 
-      {/* Public Collection Preview Modal */}
-      {showPreviewModal && selectedCollectionId && (
-        <PublicCollectionPreviewModal
-          collectionId={selectedCollectionId}
-          onClose={handleClosePreviewModal}
-        />
-      )}
+        {/* Public Collection Preview Modal */}
+        {showPreviewModal && selectedCollectionId && (
+          <PublicCollectionPreviewModal
+            collectionId={selectedCollectionId}
+            onClose={handleClosePreviewModal}
+          />
+        )}
+      </div>
     </section>
   );
 };

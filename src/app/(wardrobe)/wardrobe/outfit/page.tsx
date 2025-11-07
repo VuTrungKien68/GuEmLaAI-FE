@@ -27,12 +27,8 @@ const OutfitPage = () => {
   // Item selection modal states
   const [showItemModal, setShowItemModal] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
-  const [selectedItems, setSelectedItems] = useState<Set<number>>(new Set());
   const [itemsLoading, setItemsLoading] = useState(false);
   const [itemSearchQuery, setItemSearchQuery] = useState("");
-  const [filterCategory, setFilterCategory] = useState<
-    "ALL" | "TOPS" | "BOTTOMS"
-  >("ALL");
 
   // Store metadata for images
   const imageMetadataRef = useRef<
@@ -268,56 +264,126 @@ const OutfitPage = () => {
     loadOutfitForEditing();
   }, [canvasReady, searchParams, router]);
 
-  const loadImageFromURL = (
+  const loadImageFromURL = async (
     imageUrl: string,
     itemMetadata?: { itemId: number; imagePreview: string }
   ) => {
     if (!fabricCanvasRef.current) {
-      console.error("Canvas not initialized");
+      console.error("❌ Canvas not initialized");
       return;
     }
 
-    FabricImage.fromURL(imageUrl, {
-      crossOrigin: "anonymous", // Important for CORS if needed
-    })
-      .then((img) => {
-        if (!fabricCanvasRef.current) return;
+    try {
+      console.log(`📸 [START] Loading image from URL:`, imageUrl);
 
-        const canvas = fabricCanvasRef.current;
-        const maxWidth = canvas.width! * 0.8;
-        const maxHeight = canvas.height! * 0.8;
+      const canvas = fabricCanvasRef.current;
 
-        if (img.width! > maxWidth || img.height! > maxHeight) {
-          const scaleX = maxWidth / img.width!;
-          const scaleY = maxHeight / img.height!;
-          const scale = Math.min(scaleX, scaleY);
-          img.scale(scale);
+      // Try Method 1: Direct load with anonymous CORS (works for existing outfits)
+      console.log(
+        `📸 [STEP 1] Attempting direct load with crossOrigin: "anonymous"...`
+      );
+      let img: any;
+
+      try {
+        img = await FabricImage.fromURL(imageUrl, {
+          crossOrigin: "anonymous",
+        });
+        console.log(`📸 [STEP 1] ✅ Direct load successful`);
+      } catch (directError) {
+        // Method 1 failed, try Method 2: Load via blob to avoid CORS taint
+        console.log(
+          `📸 [STEP 1] ❌ Direct load failed, trying blob method...`,
+          directError
+        );
+        console.log(`📸 [STEP 2] Fetching image as blob...`);
+
+        const response = await fetch(imageUrl);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch image: ${response.statusText}`);
         }
 
-        img.set({
-          left: canvas.width! / 2,
-          top: canvas.height! / 2,
-          originX: "center",
-          originY: "center",
-        });
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        console.log(`📸 [STEP 2] Blob created, loading via blob URL...`);
 
-        imageMetadataRef.current.set(img, {
-          type: "url",
+        img = await FabricImage.fromURL(blobUrl, {
+          crossOrigin: "anonymous",
+        });
+        console.log(`📸 [STEP 2] ✅ Blob load successful`);
+
+        // Clean up blob URL after image loads
+        URL.revokeObjectURL(blobUrl);
+      }
+
+      console.log(`📸 [STEP 3] Canvas reference acquired`);
+
+      // Calculate max dimensions to fit in canvas
+      const maxWidth = canvas.width! * 0.8;
+      const maxHeight = canvas.height! * 0.8;
+
+      // Scale image if it exceeds max dimensions
+      if (img.width! > maxWidth || img.height! > maxHeight) {
+        console.log(
+          `📸 [STEP 4] Scaling image (was ${img.width}x${img.height})`
+        );
+        const scaleX = maxWidth / img.width!;
+        const scaleY = maxHeight / img.height!;
+        const scale = Math.min(scaleX, scaleY);
+        img.scale(scale);
+        console.log(`📸 [STEP 4] Scaled by factor: ${scale}`);
+      }
+
+      // Position in center of canvas
+      console.log(`📸 [STEP 5] Setting position to canvas center`);
+      img.set({
+        left: canvas.width! / 2,
+        top: canvas.height! / 2,
+        originX: "center",
+        originY: "center",
+      });
+
+      // Store metadata for saving
+      console.log(`📸 [STEP 6] Storing metadata`);
+      imageMetadataRef.current.set(img, {
+        type: "url",
+        url: imageUrl,
+        itemId: itemMetadata?.itemId,
+        imagePreview: itemMetadata?.imagePreview,
+      });
+
+      // Add to canvas
+      console.log(`📸 [STEP 7] Adding image to canvas...`);
+      canvas.add(img);
+      console.log(`📸 [STEP 7] Image added to canvas objects`);
+
+      console.log(`📸 [STEP 8] Setting as active object...`);
+      canvas.setActiveObject(img);
+      console.log(`📸 [STEP 8] Active object set`);
+
+      console.log(`📸 [STEP 9] Calling renderAll()...`);
+      canvas.renderAll();
+      console.log(`📸 [STEP 9] renderAll() completed`);
+
+      console.log(
+        `✅ [SUCCESS] Image loaded and added to canvas successfully`,
+        {
           url: imageUrl,
           itemId: itemMetadata?.itemId,
-          imagePreview: itemMetadata?.imagePreview,
-        });
-
-        canvas.add(img);
-        canvas.setActiveObject(img);
-        canvas.renderAll();
-      })
-      .catch((error) => {
-        console.error("Error loading image from URL:", error);
-        alert(
-          "Failed to load image from URL. Please check the URL and try again."
-        );
+          width: img.width,
+          height: img.height,
+        }
+      );
+    } catch (error) {
+      console.error(`❌ [ERROR] Failed to load image:`, {
+        url: imageUrl,
+        errorName: error instanceof Error ? error.name : "Unknown",
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : "No stack",
       });
+      alert(
+        `Failed to load image. Please check the browser console for details.`
+      );
+    }
   };
   const handleLoadFromUrlInput = () => {
     if (!imageUrlInput.trim()) {
@@ -500,11 +566,50 @@ const OutfitPage = () => {
       }
 
       // Generate canvas preview image (PNG)
-      const dataURL = fabricCanvasRef.current.toDataURL({
-        format: "png",
-        quality: 0.9,
-        multiplier: 2,
-      });
+      let dataURL: string;
+      try {
+        console.log("📸 Attempting to export canvas as PNG...");
+        dataURL = fabricCanvasRef.current.toDataURL({
+          format: "png",
+          quality: 0.9,
+          multiplier: 2,
+        });
+        console.log("✅ Canvas exported successfully");
+      } catch (error) {
+        console.warn("⚠️ Canvas export failed (likely due to CORS):", error);
+        console.log("📸 Using alternative export method...");
+
+        // Fallback: Create a simple placeholder image instead
+        const canvas = document.createElement("canvas");
+        canvas.width = 800;
+        canvas.height = 600;
+        const ctx = canvas.getContext("2d");
+
+        if (ctx) {
+          // White background
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Draw text
+          ctx.fillStyle = "#666666";
+          ctx.font = "24px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "Outfit Saved",
+            canvas.width / 2,
+            canvas.height / 2 - 20
+          );
+          ctx.font = "16px Arial";
+          ctx.fillText(
+            `${jsonTemplate.objects?.length || 0} items`,
+            canvas.width / 2,
+            canvas.height / 2 + 20
+          );
+        }
+
+        dataURL = canvas.toDataURL("image/png");
+        console.log("✅ Fallback image created");
+      }
 
       // Convert data URL to Blob
       const response = await fetch(dataURL);
@@ -649,197 +754,111 @@ const OutfitPage = () => {
   };
 
   const importCanvasFromJSON = async (jsonData: any) => {
-    console.log("🎨 importCanvasFromJSON called with data:", jsonData);
+    console.log("🎨 Starting to load outfit from JSON template");
 
     if (!fabricCanvasRef.current) {
-      console.log("❌ Canvas not ready");
+      console.error("❌ Canvas not initialized");
       return;
     }
 
-    fabricCanvasRef.current.clear();
-    fabricCanvasRef.current.backgroundColor = jsonData.background || "#ffffff";
-    fabricCanvasRef.current.renderAll();
-    imageMetadataRef.current.clear();
+    try {
+      // Clear canvas and set background
+      fabricCanvasRef.current.clear();
+      fabricCanvasRef.current.backgroundColor =
+        jsonData.background || "#ffffff";
+      fabricCanvasRef.current.renderAll();
+      imageMetadataRef.current.clear();
 
-    if (!jsonData.objects || !Array.isArray(jsonData.objects)) {
-      console.log("❌ No objects array found in JSON");
-      return;
-    }
+      if (!jsonData.objects || !Array.isArray(jsonData.objects)) {
+        console.error("❌ No objects found in JSON template");
+        return;
+      }
 
-    // Extract canvas items for display in UPDATE mode
-    const extractedItems = jsonData.objects
-      .map((obj: any, index: number) => ({
-        itemId: obj.itemId,
-        src: obj.src,
-        name: obj.name,
-        index,
-      }))
-      .filter((item: any) => item.src || item.name); // Show items with src or name
+      console.log(`📦 Found ${jsonData.objects.length} objects to load`);
 
-    console.log("📦 Extracted canvas items:", extractedItems);
-    console.log("📦 Total canvas objects:", jsonData.objects.length);
-    console.log("📦 Filtered canvas items count:", extractedItems.length);
-    setCanvasItems(extractedItems);
+      // Get canvas dimensions for scaling
+      const currentCanvasWidth = fabricCanvasRef.current.width || 800;
+      const currentCanvasHeight = fabricCanvasRef.current.height || 600;
 
-    // Calculate scale ratio between saved canvas size and current canvas size
-    // Assume JSON was created on 800x600 canvas (standard desktop size)
-    const ORIGINAL_CANVAS_WIDTH = 800;
-    const ORIGINAL_CANVAS_HEIGHT = 600;
-    const currentCanvasWidth = fabricCanvasRef.current.width || 800;
-    const currentCanvasHeight = fabricCanvasRef.current.height || 600;
+      // Load each image
+      for (let i = 0; i < jsonData.objects.length; i++) {
+        const objData = jsonData.objects[i];
 
-    const scaleRatioX = currentCanvasWidth / ORIGINAL_CANVAS_WIDTH;
-    const scaleRatioY = currentCanvasHeight / ORIGINAL_CANVAS_HEIGHT;
-
-    console.log("📐 Canvas scaling:", {
-      original: `${ORIGINAL_CANVAS_WIDTH}x${ORIGINAL_CANVAS_HEIGHT}`,
-      current: `${currentCanvasWidth}x${currentCanvasHeight}`,
-      scaleRatioX,
-      scaleRatioY,
-    });
-
-    for (let i = 0; i < jsonData.objects.length; i++) {
-      const objData = jsonData.objects[i];
-
-      const isImageType = objData.type === "image" || objData.type === "Image";
-
-      if (isImageType && objData.imageSource) {
-        try {
-          if (objData.imageSource.type === "url") {
-            const img = await FabricImage.fromURL(objData.imageSource.url, {
-              crossOrigin: "anonymous",
-            });
-
-            imageMetadataRef.current.set(img, {
-              type: "url",
-              url: objData.imageSource.url,
-            });
-
-            // Scale positions and sizes based on current canvas size
-            const scaledLeft = objData.left * scaleRatioX;
-            const scaledTop = objData.top * scaleRatioY;
-            const scaledScaleX = objData.scaleX * scaleRatioX;
-            const scaledScaleY = objData.scaleY * scaleRatioY;
-
-            console.log("🎯 Applying scaled transformations:", {
-              original: {
-                left: objData.left,
-                top: objData.top,
-                scaleX: objData.scaleX,
-                scaleY: objData.scaleY,
-              },
-              scaled: {
-                left: scaledLeft,
-                top: scaledTop,
-                scaleX: scaledScaleX,
-                scaleY: scaledScaleY,
-              },
-            });
-
-            img.set({
-              left: scaledLeft,
-              top: scaledTop,
-              scaleX: scaledScaleX,
-              scaleY: scaledScaleY,
-              angle: objData.angle,
-              originX: objData.originX,
-              originY: objData.originY,
-              flipX: objData.flipX || false,
-              flipY: objData.flipY || false,
-              opacity: objData.opacity !== undefined ? objData.opacity : 1,
-            });
-
-            fabricCanvasRef.current.add(img);
-            console.log("✅ Image added to canvas at scaled position:", {
-              left: img.left,
-              top: img.top,
-              scaleX: img.scaleX,
-              scaleY: img.scaleY,
-            });
-
-            fabricCanvasRef.current.renderAll();
-          }
-        } catch (error) {
-          alert(`Failed to load image from URL: ${objData.imageSource?.url}`);
+        // Skip non-image objects
+        if (objData.type?.toLowerCase() !== "image") {
+          console.log(
+            `⏭️ [${i}] Skipping non-image object (type: ${objData.type})`
+          );
+          continue;
         }
-      } else if (isImageType && objData.src) {
-        console.log(
-          `✅ Found image with src (presigned URL from backend), loading directly`
-        );
+
+        if (!objData.src) {
+          console.warn(`⏭️ [${i}] Skipping image without src property`);
+          continue;
+        }
+
         try {
-          // Backend already injected presigned URL into src, use it directly
-          console.log("🔗 Loading image from presigned URL:", objData.src);
+          console.log(
+            `🔗 [${i}/${jsonData.objects.length}] Loading image from src:`,
+            objData.src
+          );
+
+          // Load image from URL
           const img = await FabricImage.fromURL(objData.src, {
             crossOrigin: "anonymous",
           });
 
-          // Store the name attribute and itemId in metadata so we can use it when saving
-          if (objData.name || objData.itemId) {
-            imageMetadataRef.current.set(img, {
-              type: "url",
-              url: objData.src,
-              imagePreview: objData.name, // Store the name attribute
-              itemId: objData.itemId, // Store the itemId if available
-            });
-            console.log(
-              `📝 Stored metadata for image:`,
-              objData.name,
-              objData.itemId
-            );
-          }
-
-          // Scale positions and sizes based on current canvas size
-          const scaledLeft = objData.left * scaleRatioX;
-          const scaledTop = objData.top * scaleRatioY;
-          const scaledScaleX = objData.scaleX * scaleRatioX;
-          const scaledScaleY = objData.scaleY * scaleRatioY;
-
-          console.log("🎯 Applying scaled transformations:", {
-            original: {
-              left: objData.left,
-              top: objData.top,
-              scaleX: objData.scaleX,
-              scaleY: objData.scaleY,
-            },
-            scaled: {
-              left: scaledLeft,
-              top: scaledTop,
-              scaleX: scaledScaleX,
-              scaleY: scaledScaleY,
-            },
-          });
-
+          // Apply all properties from JSON
           img.set({
-            left: scaledLeft,
-            top: scaledTop,
-            scaleX: scaledScaleX,
-            scaleY: scaledScaleY,
-            angle: objData.angle,
-            originX: objData.originX,
-            originY: objData.originY,
+            left: objData.left,
+            top: objData.top,
+            scaleX: objData.scaleX,
+            scaleY: objData.scaleY,
+            angle: objData.angle || 0,
             flipX: objData.flipX || false,
             flipY: objData.flipY || false,
             opacity: objData.opacity !== undefined ? objData.opacity : 1,
+            originX: objData.originX || "center",
+            originY: objData.originY || "center",
           });
 
-          fabricCanvasRef.current.add(img);
-          console.log(
-            "✅ Image loaded successfully from presigned URL with scaled position"
-          );
-          fabricCanvasRef.current.renderAll();
-        } catch (error) {
-          console.error("❌ Error loading image from src:", error);
-        }
-      } else {
-        console.log("⏭️ Skipping object:", {
-          type: objData.type,
-          hasImageSource: !!objData.imageSource,
-          hasSrc: !!objData.src,
-        });
-      }
-    }
+          // Store metadata for later use when saving
+          imageMetadataRef.current.set(img, {
+            type: "url",
+            url: objData.src,
+            imagePreview: objData.name,
+            itemId: objData.itemId,
+          });
 
-    fabricCanvasRef.current.renderAll();
+          // Add to canvas
+          fabricCanvasRef.current.add(img);
+          fabricCanvasRef.current.renderAll();
+
+          console.log(`✅ [${i}] Image loaded and rendered successfully`);
+        } catch (error) {
+          console.error(`❌ [${i}] Failed to load image:`, {
+            src: objData.src?.substring(0, 100),
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+
+      console.log("✨ Outfit loaded successfully - all images rendered");
+
+      // Extract canvas items for display
+      const extractedItems = jsonData.objects
+        .filter((obj: any) => obj.type?.toLowerCase() === "image" && obj.src)
+        .map((obj: any, index: number) => ({
+          itemId: obj.itemId,
+          src: obj.src,
+          name: obj.name,
+          index,
+        }));
+
+      setCanvasItems(extractedItems);
+    } catch (error) {
+      console.error("❌ Error loading outfit JSON:", error);
+    }
   };
 
   const handleHeaderAction = (action: string) => {
@@ -905,82 +924,35 @@ const OutfitPage = () => {
 
   const closeItemModal = () => {
     setShowItemModal(false);
-    setSelectedItems(new Set());
     setItemSearchQuery("");
-    setFilterCategory("ALL");
   };
 
-  const toggleItemSelection = (itemId: number) => {
-    setSelectedItems((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(itemId)) {
-        newSet.delete(itemId);
-      } else {
-        newSet.add(itemId);
-      }
-      return newSet;
+  const handleSelectItem = async (item: Item) => {
+    console.log(`📸 Selected item:`, {
+      id: item.id,
+      categoryName: item.categoryName,
+      imageUrl: item.imageUrl,
     });
-  };
 
-  const addSelectedItemsToCanvas = () => {
-    if (selectedItems.size === 0) {
-      alert("Please select at least one item");
+    if (!item.imageUrl) {
+      alert("Item does not have an image URL");
       return;
     }
 
-    const itemsToAdd = items.filter((item) => selectedItems.has(item.id));
+    try {
+      // Load the image directly to canvas
+      await loadImageFromURL(item.imageUrl, {
+        itemId: item.id,
+        imagePreview: item.imagePreview,
+      });
 
-    // Check for duplicates by comparing with existing canvas items
-    const duplicateItems: string[] = [];
-    const canvasItemIds = new Set<number>();
-
-    // Get all itemIds currently on the canvas from imageMetadataRef
-    imageMetadataRef.current.forEach((metadata) => {
-      if (metadata.itemId) {
-        canvasItemIds.add(metadata.itemId);
-      }
-    });
-
-    console.log("🔍 Duplicate Check:", {
-      itemsToAdd: itemsToAdd.map((i) => ({ id: i.id, name: i.categoryName })),
-      canvasItemIds: Array.from(canvasItemIds),
-      totalCanvasItems: imageMetadataRef.current.size,
-    });
-
-    // Check each item to be added
-    itemsToAdd.forEach((item) => {
-      if (canvasItemIds.has(item.id)) {
-        duplicateItems.push(`${item.categoryName} (ID: ${item.id})`);
-      }
-    });
-
-    // If there are duplicates, show warning and don't add
-    if (duplicateItems.length > 0) {
-      console.warn("⚠️ Duplicate items detected:", duplicateItems);
-      alert(
-        `⚠️ The following item(s) have already been added to the canvas:\n\n${duplicateItems.join(
-          "\n"
-        )}\n\nPlease select different items or remove the existing one first.`
-      );
-      return;
+      // Close modal after successful add
+      closeItemModal();
+      alert(`✅ ${item.categoryName} added to canvas!`);
+    } catch (error) {
+      console.error("Failed to add item:", error);
+      alert("Failed to add item to canvas. Please try again.");
     }
-
-    console.log(
-      "✅ No duplicates found, adding items to canvas:",
-      itemsToAdd.map((i) => i.categoryName)
-    );
-
-    // Add items to canvas if no duplicates
-    itemsToAdd.forEach((item) => {
-      if (item.imageUrl) {
-        loadImageFromURL(item.imageUrl, {
-          itemId: item.id,
-          imagePreview: item.imagePreview,
-        });
-      }
-    });
-
-    closeItemModal();
   };
 
   // Season handlers
@@ -1384,7 +1356,7 @@ const OutfitPage = () => {
                 </div>
 
                 {/* Search and Filter Bar */}
-                <div className="p-4 sm:p-5 border-b bg-gray-50 space-y-3">
+                <div className="p-4 sm:p-5 border-b bg-gray-50">
                   {/* Search Bar */}
                   <div className="relative">
                     <Search
@@ -1398,40 +1370,6 @@ const OutfitPage = () => {
                       onChange={(e) => setItemSearchQuery(e.target.value)}
                       className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                     />
-                  </div>
-
-                  {/* Category Filter Buttons */}
-                  <div className="flex gap-2 overflow-x-auto pb-2">
-                    <button
-                      onClick={() => setFilterCategory("ALL")}
-                      className={`px-4 py-2.5 rounded-full font-semibold whitespace-nowrap transition-all shadow-md ${
-                        filterCategory === "ALL"
-                          ? "bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg transform scale-105"
-                          : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-                      }`}
-                    >
-                      ALL
-                    </button>
-                    <button
-                      onClick={() => setFilterCategory("TOPS")}
-                      className={`px-4 py-2.5 rounded-full font-semibold whitespace-nowrap transition-all shadow-md ${
-                        filterCategory === "TOPS"
-                          ? "bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg transform scale-105"
-                          : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-                      }`}
-                    >
-                      TOPS
-                    </button>
-                    <button
-                      onClick={() => setFilterCategory("BOTTOMS")}
-                      className={`px-4 py-2.5 rounded-full font-semibold whitespace-nowrap transition-all shadow-md ${
-                        filterCategory === "BOTTOMS"
-                          ? "bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg transform scale-105"
-                          : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-                      }`}
-                    >
-                      BOTTOMS
-                    </button>
                   </div>
                 </div>
 
@@ -1493,131 +1431,57 @@ const OutfitPage = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                       {items
                         .filter((item) => {
-                          // Filter by category
-                          if (filterCategory !== "ALL") {
-                            const category = item.categoryName.toUpperCase();
-                            if (filterCategory === "TOPS") {
-                              return (
-                                category.includes("SHIRT") ||
-                                category.includes("TOP") ||
-                                category.includes("BLOUSE") ||
-                                category.includes("HOODIE") ||
-                                category.includes("SWEATSHIRT")
-                              );
-                            } else if (filterCategory === "BOTTOMS") {
-                              return (
-                                category.includes("JEAN") ||
-                                category.includes("TROUSER") ||
-                                category.includes("SHORT") ||
-                                category.includes("SKIRT") ||
-                                category.includes("PANT")
-                              );
-                            }
-                          }
-                          return true;
-                        })
-                        .filter((item) => {
-                          // Filter by search query
                           if (!itemSearchQuery) return true;
                           return item.categoryName
                             .toLowerCase()
                             .includes(itemSearchQuery.toLowerCase());
                         })
-                        .map((item) => {
-                          const isSelected = selectedItems.has(item.id);
-                          return (
-                            <div
-                              key={item.id}
-                              onClick={() => toggleItemSelection(item.id)}
-                              className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
-                                isSelected
-                                  ? "ring-4 ring-blue-500 shadow-lg"
-                                  : "hover:shadow-md"
-                              }`}
-                            >
-                              {/* Item Image */}
-                              <div className="aspect-square bg-gray-100 relative">
-                                {item.imageUrl ? (
-                                  <img
-                                    src={item.imageUrl}
-                                    alt={item.categoryName}
-                                    className="w-full h-full object-contain"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <svg
-                                      className="w-12 h-12 text-gray-300"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 15.5M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                      />
-                                    </svg>
-                                  </div>
-                                )}
-
-                                {/* Selection Checkmark Overlay */}
-                                {isSelected && (
-                                  <div className="absolute inset-0 bg-blue-500 bg-opacity-20 flex items-center justify-center">
-                                    <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg">
-                                      <svg
-                                        className="w-10 h-10 text-blue-500"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          strokeWidth={3}
-                                          d="M5 13l4 4L19 7"
-                                        />
-                                      </svg>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Item Info */}
-                              <div className="p-2">
-                                <p className="text-sm font-medium text-gray-900 truncate">
-                                  {item.categoryName}
-                                </p>
-                              </div>
+                        .map((item) => (
+                          <div
+                            key={item.id}
+                            onClick={() => handleSelectItem(item)}
+                            className="relative cursor-pointer rounded-lg overflow-hidden transition-all hover:shadow-lg hover:scale-105 transform"
+                          >
+                            {/* Item Image */}
+                            <div className="aspect-square bg-gray-100 relative">
+                              {item.imageUrl ? (
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.categoryName}
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <svg
+                                    className="w-12 h-12 text-gray-300"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 15.5M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                    />
+                                  </svg>
+                                </div>
+                              )}
                             </div>
-                          );
-                        })}
+
+                            {/* Item Info */}
+                            <div className="p-2 bg-white">
+                              <p className="text-sm font-medium text-gray-900 truncate">
+                                {item.categoryName}
+                              </p>
+                              <p className="text-xs text-gray-500 mt-1">
+                                Click to add
+                              </p>
+                            </div>
+                          </div>
+                        ))}
                     </div>
                   )}
-                </div>
-
-                {/* Modal Footer - Add Button */}
-                <div className="p-6 border-t bg-gradient-to-r from-gray-50 to-gray-100 rounded-b-3xl">
-                  <button
-                    onClick={addSelectedItemsToCanvas}
-                    disabled={selectedItems.size === 0}
-                    className="w-full py-4 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-xl transition-all disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
-                  >
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 4v16m8-8H4"
-                      />
-                    </svg>
-                    Add ({selectedItems.size}) to Canvas
-                  </button>
                 </div>
               </div>
             </div>

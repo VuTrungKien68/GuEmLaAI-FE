@@ -8,10 +8,14 @@ interface VerifyEmailFormProps {
   redirectDelay?: number;
 }
 
-export const VerifyEmailForm = ({ redirectDelay = 3 }: VerifyEmailFormProps) => {
+export const VerifyEmailForm = ({
+  redirectDelay = 3,
+}: VerifyEmailFormProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "success" | "error">(
+    "loading"
+  );
   const [countdown, setCountdown] = useState(redirectDelay);
 
   useEffect(() => {
@@ -23,11 +27,14 @@ export const VerifyEmailForm = ({ redirectDelay = 3 }: VerifyEmailFormProps) => 
 
     const verifyEmail = async () => {
       try {
-        const response = await fetch(`${API.ENDPOINTS.AUTH.VERIFY}?token=${token}`, {
-          method: "GET",
-          mode: "cors",
-          headers: API.CONFIG.DEFAULT_HEADERS,
-        });
+        const response = await fetch(
+          `${API.ENDPOINTS.AUTH.VERIFY}?token=${token}`,
+          {
+            method: "GET",
+            mode: "cors",
+            headers: API.CONFIG.DEFAULT_HEADERS,
+          }
+        );
 
         if (response.ok) {
           setStatus("success");
@@ -50,7 +57,8 @@ export const VerifyEmailForm = ({ redirectDelay = 3 }: VerifyEmailFormProps) => 
 
           try {
             const errorData = JSON.parse(errorText);
-            errorMessage = errorData.message || errorData.title || "Verification failed";
+            errorMessage =
+              errorData.message || errorData.title || "Verification failed";
           } catch {
             errorMessage = errorText || "Verification failed";
           }
@@ -70,17 +78,24 @@ export const VerifyEmailForm = ({ redirectDelay = 3 }: VerifyEmailFormProps) => 
   }, [searchParams, redirectDelay, router]);
 
   return (
-    <div className="bg-white p-8 rounded-lg shadow-lg text-center">
+    <div className="bg-base-200 p-8 rounded-3xl shadow-lg border border-base-300 text-center space-y-4 max-w-md mx-auto">
       {status === "loading" && (
-        <p className="text-gray-600">Verifying your email, please wait...</p>
+        <>
+          <p className="text-base-content/60">
+            Verifying your email, please wait...
+          </p>
+          <div className="flex justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+          </div>
+        </>
       )}
       {status === "success" && (
-        <p className="text-green-600 font-medium">
+        <p className="text-success font-medium text-lg">
           Email verified successfully! Redirecting to login in {countdown}s...
         </p>
       )}
       {status === "error" && (
-        <p className="text-red-600 font-medium">
+        <p className="text-error font-medium">
           Verification failed. Please try again or request a new link.
         </p>
       )}

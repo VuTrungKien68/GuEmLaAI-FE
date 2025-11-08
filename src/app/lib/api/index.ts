@@ -12,12 +12,14 @@ export * from './auth';
 export * from './workshop';
 export * from './credit';
 export * from './user';
+export * from './weather';
 
 // Re-export everything for convenience
 import * as AuthAPI from './auth';
 import * as WorkshopAPI from './workshop';
 import * as CreditAPI from './credit';
 import * as UserAPI from './user';
+import * as WeatherAPI from './weather';
 import { API_ENDPOINTS, API_CONFIG } from './config';
 
 export const API = {
@@ -30,6 +32,7 @@ export const API = {
   Workshop: WorkshopAPI,
   Credit: CreditAPI,
   User: UserAPI,
+  Weather: WeatherAPI,
 } as const;
 
 export default API;

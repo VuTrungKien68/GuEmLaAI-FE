@@ -22,8 +22,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
       images: imageUrl ? [
         {
           url: imageUrl,
-          width: 1200,
-          height: 630,
           alt: "AI-generated fashion try-on result",
         },
       ] : [],

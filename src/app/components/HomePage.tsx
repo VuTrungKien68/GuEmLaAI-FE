@@ -26,57 +26,6 @@ interface FeatureCard {
 const HomePage: React.FC = () => {
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
 
-  const featureCards: FeatureCard[] = [
-    {
-      id: "tryon",
-      title: "Virtual Try-On",
-      description: "AI-powered clothing try-on with realistic visualization",
-      icon: <Shirt size={32} />,
-      gradient: "from-accent-cyan to-blue-500",
-      link: "/generate",
-    },
-    {
-      id: "product",
-      title: "Product to Model",
-      description: "Transform product images into lifestyle shots",
-      icon: <Camera size={32} />,
-      gradient: "from-purple-500 to-accent-red",
-      link: "/workshop/product-to-model",
-    },
-    {
-      id: "model-swap",
-      title: "Model Swap",
-      description: "Swap models while keeping the outfit intact",
-      icon: <RefreshCw size={32} />,
-      gradient: "from-accent-red to-pink-500",
-      link: "/workshop/model-swap",
-    },
-    {
-      id: "suggest",
-      title: "Outfit Suggest",
-      description: "Get AI-powered outfit recommendations",
-      icon: <Sparkles size={32} />,
-      gradient: "from-accent-gold to-yellow-500",
-      link: "/suggest",
-    },
-    {
-      id: "wardrobe",
-      title: "Wardrobe",
-      description: "Organize and manage your digital wardrobe",
-      icon: <Shirt size={32} />,
-      gradient: "from-blue-500 to-accent-cyan",
-      link: "/wardrobe",
-    },
-    {
-      id: "collections",
-      title: "Collections",
-      description: "Browse and share outfit collections",
-      icon: <Play size={32} />,
-      gradient: "from-pink-500 to-accent-red",
-      link: "/collections",
-    },
-  ];
-
   return (
     <main className="bg-base-100 text-base-content min-h-screen">
       {/* Responsive Navigation */}

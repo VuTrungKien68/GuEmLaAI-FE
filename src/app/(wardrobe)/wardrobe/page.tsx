@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useTheme } from "../../contexts/ThemeContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import CreateBoardModal from "./components/CreateBoardModal";
 import BoardCard from "./components/BoardCard";
@@ -162,9 +163,17 @@ const sampleBoards = [
 
 export default function WardrobePage() {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isMobile, isDesktop } = useResponsive();
+
+  // Theme helper functions
+  const getTextColor = (isDark: boolean): string =>
+    isDark ? "text-gray-100" : "text-gray-900";
+
+  const getSecondaryTextColor = (isDark: boolean): string =>
+    isDark ? "text-gray-300" : "text-gray-600";
   const [activeTab, setActiveTab] = useState<
     "Items" | "Outfits" | "Boards" | "Collections"
   >("Items");
@@ -1789,7 +1798,13 @@ export default function WardrobePage() {
                                 className="group cursor-pointer"
                                 title={matchedItem.categoryName || "Item"}
                               >
-                                <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 mb-2 relative hover:shadow-lg transition-shadow">
+                                <div
+                                  className={`aspect-square rounded-lg overflow-hidden mb-2 relative hover:shadow-lg transition-shadow ${
+                                    theme === "dark"
+                                      ? "bg-gray-700"
+                                      : "bg-gray-100"
+                                  }`}
+                                >
                                   {matchedItem.imageUrl ? (
                                     <img
                                       src={matchedItem.imageUrl}

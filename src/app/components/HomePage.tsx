@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import WeatherOutfitSection from "./WeatherOutfitSection";
 import {
   Play,
   Sparkles,
@@ -90,6 +91,8 @@ const HomePage: React.FC = () => {
         <PublicCollectionsSection />
       </div>
 
+      <WeatherOutfitSection />
+      
       {/* Footer Section */}
       <footer className="bg-base-200 border-t border-base-300 mt-12 sm:mt-16 lg:mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">

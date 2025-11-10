@@ -72,6 +72,8 @@ export const SignUpForm = ({
     /[0-9]/.test(password) &&
     /[^A-Za-z0-9]/.test(password);
 
+  const isPasswordMatch = password === confirmPassword;
+
   const validateForm = () => {
     const newErrors = {
       email: "",
@@ -419,6 +421,14 @@ export const SignUpForm = ({
               )}
             </button>
           </div>
+          {confirmPassword && (
+            <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm">
+              {/* <p className="font-medium text-gray-700 mb-2">Password requirements:</p> */}
+              <ul className="space-y-1">
+                <PasswordRule valid={isPasswordMatch} text="Passwords match" />
+              </ul>
+            </div>
+          )}
           {errors.confirmPassword && (
             <p className="mt-1 text-sm text-error">{errors.confirmPassword}</p>
           )}
@@ -427,8 +437,12 @@ export const SignUpForm = ({
         {/* Submit Button */}
         <button
           type="submit"
-          disabled={isLoading || isGoogleLoading}
-          className="w-full bg-gradient-to-r from-accent to-error text-accent-content py-3 rounded-lg font-medium hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-base-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105"
+          disabled={!isPasswordValid || isLoading || isGoogleLoading || !isPasswordMatch}
+          className={`w-full py-3 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all
+    ${!isPasswordValid || isLoading || isGoogleLoading || !isPasswordMatch
+              ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+              : "bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700 focus:ring-blue-500"
+            }`}
         >
           {isLoading ? "Creating account..." : "Create account"}
         </button>

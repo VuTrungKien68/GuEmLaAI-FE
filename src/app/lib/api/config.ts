@@ -8,16 +8,16 @@
 // Base URLs - Change these to update all API endpoints
 const API_BASE_URLS = {
   // Backend API base URL
-  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://localhost:7016',
+  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://nocatch.duckdns.org',
 
   // Backend AI Model base URL
-  MODEL_BACKEND: process.env.NEXT_PRIVATE_BACKEND_MODEL_URL || 'http://localhost:8000',
+  MODEL_BACKEND: process.env.NEXT_PRIVATE_BACKEND_MODEL_URL || 'https://nocatch.duckdns.org',
 
   // Frontend API routes (Next.js internal)
-  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000',
+  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL || 'https://nocatch.duckdns.org',
 
   // Google OAuth
-  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/auth/google/callback',
+  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'https://nocatch.duckdns.org/api/auth/google/callback',
 } as const;
 
 // API Endpoints Configuration
@@ -115,6 +115,16 @@ export const API_ENDPOINTS = {
     GET_PAYMENTS: (userId: number, status?: string) => 
       `${API_BASE_URLS.BACKEND}/api/Payment/list?userId=${userId}${status ? `&status=${status}` : ''}`,
     PROCESS_RETURN: `${API_BASE_URLS.BACKEND}/api/Payment/process`,
+  },
+
+  NOTIFICATION: {
+    GET_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification`,
+    GET_UNREAD_COUNT: `${API_BASE_URLS.BACKEND}/api/notification/unread-count`,
+    MARK_AS_READ: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}/read`,
+    MARK_ALL_AS_READ: `${API_BASE_URLS.BACKEND}/api/notification/read-all`,
+    DELETE_NOTIFICATION: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}`,
+    DELETE_READ_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification/read`,
+    TEST_NOTIFICATION: `${API_BASE_URLS.BACKEND}/api/notification/test`
   },
   
   // Google OAuth

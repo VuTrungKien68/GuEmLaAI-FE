@@ -20,9 +20,11 @@ import {
   Shield,
   FileText,
 } from "lucide-react";
+import * as signalR from "@microsoft/signalr";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import ThemeToggle from "../ThemeToggle";
+import { API_ENDPOINTS } from "../../lib/api/config";
 
 interface HeaderProps {
   onUpgrade?: () => void;
@@ -33,49 +35,26 @@ interface HeaderProps {
   onProfile?: () => void;
 }
 
-// Sample notification data
-const sampleNotifications = [
-  {
-    id: 1,
-    type: "success",
-    title: "Try-On Complete",
-    message: "Your AI try-on result is ready to view",
-    time: "2 minutes ago",
-    read: false,
-  },
-  {
-    id: 2,
-    type: "info",
-    title: "New Feature Available",
-    message: "Background removal is now available in try-on mode",
-    time: "1 hour ago",
-    read: false,
-  },
-  {
-    id: 3,
-    type: "warning",
-    title: "Processing Delay",
-    message: "High traffic detected. Processing may take longer than usual",
-    time: "3 hours ago",
-    read: true,
-  },
-  {
-    id: 4,
-    type: "success",
-    title: "Account Upgraded",
-    message: "Welcome to Premium! You now have access to advanced features",
-    time: "1 day ago",
-    read: true,
-  },
-  {
-    id: 5,
-    type: "info",
-    title: "Maintenance Notice",
-    message: "Scheduled maintenance tonight from 2-4 AM EST",
-    time: "2 days ago",
-    read: true,
-  },
-];
+// Backend notification interface
+interface BackendNotification {
+  id: number;
+  type: string;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+  senderName?: string;
+}
+
+// Frontend notification interface
+interface NotificationItem {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+  backendId?: number;
+}
 
 const Header: React.FC<HeaderProps> = ({
   onUpgrade,
@@ -89,9 +68,189 @@ const Header: React.FC<HeaderProps> = ({
   const router = useRouter();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [notifications, setNotifications] = useState(sampleNotifications);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [connection, setConnection] = useState<signalR.HubConnection | null>(
+    null
+  );
+  const [isSignalRConnected, setIsSignalRConnected] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  // Initialize SignalR connection
+  useEffect(() => {
+    if (!user) {
+      console.log("⏭️ Skipping SignalR: User not authenticated");
+      return;
+    }
+
+    const setupSignalR = async () => {
+      try {
+        const accessToken = localStorage.getItem("accessToken");
+        if (!accessToken) {
+          console.warn("⚠️ No access token found for SignalR");
+          return;
+        }
+
+        console.log("🔌 Initializing SignalR connection...");
+
+        // Get the backend URL for SignalR hub
+        let backendUrl =
+          process.env.NEXT_PUBLIC_BACKEND_URL || "https://localhost:7016";
+
+        // Convert HTTPS to WSS (WebSocket Secure)
+        backendUrl = backendUrl
+          .replace(/^https:/, "wss:")
+          .replace(/^http:/, "ws:");
+        const hubUrl = `${backendUrl}/hubs/notifications`;
+
+        console.log("🌐 SignalR Hub URL:", hubUrl);
+
+        const newConnection = new signalR.HubConnectionBuilder()
+          .withUrl(hubUrl, {
+            accessTokenFactory: () => accessToken,
+            skipNegotiation: true,
+            transport: signalR.HttpTransportType.WebSockets,
+          })
+          .withAutomaticReconnect([0, 0, 0, 3000, 5000, 10000])
+          .build();
+
+        // Listen for ReceiveNotification event
+        newConnection.on(
+          "ReceiveNotification",
+          (notification: BackendNotification) => {
+            console.log(
+              "📬 New notification received from SignalR:",
+              notification
+            );
+
+            const newNotification: NotificationItem = {
+              id: notification.id, // Use backend ID as local ID to prevent duplicates
+              backendId: notification.id,
+              type: notification.type.toLowerCase(),
+              title: `${notification.type} Notification`,
+              message: notification.content,
+              time: "just now",
+              read: notification.isRead,
+            };
+
+            setNotifications((prev) => {
+              // Check if this notification already exists
+              const exists = prev.some((n) => n.backendId === notification.id);
+              if (exists) {
+                console.log("⚠️ Duplicate notification ignored");
+                return prev;
+              }
+              return [newNotification, ...prev];
+            });
+            console.log("✅ Notification added to list");
+          }
+        );
+
+        // Listen for NotificationRead event
+        newConnection.on(
+          "NotificationRead",
+          ({ notificationId }: { notificationId: number }) => {
+            console.log("✓ Notification marked as read:", notificationId);
+            setNotifications((prev) =>
+              prev.map((n) =>
+                n.backendId === notificationId ? { ...n, read: true } : n
+              )
+            );
+          }
+        );
+
+        // Connection events
+        newConnection.onreconnecting(() => {
+          console.log("🔄 SignalR reconnecting...");
+          setIsSignalRConnected(false);
+        });
+
+        newConnection.onreconnected(() => {
+          console.log("✅ SignalR reconnected!");
+          setIsSignalRConnected(true);
+        });
+
+        newConnection.onclose(() => {
+          console.log("❌ SignalR disconnected");
+          setIsSignalRConnected(false);
+        });
+
+        // Start connection
+        await newConnection.start();
+        console.log("✅ SignalR connected successfully");
+        setConnection(newConnection);
+        setIsSignalRConnected(true);
+
+        // Fetch initial notifications if user ID is available
+        if (user && user.id) {
+          await fetchInitialNotifications(accessToken, user.id);
+        }
+      } catch (error) {
+        console.error("❌ Error connecting to SignalR:", error);
+        setIsSignalRConnected(false);
+      }
+    };
+
+    setupSignalR();
+
+    return () => {
+      if (connection) {
+        connection.stop();
+      }
+    };
+  }, [user]);
+
+  // Fetch initial notifications from REST API
+  const fetchInitialNotifications = async (
+    accessToken: string,
+    userId: number
+  ) => {
+    try {
+      console.log("📡 Fetching initial notifications for user:", userId);
+      const url = API_ENDPOINTS.NOTIFICATION.GET_NOTIFICATIONS;
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("✅ Initial notifications fetched:", data);
+
+        // Convert backend notifications to frontend format
+        if (Array.isArray(data)) {
+          const formattedNotifications: NotificationItem[] = data.map(
+            (notif: BackendNotification) => ({
+              id: notif.id, // Use backend ID as local ID to avoid duplicates
+              backendId: notif.id,
+              type: notif.type.toLowerCase(),
+              title: `${notif.type} Notification`,
+              message: notif.content,
+              time: "recently",
+              read: notif.isRead,
+            })
+          );
+
+          // Set notifications, avoiding duplicates by checking backendId
+          setNotifications((prev) => {
+            const existingIds = new Set(prev.map((n) => n.backendId));
+            const newNotifications = formattedNotifications.filter(
+              (n) => !existingIds.has(n.backendId)
+            );
+            return [...newNotifications, ...prev];
+          });
+        }
+      } else {
+        console.warn(
+          "⚠️ Failed to fetch initial notifications, status:",
+          response.status
+        );
+      }
+    } catch (error) {
+      console.error("❌ Error fetching initial notifications:", error);
+    }
+  };
 
   // Close notification panel when clicking outside
   useEffect(() => {
@@ -135,20 +294,220 @@ const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const markAsRead = (id: number) => {
-    setNotifications(
-      notifications.map((notif) =>
-        notif.id === id ? { ...notif, read: true } : notif
-      )
-    );
+  const markAsRead = async (localId: number) => {
+    try {
+      // Find the notification to get the backend ID
+      const notification = notifications.find((n) => n.id === localId);
+      if (!notification) {
+        console.warn("⚠️ Notification not found:", localId);
+        return;
+      }
+
+      // Use backend ID if available, otherwise use local ID
+      const backendNotificationId = notification.backendId || localId;
+      console.log(
+        "📍 Marking notification as read - Local ID:",
+        localId,
+        "Backend ID:",
+        backendNotificationId
+      );
+
+      const accessToken = localStorage.getItem("accessToken");
+      if (!accessToken) {
+        console.warn("⚠️ No access token for marking notification as read");
+        // Fallback: remove notification locally (hide it)
+        removeNotification(localId);
+        return;
+      }
+
+      const url = API_ENDPOINTS.NOTIFICATION.MARK_AS_READ(
+        backendNotificationId
+      );
+      console.log("🔗 API URL:", url);
+
+      const response = await fetch(url, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        console.log("✅ Notification marked as read");
+        // Remove notification from list (hide it)
+        removeNotification(localId);
+      } else {
+        console.warn(
+          "⚠️ Failed to mark notification as read (status:",
+          response.status,
+          "), removing locally"
+        );
+        // Fallback: remove notification locally anyway
+        removeNotification(localId);
+      }
+    } catch (error) {
+      console.error("❌ Error marking notification as read:", error);
+      // Fallback: remove notification locally
+      removeNotification(localId);
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map((notif) => ({ ...notif, read: true })));
+  const markAllAsRead = async () => {
+    try {
+      console.log("📍 Marking all notifications as read");
+      const accessToken = localStorage.getItem("accessToken");
+
+      // Update all locally
+      setNotifications(
+        notifications.map((notif) => ({ ...notif, read: true }))
+      );
+
+      if (!accessToken) {
+        console.warn("⚠️ No access token for marking all as read");
+        return;
+      }
+
+      // Call backend to mark all as read via API
+      const url = API_ENDPOINTS.NOTIFICATION.MARK_ALL_AS_READ;
+      const response = await fetch(url, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        console.log("✅ All notifications marked as read");
+      } else {
+        console.warn("⚠️ Failed to mark all notifications as read");
+      }
+    } catch (error) {
+      console.error("❌ Error marking all notifications as read:", error);
+      // Fallback: update local state anyway
+      setNotifications(
+        notifications.map((notif) => ({ ...notif, read: true }))
+      );
+    }
   };
 
   const removeNotification = (id: number) => {
     setNotifications(notifications.filter((notif) => notif.id !== id));
+  };
+
+  // Delete a single notification
+  const deleteNotification = async (localId: number) => {
+    try {
+      // Find the notification to get the backend ID
+      const notification = notifications.find((n) => n.id === localId);
+      if (!notification) {
+        console.warn("⚠️ Notification not found:", localId);
+        removeNotification(localId);
+        return;
+      }
+
+      // Use backend ID if available, otherwise use local ID
+      const backendNotificationId = notification.backendId || localId;
+      console.log(
+        "🗑️ Deleting notification - Local ID:",
+        localId,
+        "Backend ID:",
+        backendNotificationId
+      );
+
+      const accessToken = localStorage.getItem("accessToken");
+
+      // Remove locally first
+      removeNotification(localId);
+
+      if (!accessToken) {
+        console.warn("⚠️ No access token for deleting notification");
+        return;
+      }
+
+      const url = API_ENDPOINTS.NOTIFICATION.DELETE_NOTIFICATION(
+        backendNotificationId
+      );
+      const response = await fetch(url, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        console.log("✅ Notification deleted successfully");
+      } else {
+        console.warn("⚠️ Failed to delete notification from backend");
+      }
+    } catch (error) {
+      console.error("❌ Error deleting notification:", error);
+    }
+  };
+
+  // Delete all read notifications
+  const deleteReadNotifications = async () => {
+    try {
+      console.log("🗑️ Deleting all read notifications");
+      const accessToken = localStorage.getItem("accessToken");
+
+      // Remove read notifications locally first
+      setNotifications(notifications.filter((notif) => !notif.read));
+
+      if (!accessToken) {
+        console.warn("⚠️ No access token for deleting read notifications");
+        return;
+      }
+
+      const url = API_ENDPOINTS.NOTIFICATION.DELETE_READ_NOTIFICATIONS;
+      const response = await fetch(url, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        console.log("✅ All read notifications deleted successfully");
+      } else {
+        console.warn("⚠️ Failed to delete read notifications from backend");
+      }
+    } catch (error) {
+      console.error("❌ Error deleting read notifications:", error);
+    }
+  };
+
+  // Get unread notification count from backend
+  const getUnreadCount = async () => {
+    try {
+      const accessToken = localStorage.getItem("accessToken");
+      if (!accessToken) {
+        console.warn("⚠️ No access token for getting unread count");
+        return unreadCount;
+      }
+
+      const url = API_ENDPOINTS.NOTIFICATION.GET_UNREAD_COUNT;
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("✅ Unread count fetched:", data);
+        return data.unreadCount || unreadCount;
+      } else {
+        console.warn("⚠️ Failed to get unread count");
+        return unreadCount;
+      }
+    } catch (error) {
+      console.error("❌ Error getting unread count:", error);
+      return unreadCount;
+    }
   };
 
   const unreadCount = notifications.filter((notif) => !notif.read).length;
@@ -226,66 +585,74 @@ const Header: React.FC<HeaderProps> = ({
 
                 {/* Notification List */}
                 <div className="max-h-80 overflow-y-auto">
-                  {notifications.length === 0 ? (
+                  {notifications.filter((n) => !n.read).length === 0 ? (
                     <div className="px-4 py-8 text-center text-base-content/50">
                       <Bell size={24} className="mx-auto mb-2 text-base-300" />
-                      <p className="text-sm">No notifications</p>
+                      <p className="text-sm">No unread notifications</p>
                     </div>
                   ) : (
-                    notifications.map((notification) => (
-                      <div
-                        key={notification.id}
-                        className={`px-4 py-3 border-b border-base-300 hover:bg-base-200 cursor-pointer transition-colors ${
-                          !notification.read ? "bg-accent/5" : ""
-                        }`}
-                        onClick={() => markAsRead(notification.id)}
-                      >
-                        <div className="flex items-start space-x-3">
-                          <div className="flex-shrink-0 mt-0.5">
-                            {getNotificationIcon(notification.type)}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1">
-                                <p className="text-sm font-medium text-base-content">
-                                  {notification.title}
-                                </p>
-                                <p className="text-sm text-base-content/60 mt-1">
-                                  {notification.message}
-                                </p>
-                                <div className="flex items-center mt-2 text-xs text-base-content/50">
-                                  <Clock size={12} className="mr-1" />
-                                  {notification.time}
+                    notifications
+                      .filter((n) => !n.read)
+                      .map((notification) => (
+                        <div
+                          key={notification.id}
+                          className={`px-4 py-3 border-b border-base-300 hover:bg-base-200 cursor-pointer transition-colors ${
+                            !notification.read ? "bg-accent/5" : ""
+                          }`}
+                          onClick={() => markAsRead(notification.id)}
+                        >
+                          <div className="flex items-start space-x-3">
+                            <div className="flex-shrink-0 mt-0.5">
+                              {getNotificationIcon(notification.type)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium text-base-content">
+                                    {notification.title}
+                                  </p>
+                                  <p className="text-sm text-base-content/60 mt-1">
+                                    {notification.message}
+                                  </p>
+                                  <div className="flex items-center mt-2 text-xs text-base-content/50">
+                                    <Clock size={12} className="mr-1" />
+                                    {notification.time}
+                                  </div>
                                 </div>
-                              </div>
-                              <div className="flex items-center space-x-1 ml-2">
-                                {!notification.read && (
-                                  <div className="w-2 h-2 bg-accent rounded-full"></div>
-                                )}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeNotification(notification.id);
-                                  }}
-                                  className="text-base-content/50 hover:text-base-content/70 transition-colors"
-                                >
-                                  <X size={14} />
-                                </button>
+                                <div className="flex items-center space-x-1 ml-2">
+                                  {!notification.read && (
+                                    <div className="w-2 h-2 bg-accent rounded-full"></div>
+                                  )}
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      removeNotification(notification.id);
+                                    }}
+                                    className="text-base-content/50 hover:text-base-content/70 transition-colors"
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))
+                      ))
                   )}
                 </div>
 
                 {/* Footer */}
-                {notifications.length > 0 && (
-                  <div className="px-4 py-3 border-t border-base-300 bg-base-200">
-                    <button className="w-full text-center text-sm text-accent hover:text-accent/80 font-medium transition-colors">
-                      View all notifications
+                {notifications.filter((n) => !n.read).length > 0 && (
+                  <div className="px-4 py-3 border-t border-base-300 bg-base-200 flex items-center justify-between gap-2">
+                    <button
+                      onClick={() => markAllAsRead()}
+                      className="flex-1 text-center text-sm text-accent hover:text-accent/80 font-medium transition-colors"
+                    >
+                      Mark all as read
                     </button>
+                    <div className="text-xs text-base-content/50 px-2 py-1 bg-base-300 rounded">
+                      {notifications.filter((n) => !n.read).length}
+                    </div>
                   </div>
                 )}
               </div>

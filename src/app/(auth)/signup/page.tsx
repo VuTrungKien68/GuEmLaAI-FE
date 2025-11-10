@@ -1,13 +1,20 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { SignUpForm } from "../../components/auth";
 
 export default function SignUpPage() {
+  const searchParams = useSearchParams();
+  const referralCode = searchParams.get("referralCode");
+
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Create Account</h1>
-        <p className="mt-2 text-gray-600">Join us today</p>
+    <div className="bg-base-100 flex items-center justify-center py-4 sm:px-6 lg:px-4 rounded-3xl">
+      <div className="w-full max-w-sm">
+        <div className="space-y-4">
+          <div className="text-center"></div>
+          <SignUpForm referralCode={referralCode} />
+        </div>
       </div>
-      <SignUpForm />
     </div>
   );
 }

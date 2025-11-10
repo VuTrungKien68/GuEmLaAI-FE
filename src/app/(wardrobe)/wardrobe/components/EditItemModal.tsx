@@ -5,6 +5,7 @@ import { X, Heart, Check } from "lucide-react";
 import { Item } from "../../../types";
 import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
 import itemData from "@/../public/item.json";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 interface EditItemModalProps {
   item: Item;
@@ -38,9 +39,17 @@ const flattenCategoryData = () => {
 };
 
 const CATEGORY_DATA = flattenCategoryData();
-const COLOR_DATA = itemData.colors;
+const COLOR_DATA = itemData.colors.map((c) => c.name);
 const SIZE_DATA = itemData.sizes.women;
 const SEASON_DATA = itemData.seasons;
+
+// Helper function to get hex code for a color name
+const getColorHex = (colorName: string): string => {
+  const colorObj = itemData.colors.find(
+    (c) => c.name.toLowerCase() === colorName.toLowerCase()
+  );
+  return colorObj?.hex || "#CCCCCC"; // Default gray if not found
+};
 
 const EditItemModal: React.FC<EditItemModalProps> = ({
   item,
@@ -48,7 +57,14 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
   onClose,
   onUpdate,
 }) => {
+  const { theme } = useTheme();
   const modalRef = useRef<HTMLDivElement>(null);
+
+  const getTextColor = (isDark: boolean): string =>
+    isDark ? "text-gray-100" : "text-gray-900";
+
+  const getSecondaryTextColor = (isDark: boolean): string =>
+    isDark ? "text-gray-300" : "text-gray-600";
 
   // Form states
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -281,23 +297,49 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
     <div className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-50 flex items-center justify-center p-4">
       <div
         ref={modalRef}
-        className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+        className={`rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto ${
+          theme === "dark" ? "bg-gray-800" : "bg-white"
+        }`}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900">Edit Item</h2>
+        <div
+          className={`sticky top-0 border-b px-6 py-4 flex items-center justify-between ${
+            theme === "dark"
+              ? "bg-gray-800 border-gray-700"
+              : "bg-white border-gray-200"
+          }`}
+        >
+          <h2
+            className={`text-xl font-semibold ${getTextColor(
+              theme === "dark"
+            )}`}
+          >
+            Edit Item
+          </h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className={`transition-colors ${
+              theme === "dark"
+                ? "text-gray-400 hover:text-gray-300"
+                : "text-gray-400 hover:text-gray-600"
+            }`}
           >
             <X size={24} />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div
+          className={`p-6 space-y-6 ${
+            theme === "dark" ? "bg-gray-800" : "bg-white"
+          }`}
+        >
           {/* Item Preview */}
-          <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
+          <div
+            className={`flex items-center gap-4 p-4 rounded-xl ${
+              theme === "dark" ? "bg-gray-700" : "bg-gray-50"
+            }`}
+          >
             {item.imageUrl ? (
               <img
                 src={item.imageUrl}
@@ -305,35 +347,61 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                 className="w-20 h-20 object-cover rounded-lg"
               />
             ) : (
-              <div className="w-20 h-20 bg-gray-300 rounded-lg flex items-center justify-center">
-                <span className="text-gray-500 text-xs">No Image</span>
+              <div
+                className={`w-20 h-20 rounded-lg flex items-center justify-center ${
+                  theme === "dark" ? "bg-gray-600" : "bg-gray-300"
+                }`}
+              >
+                <span
+                  className={`text-xs ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                >
+                  No Image
+                </span>
               </div>
             )}
             <div className="flex-1">
-              <h3 className="font-semibold text-gray-900">
+              <h3 className={`font-semibold ${getTextColor(theme === "dark")}`}>
                 {item.categoryName}
               </h3>
-              <p className="text-sm text-gray-500">Item ID: {item.id}</p>
+              <p
+                className={`text-sm ${getSecondaryTextColor(theme === "dark")}`}
+              >
+                Item ID: {item.id}
+              </p>
             </div>
           </div>
 
           {/* Favorite Toggle */}
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+          <div
+            className={`flex items-center justify-between p-4 rounded-xl ${
+              theme === "dark" ? "bg-gray-700" : "bg-gray-50"
+            }`}
+          >
             <div className="flex items-center gap-3">
               <Heart
                 size={20}
                 className={
-                  isFavorite ? "fill-red-500 text-red-500" : "text-gray-400"
+                  isFavorite
+                    ? "fill-red-500 text-red-500"
+                    : theme === "dark"
+                    ? "text-gray-400"
+                    : "text-gray-400"
                 }
               />
-              <span className="font-medium text-gray-900">
+              <span className={`font-medium ${getTextColor(theme === "dark")}`}>
                 Mark as Favorite
               </span>
             </div>
             <button
               onClick={() => setIsFavorite(!isFavorite)}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                isFavorite ? "bg-red-500" : "bg-gray-300"
+                isFavorite
+                  ? "bg-red-500"
+                  : theme === "dark"
+                  ? "bg-gray-600"
+                  : "bg-gray-300"
               }`}
             >
               <span
@@ -346,24 +414,38 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
           {/* Category Selection with Expandable Subcategories */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               Category *
             </label>
             <div className="relative">
               <button
                 onClick={() => setCategoryDropdownOpen(!categoryDropdownOpen)}
-                className="w-full px-4 py-3 text-left bg-gray-50 border border-gray-200 rounded-xl hover:bg-gray-100 transition-colors flex justify-between items-center"
+                className={`w-full px-4 py-3 text-left rounded-xl hover:transition-colors flex justify-between items-center ${
+                  theme === "dark"
+                    ? "bg-gray-700 border border-gray-600 hover:bg-gray-600 text-gray-100"
+                    : "bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-900"
+                }`}
               >
                 <span
                   className={
-                    selectedSubCategory ? "text-gray-900" : "text-gray-400"
+                    selectedSubCategory
+                      ? theme === "dark"
+                        ? "text-gray-100"
+                        : "text-gray-900"
+                      : theme === "dark"
+                      ? "text-gray-400"
+                      : "text-gray-400"
                   }
                 >
                   {selectedSubCategory || "Select category"}
                 </span>
                 <svg
-                  className={`w-5 h-5 text-gray-400 transition-transform ${
-                    categoryDropdownOpen ? "rotate-180" : ""
+                  className={`w-5 h-5 transition-transform ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-400"
                   }`}
                   fill="none"
                   viewBox="0 0 24 24"
@@ -380,7 +462,13 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
               {/* Category Dropdown Menu with Expandable Subcategories */}
               {categoryDropdownOpen && (
-                <div className="absolute z-10 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg max-h-80 overflow-y-auto">
+                <div
+                  className={`absolute z-10 w-full mt-2 rounded-xl shadow-lg max-h-80 overflow-y-auto ${
+                    theme === "dark"
+                      ? "bg-gray-700 border border-gray-600"
+                      : "bg-white border border-gray-200"
+                  }`}
+                >
                   {CATEGORY_DATA.map((category) => {
                     const isExpanded = expandedCategories.includes(
                       category.name
@@ -390,12 +478,18 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                         {/* Parent Category - Clickable to expand/collapse */}
                         <button
                           onClick={() => toggleCategoryExpansion(category.name)}
-                          className="w-full px-4 py-2.5 font-semibold text-gray-700 bg-gray-50 border-b hover:bg-gray-100 transition-colors flex justify-between items-center"
+                          className={`w-full px-4 py-2.5 font-semibold border-b flex justify-between items-center transition-colors ${
+                            theme === "dark"
+                              ? "text-gray-100 bg-gray-600 border-gray-500 hover:bg-gray-500"
+                              : "text-gray-700 bg-gray-50 border-gray-100 hover:bg-gray-100"
+                          }`}
                         >
                           <span>{category.name}</span>
                           <svg
-                            className={`w-5 h-5 text-gray-500 transition-transform ${
-                              isExpanded ? "rotate-180" : ""
+                            className={`w-5 h-5 transition-transform ${
+                              theme === "dark"
+                                ? "text-gray-300"
+                                : "text-gray-500"
                             }`}
                             fill="none"
                             viewBox="0 0 24 24"
@@ -418,10 +512,14 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                               onClick={() =>
                                 handleCategorySelect(category.name, subcategory)
                               }
-                              className={`w-full px-6 py-2.5 text-left hover:bg-gray-100 transition-colors ${
+                              className={`w-full px-6 py-2.5 text-left transition-colors ${
                                 selectedSubCategory === subcategory
-                                  ? "bg-blue-50 text-blue-600 font-medium"
-                                  : "text-gray-700"
+                                  ? theme === "dark"
+                                    ? "bg-blue-900 text-blue-100 font-medium"
+                                    : "bg-blue-50 text-blue-600 font-medium"
+                                  : theme === "dark"
+                                  ? "text-gray-100 hover:bg-gray-600"
+                                  : "text-gray-700 hover:bg-gray-100"
                               }`}
                             >
                               {subcategory}
@@ -437,18 +535,32 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
           {/* Size Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               Size *
             </label>
             <div className="relative">
               <button
                 onClick={() => setSizeDropdownOpen(!sizeDropdownOpen)}
-                className="w-full px-4 py-3 text-left bg-gray-50 border border-gray-200 rounded-xl hover:bg-gray-100 transition-colors"
+                className={`w-full px-4 py-3 text-left rounded-xl transition-colors ${
+                  theme === "dark"
+                    ? "bg-gray-700 border border-gray-600 hover:bg-gray-600 text-gray-100"
+                    : "bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-900"
+                }`}
               >
                 {selectedSize || "Select size"}
               </button>
               {sizeDropdownOpen && (
-                <div className="absolute z-10 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                <div
+                  className={`absolute z-10 w-full mt-2 rounded-xl shadow-lg max-h-60 overflow-y-auto ${
+                    theme === "dark"
+                      ? "bg-gray-700 border border-gray-600"
+                      : "bg-white border border-gray-200"
+                  }`}
+                >
                   {SIZE_DATA.map((size) => (
                     <button
                       key={size}
@@ -456,7 +568,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                         setSelectedSize(size);
                         setSizeDropdownOpen(false);
                       }}
-                      className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors flex items-center justify-between"
+                      className={`w-full px-4 py-3 text-left flex items-center justify-between transition-colors ${
+                        theme === "dark"
+                          ? "text-gray-100 hover:bg-gray-600"
+                          : "text-gray-900 hover:bg-gray-50"
+                      }`}
                     >
                       <span>{size}</span>
                       {selectedSize === size && (
@@ -471,13 +587,21 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
           {/* Color Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               Colors (Optional)
             </label>
             <div className="relative">
               <button
                 onClick={() => setColorDropdownOpen(!colorDropdownOpen)}
-                className="w-full px-4 py-3 text-left bg-gray-50 border border-gray-200 rounded-xl hover:bg-gray-100 transition-colors"
+                className={`w-full px-4 py-3 text-left rounded-xl transition-colors ${
+                  theme === "dark"
+                    ? "bg-gray-700 border border-gray-600 hover:bg-gray-600 text-gray-100"
+                    : "bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-900"
+                }`}
               >
                 {selectedColors.length > 0
                   ? `${selectedColors.length} color${
@@ -486,14 +610,36 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                   : "Select colors"}
               </button>
               {colorDropdownOpen && (
-                <div className="absolute z-10 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                <div
+                  className={`absolute z-10 w-full mt-2 rounded-xl shadow-lg max-h-60 overflow-y-auto ${
+                    theme === "dark"
+                      ? "bg-gray-700 border border-gray-600"
+                      : "bg-white border border-gray-200"
+                  }`}
+                >
                   {COLOR_DATA.map((color) => (
                     <button
                       key={color}
                       onClick={() => toggleColorSelection(color)}
-                      className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors flex items-center justify-between"
+                      className={`w-full px-4 py-3 text-left flex items-center justify-between transition-colors ${
+                        theme === "dark"
+                          ? "text-gray-100 hover:bg-gray-600"
+                          : "text-gray-900 hover:bg-gray-50"
+                      }`}
                     >
-                      <span>{color}</span>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-4 h-4 rounded-full border border-gray-400 flex-shrink-0"
+                          style={{
+                            backgroundColor: getColorHex(color),
+                            borderColor:
+                              getColorHex(color) === "transparent"
+                                ? "#999"
+                                : undefined,
+                          }}
+                        />
+                        <span>{color}</span>
+                      </div>
                       {selectedColors.includes(color) && (
                         <Check size={16} className="text-blue-500" />
                       )}
@@ -508,12 +654,30 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                 {selectedColors.map((color) => (
                   <span
                     key={color}
-                    className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm"
+                    className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm ${
+                      theme === "dark"
+                        ? "bg-blue-900 text-blue-100"
+                        : "bg-blue-100 text-blue-700"
+                    }`}
                   >
+                    <div
+                      className="w-3 h-3 rounded-full border border-gray-400 flex-shrink-0"
+                      style={{
+                        backgroundColor: getColorHex(color),
+                        borderColor:
+                          getColorHex(color) === "transparent"
+                            ? "#999"
+                            : undefined,
+                      }}
+                    />
                     {color}
                     <button
                       onClick={() => removeColor(color)}
-                      className="hover:text-blue-900"
+                      className={
+                        theme === "dark"
+                          ? "hover:text-blue-300"
+                          : "hover:text-blue-900"
+                      }
                     >
                       <X size={14} />
                     </button>
@@ -525,13 +689,21 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
           {/* Season Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               Seasons (Optional)
             </label>
             <div className="relative">
               <button
                 onClick={() => setSeasonDropdownOpen(!seasonDropdownOpen)}
-                className="w-full px-4 py-3 text-left bg-gray-50 border border-gray-200 rounded-xl hover:bg-gray-100 transition-colors"
+                className={`w-full px-4 py-3 text-left rounded-xl transition-colors ${
+                  theme === "dark"
+                    ? "bg-gray-700 border border-gray-600 hover:bg-gray-600 text-gray-100"
+                    : "bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-900"
+                }`}
               >
                 {selectedSeasons.length > 0
                   ? `${selectedSeasons.length} season${
@@ -540,12 +712,22 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                   : "Select seasons"}
               </button>
               {seasonDropdownOpen && (
-                <div className="absolute z-10 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                <div
+                  className={`absolute z-10 w-full mt-2 rounded-xl shadow-lg max-h-60 overflow-y-auto ${
+                    theme === "dark"
+                      ? "bg-gray-700 border border-gray-600"
+                      : "bg-white border border-gray-200"
+                  }`}
+                >
                   {SEASON_DATA.map((season) => (
                     <button
                       key={season}
                       onClick={() => toggleSeasonSelection(season)}
-                      className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors flex items-center justify-between"
+                      className={`w-full px-4 py-3 text-left flex items-center justify-between transition-colors ${
+                        theme === "dark"
+                          ? "text-gray-100 hover:bg-gray-600"
+                          : "text-gray-900 hover:bg-gray-50"
+                      }`}
                     >
                       <span>{season}</span>
                       {selectedSeasons.includes(season) && (
@@ -562,12 +744,20 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                 {selectedSeasons.map((season) => (
                   <span
                     key={season}
-                    className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm"
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm ${
+                      theme === "dark"
+                        ? "bg-green-900 text-green-100"
+                        : "bg-green-100 text-green-700"
+                    }`}
                   >
                     {season}
                     <button
                       onClick={() => removeSeason(season)}
-                      className="hover:text-green-900"
+                      className={
+                        theme === "dark"
+                          ? "hover:text-green-300"
+                          : "hover:text-green-900"
+                      }
                     >
                       <X size={14} />
                     </button>
@@ -579,7 +769,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
           {/* Comment */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               Comment (Optional)
             </label>
             <textarea
@@ -587,13 +781,23 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
               onChange={(e) => setComment(e.target.value)}
               placeholder="Add any notes or description..."
               rows={3}
-              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className={`w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none ${
+                theme === "dark"
+                  ? "bg-gray-700 border border-gray-600 text-gray-100 placeholder-gray-400"
+                  : "bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-500"
+              }`}
             />
           </div>
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 flex items-center justify-between gap-3">
+        <div
+          className={`sticky bottom-0 border-t px-6 py-4 flex items-center justify-between gap-3 ${
+            theme === "dark"
+              ? "bg-gray-800 border-gray-700"
+              : "bg-white border-gray-200"
+          }`}
+        >
           {/* Delete Button - Left side */}
           <button
             onClick={() => setShowDeleteConfirm(true)}
@@ -621,7 +825,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
             <button
               onClick={onClose}
               disabled={isSaving || isDeleting}
-              className="px-6 py-2.5 text-gray-700 hover:bg-gray-100 rounded-xl transition-colors disabled:opacity-50"
+              className={`px-6 py-2.5 rounded-xl transition-colors disabled:opacity-50 ${
+                theme === "dark"
+                  ? "text-gray-300 hover:bg-gray-700"
+                  : "text-gray-700 hover:bg-gray-100"
+              }`}
             >
               Cancel
             </button>
@@ -640,11 +848,21 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
         {/* Delete Confirmation Modal */}
         {showDeleteConfirm && (
           <div className="absolute inset-0 backdrop-blur-sm bg-opacity-50 flex items-center justify-center z-10 rounded-2xl">
-            <div className="bg-white rounded-2xl p-6 max-w-md mx-4 shadow-2xl">
+            <div
+              className={`rounded-2xl p-6 max-w-md mx-4 shadow-2xl ${
+                theme === "dark" ? "bg-gray-800" : "bg-white"
+              }`}
+            >
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <div
+                  className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                    theme === "dark" ? "bg-red-900" : "bg-red-100"
+                  }`}
+                >
                   <svg
-                    className="w-6 h-6 text-red-600"
+                    className={`w-6 h-6 ${
+                      theme === "dark" ? "text-red-400" : "text-red-600"
+                    }`}
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -658,16 +876,24 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                   </svg>
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3
+                    className={`text-lg font-semibold ${getTextColor(
+                      theme === "dark"
+                    )}`}
+                  >
                     Delete Item
                   </h3>
-                  <p className="text-sm text-gray-600">
+                  <p
+                    className={`text-sm ${getSecondaryTextColor(
+                      theme === "dark"
+                    )}`}
+                  >
                     This action cannot be undone
                   </p>
                 </div>
               </div>
 
-              <p className="text-gray-700 mb-6">
+              <p className={`mb-6 ${getSecondaryTextColor(theme === "dark")}`}>
                 Are you sure you want to delete this item? All associated data
                 (colors, seasons, sizes) will be permanently removed.
               </p>
@@ -676,7 +902,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                 <button
                   onClick={() => setShowDeleteConfirm(false)}
                   disabled={isDeleting}
-                  className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                  className={`px-4 py-2 rounded-lg transition-colors disabled:opacity-50 ${
+                    theme === "dark"
+                      ? "text-gray-300 hover:bg-gray-700"
+                      : "text-gray-700 hover:bg-gray-100"
+                  }`}
                 >
                   Cancel
                 </button>

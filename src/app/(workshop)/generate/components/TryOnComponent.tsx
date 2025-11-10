@@ -220,44 +220,55 @@ export default function TryOnComponent() {
     }
   };
 
-  const handleUpload = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    type: "model" | "garment" | "background"
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+const handleUpload = async (
+  e: React.ChangeEvent<HTMLInputElement>,
+  type: "model" | "garment" | "background"
+) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
 
-    console.log("File selected:", file.name, file.type, file.size);
+  console.log("File selected:", file.name, file.type, file.size);
 
-    // Validate file type
-    if (!file.type.startsWith("image/")) {
-      alert("Please select a valid image file");
+  if (!file.type.startsWith("image/")) {
+    alert("Please select a valid image file");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  try {
+    const res = await fetch("http://127.0.0.1:8000/check", {
+      method: "POST",
+      body: formData,
+    });
+
+    const data = await res.json();
+    console.log("NSFW check result:", data);
+
+    // Check the new 'is_nsfw' field
+    if (data.is_nsfw) {
+      alert("This image is considered NSFW. Please choose another.");
       return;
     }
 
+    // Display the image locally
     const reader = new FileReader();
     reader.onload = (event) => {
       const result = event.target?.result;
-      console.log(
-        "FileReader result:",
-        result ? result.toString().substring(0, 50) + "..." : "null"
-      );
-
       if (result && typeof result === "string") {
-        console.log("Setting image for:", type);
         if (type === "model") setModel(result);
         if (type === "garment") setGarment(result);
         if (type === "background") setBackground(result);
-      } else {
-        console.error("FileReader result is not a string:", typeof result);
       }
     };
-    reader.onerror = (error) => {
-      console.error("FileReader error:", error);
-      alert("Error reading file");
-    };
     reader.readAsDataURL(file);
-  };
+  } catch (err) {
+    console.error("Error checking NSFW:", err);
+    alert("Failed to check image NSFW status");
+  }
+};
+
 
   const handleTryOn = async () => {
     // Check authentication first

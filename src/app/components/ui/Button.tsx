@@ -30,15 +30,15 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variants = {
     primary:
-      "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white focus:ring-blue-500 active:from-blue-800 active:to-cyan-800 shadow-md hover:shadow-lg transform hover:scale-105 transition-all",
+      "bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 text-accent-content focus:ring-accent active:from-accent/60 active:to-error/60 shadow-md hover:shadow-lg transform hover:scale-105 transition-all",
     secondary:
-      "bg-gray-200 hover:bg-gray-300 text-gray-900 focus:ring-gray-400 active:bg-gray-400",
+      "bg-base-300 hover:bg-base-300/80 text-base-content focus:ring-base-content active:bg-base-300/60 border border-base-300",
     ghost:
-      "bg-transparent hover:bg-gray-100 text-gray-700 focus:ring-gray-300 active:bg-gray-200",
+      "bg-transparent hover:bg-base-200 text-base-content focus:ring-base-300 active:bg-base-300",
     danger:
-      "bg-red-500 hover:bg-red-600 text-white focus:ring-red-400 active:bg-red-700",
+      "bg-error hover:bg-error/80 text-error-content focus:ring-error active:bg-error/60",
     success:
-      "bg-green-600 hover:bg-green-700 text-white focus:ring-green-500 active:bg-green-800",
+      "bg-success hover:bg-success/80 text-success-content focus:ring-success active:bg-success/60",
   };
 
   const sizes = {

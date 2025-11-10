@@ -10,9 +10,6 @@ import { Header, Sidebar } from "../../../components";
 import { Menu, X } from "lucide-react";
 import itemData from "@/../public/item.json";
 
-// Path to worker.js in public folder
-const WORKER_PATH = "/worker.js";
-
 // Types for segmentation
 interface Point {
   point: [number, number];
@@ -51,9 +48,17 @@ const flattenCategoryData = () => {
 
 // Load data from JSON
 const CATEGORY_DATA = flattenCategoryData();
-const COLOR_DATA = itemData.colors;
+const COLOR_DATA = itemData.colors.map((c) => c.name);
 const SIZE_DATA = itemData.sizes.women; // Default to women, can add gender selection later
 const SEASON_DATA = itemData.seasons;
+
+// Helper function to get hex code for a color name
+const getColorHex = (colorName: string): string => {
+  const colorObj = itemData.colors.find(
+    (c) => c.name.toLowerCase() === colorName.toLowerCase()
+  );
+  return colorObj?.hex || "#CCCCCC"; // Default gray if not found
+};
 
 const WebcamDemo = () => {
   const { user } = useAuth();
@@ -70,6 +75,9 @@ const WebcamDemo = () => {
     "user"
   );
   const [isMobile, setIsMobile] = useState(false);
+  const [captureSource, setCaptureSource] = useState<
+    "webcam" | "device" | null
+  >(null);
 
   // Segmentation states
   const [showSegment, setShowSegment] = useState(false);
@@ -88,6 +96,9 @@ const WebcamDemo = () => {
   const [aiResult, setAiResult] = useState<string | null>(null); // AI-smoothed garment
   const [aiError, setAiError] = useState<string | null>(null); // Error from AI API
   const [isAIProcessing, setIsAIProcessing] = useState(false); // AI segmentation loading state
+
+  // Image editor states
+  //const [showImageEditor, setShowImageEditor] = useState(false);
 
   // Crop states
   const [showCropper, setShowCropper] = useState(false);
@@ -118,9 +129,54 @@ const WebcamDemo = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const maskCanvasRef = useRef<HTMLCanvasElement>(null);
+  //const maskCanvasRef = useRef<HTMLCanvasElement>(null);
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const deviceCameraInputRef = useRef<HTMLInputElement>(null);
+
+  // New state for photo guide carousel
+  const [currentGuideIndex, setCurrentGuideIndex] = useState(0);
+  const [showPhotoGuideModal, setShowPhotoGuideModal] = useState(false);
+
+  // Example images for photo guide carousel
+  const photoGuideImages = [
+    {
+      id: 1,
+      url: "/photoguide/example1.jpg", // Replace with your actual image paths
+      label: "Picture Example 1",
+      description: "Clear, well-lit garment on plain background",
+    },
+    {
+      id: 2,
+      url: "/photoguide/example2.jpg",
+      label: "Picture Example 2",
+      description: "Item laid flat, no wrinkles",
+    },
+    {
+      id: 3,
+      url: "/photoguide/example3.jpg",
+      label: "Picture Example 3",
+      description: "Full view of the garment",
+    },
+    {
+      id: 4,
+      url: "/photoguide/example4.jpg",
+      label: "Picture Example 4",
+      description: "Centered in frame",
+    },
+    {
+      id: 5,
+      url: "/photoguide/example5.jpg",
+      label: "Picture Example 5",
+      description: "No shadows or reflections",
+    },
+    {
+      id: 6,
+      url: "/photoguide/example6.jpg",
+      label: "Picture Example 6",
+      description: "High contrast for easy segmentation",
+    },
+  ];
 
   // Check authentication before loading UI
   useEffect(() => {
@@ -138,94 +194,6 @@ const WebcamDemo = () => {
 
     checkAuth();
   }, []);
-
-  // Load worker for segmentation
-  useEffect(() => {
-    const w = new Worker(WORKER_PATH, { type: "module" });
-    setWorker(w);
-    return () => w.terminate();
-  }, []);
-
-  // Check if model was previously preloaded
-  useEffect(() => {
-    const checkPreloadStatus = localStorage.getItem("sam-model-preloaded");
-    if (checkPreloadStatus === "true") {
-      setHasPreloaded(true);
-    }
-  }, []);
-
-  // Worker message handler for segmentation
-  useEffect(() => {
-    if (!worker) return;
-    worker.onmessage = (e) => {
-      const { type, data } = e.data;
-      if (type === "ready") {
-        setModelReady(true);
-        setSegmentStatus("Ready");
-      } else if (type === "preload_status") {
-        setPreloadProgress(data.progress || 0);
-        setPreloadMessage(data.message || "Loading...");
-      } else if (type === "preload_complete") {
-        setIsPreloading(false);
-        setHasPreloaded(true);
-        setPreloadMessage("Model cached successfully!");
-        localStorage.setItem("sam-model-preloaded", "true");
-        setTimeout(() => setPreloadMessage(""), 3000);
-      } else if (type === "segment_result") {
-        if (data === "start") setSegmentStatus("Extracting image embedding...");
-        else {
-          setSegmentStatus("Embedding extracted!");
-          setIsEncoded(true);
-        }
-      } else if (type === "decode_result") {
-        setIsDecoding(false);
-        if (!isEncoded) return;
-        const { mask: maskObj, scores } = data;
-        setScores(scores);
-        // Draw mask
-        if (maskCanvasRef.current && maskObj && maskObj.data) {
-          const canvas = maskCanvasRef.current;
-          const ctx = canvas.getContext("2d")!;
-
-          // Set canvas size to match mask dimensions
-          if (
-            canvas.width !== maskObj.width ||
-            canvas.height !== maskObj.height
-          ) {
-            canvas.width = maskObj.width;
-            canvas.height = maskObj.height;
-          }
-
-          // Create image data at mask size
-          const imageData = ctx.createImageData(canvas.width, canvas.height);
-
-          // Find best mask
-          const numMasks = scores.length;
-          let bestIdx = 0;
-          for (let i = 1; i < numMasks; ++i) {
-            if (scores[i] > scores[bestIdx]) bestIdx = i;
-          }
-
-          // Fill mask with color (semi-transparent blue)
-          const pixelData = imageData.data;
-          for (let i = 0; i < pixelData.length; i += 4) {
-            const pixelIndex = i / 4;
-            if (maskObj.data[numMasks * pixelIndex + bestIdx] === 1) {
-              pixelData[i] = 0; // red
-              pixelData[i + 1] = 114; // green
-              pixelData[i + 2] = 189; // blue
-              pixelData[i + 3] = 120; // alpha (was 255, now ~47% opacity)
-            }
-          }
-
-          // Draw image data to canvas
-          ctx.putImageData(imageData, 0, 0);
-          setLastMask(imageData);
-          setSegmentStatus(`Segment score: ${scores[bestIdx].toFixed(2)}`);
-        }
-      }
-    };
-  }, [worker, isEncoded]);
 
   // Detect if user is on mobile device
   useEffect(() => {
@@ -418,53 +386,19 @@ const WebcamDemo = () => {
     fileInputRef.current?.click();
   };
 
-  // Function to start segmentation mode
-  const startSegmentation = () => {
-    // Check if model is preloaded
-    if (!hasPreloaded) {
-      alert(
-        "Please preload the AI model first by clicking the 'Preload Model' button at the top of the page."
-      );
-      return;
-    }
-
-    setShowSegment(true);
-    setSegmentStatus("Loading model...");
-    setPoints([]);
-    setIsEncoded(false);
-    setLastMask(null);
-    setScores(null);
-
-    // Get image dimensions
-    if (capturedImage) {
-      const img = new window.Image();
-      img.onload = () => {
-        setImageDims({ w: img.width, h: img.height });
-        // Send to worker for embedding
-        if (worker) {
-          worker.postMessage({ type: "segment", data: capturedImage });
-        }
-      };
-      img.src = capturedImage;
-    }
+  // Function to trigger device camera (mobile)
+  const triggerDeviceCamera = () => {
+    deviceCameraInputRef.current?.click();
   };
 
   interface CleanGarmentResponse {
     imageBase64?: string;
+    colors?: string[];
     message?: string;
     error?: string;
   }
 
   const startAISegmentation = async () => {
-    if (!hasPreloaded) {
-      alert("Please preload the AI model first.");
-      return;
-    }
-    if (!capturedImage) {
-      alert("Please capture or upload an image first.");
-      return;
-    }
-
     try {
       // Set loading state
       setIsAIProcessing(true);
@@ -522,6 +456,32 @@ const WebcamDemo = () => {
       setSegmentedOutput(`data:image/png;base64,${data.imageBase64}`);
       setSegmentStatus("AI garment processing complete ✅");
 
+      // Process colors from API response
+      if (data.colors && Array.isArray(data.colors) && data.colors.length > 0) {
+        console.log("🎨 Colors detected from garment:", data.colors);
+
+        // Filter colors: only keep colors that exist in item.json
+        const validColors = data.colors.filter((apiColor) => {
+          const colorExists = itemData.colors.some(
+            (jsonColor) =>
+              jsonColor.name.toLowerCase() === apiColor.toLowerCase()
+          );
+          if (!colorExists) {
+            console.log(
+              `⚠️  Color "${apiColor}" not found in item.json, skipping...`
+            );
+          }
+          return colorExists;
+        });
+
+        if (validColors.length > 0) {
+          console.log("✅ Auto-selecting matched colors:", validColors);
+          setSelectedColors(validColors);
+        } else {
+          console.log("ℹ️  No matching colors found in item.json");
+        }
+      }
+
       console.log("✅ AI garment segmentation successful!");
     } catch (error) {
       console.error("❌ Error during AI segmentation:", error);
@@ -536,6 +496,163 @@ const WebcamDemo = () => {
       alert(errorMessage);
     } finally {
       // Clear loading state
+      setIsAIProcessing(false);
+    }
+  };
+
+  // Handle AI-Segmented Photo (Background Removal)
+  const handleAISegmentedPhoto = async () => {
+    if (!capturedImage) {
+      alert("Please capture or upload an image first.");
+      return;
+    }
+
+    if (!user) {
+      alert("User not found. Please log in again.");
+      return;
+    }
+
+    try {
+      setIsAIProcessing(true);
+      setSegmentStatus("Processing image with AI segmentation...");
+      setSegmentedOutput(null);
+
+      // Get access token from localStorage
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        throw new Error("Authentication token not found. Please log in again.");
+      }
+
+      // Convert data URL to File with improved error handling
+      let blob: Blob;
+      try {
+        const response = await fetch(capturedImage);
+        if (!response.ok) {
+          throw new Error("Failed to load captured image data");
+        }
+        blob = await response.blob();
+        if (blob.size === 0) {
+          throw new Error("Captured image is empty");
+        }
+      } catch (error) {
+        throw new Error(
+          `Failed to prepare image: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`
+        );
+      }
+
+      const file = new File([blob], "captured-image.png", {
+        type: "image/png",
+      });
+
+      const formData = new FormData();
+      formData.append("userId", user.id.toString());
+      formData.append("imageFile", file);
+
+      console.log(
+        "🤖 Sending AI-Segmented Photo request... (File size:",
+        file.size,
+        "bytes)"
+      );
+
+      // Call the REMOVE_BACKGROUND API endpoint with timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 1200000); // 2 minute timeout
+
+      try {
+        const apiResponse = await fetch(API_ENDPOINTS.ITEM.REMOVE_BACKGROUND, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+        console.log("📡 Response status:", apiResponse.status);
+
+        if (!apiResponse.ok) {
+          const contentType = apiResponse.headers.get("content-type");
+          let errorMessage = `API error: ${apiResponse.status}`;
+
+          try {
+            if (contentType?.includes("application/json")) {
+              const errorData = await apiResponse.json();
+              errorMessage =
+                errorData.error || errorData.message || errorMessage;
+            } else {
+              const text = await apiResponse.text();
+              errorMessage = text || errorMessage;
+            }
+          } catch (e) {
+            // If response body can't be parsed, use status message
+            errorMessage = `API error: ${apiResponse.status} ${apiResponse.statusText}`;
+          }
+
+          throw new Error(errorMessage);
+        }
+
+        const contentType = apiResponse.headers.get("content-type");
+        if (!contentType?.includes("application/json")) {
+          const text = await apiResponse.text();
+          throw new Error(
+            `Invalid response format. Expected JSON but got: ${text.substring(
+              0,
+              100
+            )}`
+          );
+        }
+
+        const data = await apiResponse.json();
+
+        // Check if response indicates success
+        if (!data.success || !data.data?.imageBase64) {
+          throw new Error(
+            data.error ||
+              data.message ||
+              "No processed image returned from server"
+          );
+        }
+
+        // Validate base64 data
+        if (!data.data.imageBase64 || data.data.imageBase64.length === 0) {
+          throw new Error("Processed image data is empty");
+        }
+
+        // Success - set the segmented output
+        setSegmentedOutput(`data:image/png;base64,${data.data.imageBase64}`);
+        setSegmentStatus("AI segmentation complete ✅");
+
+        console.log("✅ AI-Segmented Photo successful!");
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+
+        // Handle abort/timeout specifically
+        if (
+          fetchError instanceof DOMException &&
+          fetchError.name === "AbortError"
+        ) {
+          throw new Error(
+            "Request timed out after 2 minutes. The image processing is taking too long. Please try again or use a smaller/simpler image."
+          );
+        }
+
+        throw fetchError;
+      }
+    } catch (error) {
+      console.error("❌ Error during AI segmentation:", error);
+
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "AI segmentation failed. Please try again.";
+
+      setError(errorMessage);
+      setSegmentStatus("AI segmentation failed ❌");
+      alert(errorMessage);
+    } finally {
       setIsAIProcessing(false);
     }
   };
@@ -559,22 +676,6 @@ const WebcamDemo = () => {
       worker.postMessage({ type: "decode", data: points });
     }
   }, [points, isEncoded, worker, showSegment]);
-
-  // Clear points and mask
-  const handleClearPoints = () => {
-    setPoints([]);
-    setLastMask(null);
-    setScores(null);
-    if (maskCanvasRef.current)
-      maskCanvasRef.current
-        .getContext("2d")
-        ?.clearRect(
-          0,
-          0,
-          maskCanvasRef.current.width,
-          maskCanvasRef.current.height
-        );
-  };
 
   // Generate segmented output
   const handleGenerateSegment = async () => {
@@ -865,15 +966,30 @@ const WebcamDemo = () => {
     // You can implement specific actions here
   };
 
+  // Add carousel navigation functions:
+  const nextGuideImage = () => {
+    setCurrentGuideIndex((prev) => (prev + 1) % photoGuideImages.length);
+  };
+
+  const prevGuideImage = () => {
+    setCurrentGuideIndex((prev) =>
+      prev === 0 ? photoGuideImages.length - 1 : prev - 1
+    );
+  };
+
+  const goToGuideImage = (index: number) => {
+    setCurrentGuideIndex(index);
+  };
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-base-100">
       {/* Authentication Error */}
       {authError && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
-          <div className="max-w-md mx-4 p-6 bg-red-50 rounded-xl border border-red-200 shadow-2xl">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="max-w-md mx-4 p-6 bg-error/10 rounded-xl border border-error text-error shadow-2xl">
+            <div className="w-16 h-16 bg-error/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg
-                className="w-8 h-8 text-red-600"
+                className="w-8 h-8 text-error"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -886,15 +1002,15 @@ const WebcamDemo = () => {
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2 text-center">
+            <h3 className="text-lg font-semibold text-base-content mb-2 text-center">
               Authentication Required
             </h3>
-            <p className="text-sm text-gray-600 mb-4 text-center">
+            <p className="text-sm text-base-content/70 mb-4 text-center">
               {authError}
             </p>
             <button
               onClick={() => router.push("/login")}
-              className="w-full px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
+              className="w-full px-6 py-2 bg-error hover:bg-error/90 text-error-content rounded-lg font-medium transition-colors"
             >
               Go to Login
             </button>
@@ -944,20 +1060,22 @@ const WebcamDemo = () => {
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-y-auto bg-gray-50">
+        <div className="flex-1 overflow-y-auto bg-base-100">
           {/* Mobile Menu Toggle - Only visible on mobile */}
-          <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b sticky top-0 z-30">
+          <div className="lg:hidden flex items-center justify-between p-4 bg-base-100 border-b border-base-300 sticky top-0 z-30">
             <button
               onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              className="p-2 hover:bg-base-200 rounded-lg transition-colors"
             >
               {isMobileSidebarOpen ? (
-                <X size={24} className="text-gray-600" />
+                <X size={24} className="text-base-content/60" />
               ) : (
-                <Menu size={24} className="text-gray-600" />
+                <Menu size={24} className="text-base-content/60" />
               )}
             </button>
-            <h1 className="text-xl font-semibold text-gray-800">New Item</h1>
+            <h1 className="text-xl font-semibold text-base-content">
+              New Item
+            </h1>
             <div className="w-10"></div> {/* Spacer for centering */}
           </div>
 
@@ -971,9 +1089,9 @@ const WebcamDemo = () => {
             >
               {/* Hero Section - Tablet/Desktop only */}
               <div className="text-center mb-6 sm:mb-8 hidden lg:block">
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-purple-400 to-blue-500 rounded-full mb-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-accent to-error rounded-full mb-4">
                   <svg
-                    className="w-8 h-8 text-white"
+                    className="w-8 h-8 text-accent-content"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -986,22 +1104,22 @@ const WebcamDemo = () => {
                     />
                   </svg>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
+                <h1 className="text-3xl sm:text-4xl font-bold text-base-content mb-2">
                   Add New Item
                 </h1>
-                <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                <p className="text-lg text-base-content/60 max-w-2xl mx-auto">
                   Capture or upload garment photo to your virutal wardrobe
                 </p>
               </div>
 
-              <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl border border-gray-100 overflow-hidden">
+              <div className="bg-base-100 rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl border border-base-300 overflow-hidden">
                 {/* Header with gradient */}
-                <div className="bg-gradient-to-r from-purple-50 to-blue-50 px-4 sm:px-6 py-4 border-b border-gray-200">
+                <div className="bg-base-200 px-4 sm:px-6 py-4 border-b border-base-300">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-accent to-error rounded-lg flex items-center justify-center">
                         <svg
-                          className="w-5 h-5 sm:w-6 sm:h-6 text-white"
+                          className="w-5 h-5 sm:w-6 sm:h-6 text-accent-content"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -1012,86 +1130,57 @@ const WebcamDemo = () => {
                             strokeWidth={2}
                             d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
                           />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
                         </svg>
                       </div>
                       <div>
-                        <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                        <h2 className="text-lg sm:text-xl font-bold text-base-content">
                           Webcam Capture
                         </h2>
-                        <p className="text-xs sm:text-sm text-gray-600">
+                        <p className="text-xs sm:text-sm text-base-content/60">
                           Take a photo or upload an image
                         </p>
                       </div>
                     </div>
+                    {/* Photo Guide Button - Small, on the right */}
+                    <button
+                      onClick={() => setShowPhotoGuideModal(true)}
+                      className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 text-accent-content rounded-lg font-medium text-sm sm:text-base transition-all shadow-md hover:shadow-lg flex-shrink-0"
+                      title="View Photo Guide"
+                    >
+                      <svg
+                        className="w-4 h-4 sm:w-5 sm:h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                        />
+                      </svg>
+                      <span className="hidden sm:inline">Guide</span>
+                    </button>
                   </div>
                 </div>
 
                 {/* Main Content Area */}
                 <div className="p-4 sm:p-6">
-                  {/* Content continues */}
-
-                  {/* Model Preload Section */}
-                  {!hasPreloaded && !isPreloading && (
-                    <div className="mb-4 sm:mb-6 bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-purple-200 rounded-xl p-4 sm:p-5">
-                      <div className="flex items-start space-x-3 sm:space-x-4">
-                        <div className="flex-shrink-0">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                            <svg
-                              className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M13 10V3L4 14h7v7l9-11h-7z"
-                              />
-                            </svg>
-                          </div>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-sm sm:text-base font-semibold text-purple-900 mb-1">
-                            First Time Here? Preload AI Model
-                          </h3>
-                          <p className="text-xs sm:text-sm text-purple-700 mb-3">
-                            Download and cache the segmentation model for faster
-                            performance. This only needs to be done once and
-                            will be stored in your browser.
-                          </p>
-                          <button
-                            onClick={handlePreloadModel}
-                            className="inline-flex items-center px-4 sm:px-5 py-2 sm:py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-semibold rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
-                          >
-                            <svg
-                              className="w-4 h-4 mr-2"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                              />
-                            </svg>
-                            Preload Model (~10-30 MB)
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
                   {/* Preload Progress */}
                   {isPreloading && (
-                    <div className="mb-4 sm:mb-6 bg-blue-50 border-2 border-blue-200 rounded-xl p-4 sm:p-5">
+                    <div className="mb-4 sm:mb-6 bg-info/10 border-2 border-info rounded-xl p-4 sm:p-5">
                       <div className="flex items-start space-x-3 sm:space-x-4">
                         <div className="flex-shrink-0">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-info/20 rounded-full flex items-center justify-center">
                             <svg
-                              className="w-6 h-6 sm:w-7 sm:h-7 text-blue-600 animate-spin"
+                              className="w-6 h-6 sm:w-7 sm:h-7 text-info animate-spin"
                               fill="none"
                               viewBox="0 0 24 24"
                             >
@@ -1112,16 +1201,16 @@ const WebcamDemo = () => {
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-sm sm:text-base font-semibold text-blue-900 mb-2">
+                          <h3 className="text-sm sm:text-base font-semibold text-info mb-2">
                             {preloadMessage}
                           </h3>
-                          <div className="w-full bg-blue-200 rounded-full h-3 overflow-hidden shadow-inner">
+                          <div className="w-full bg-base-300 rounded-full h-3 overflow-hidden shadow-inner">
                             <div
-                              className="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full transition-all duration-300 ease-out"
+                              className="bg-gradient-to-r from-accent to-error h-3 rounded-full transition-all duration-300 ease-out"
                               style={{ width: `${preloadProgress}%` }}
                             />
                           </div>
-                          <p className="text-xs sm:text-sm text-blue-700 mt-2 font-medium">
+                          <p className="text-xs sm:text-sm text-info mt-2 font-medium">
                             {preloadProgress}% complete
                           </p>
                         </div>
@@ -1131,11 +1220,11 @@ const WebcamDemo = () => {
 
                   {/* Preload Success */}
                   {hasPreloaded && !isPreloading && preloadMessage && (
-                    <div className="mb-4 sm:mb-6 bg-green-50 border-2 border-green-200 rounded-xl p-4">
+                    <div className="mb-4 sm:mb-6 bg-success/10 border-2 border-success rounded-xl p-4">
                       <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-success/20 rounded-full flex items-center justify-center flex-shrink-0">
                           <svg
-                            className="w-5 h-5 sm:w-6 sm:h-6 text-green-600"
+                            className="w-5 h-5 sm:w-6 sm:h-6 text-success"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -1148,7 +1237,7 @@ const WebcamDemo = () => {
                             />
                           </svg>
                         </div>
-                        <p className="text-sm sm:text-base font-medium text-green-800">
+                        <p className="text-sm sm:text-base font-medium text-success">
                           {preloadMessage}
                         </p>
                       </div>
@@ -1157,9 +1246,9 @@ const WebcamDemo = () => {
 
                   {/* Mobile indicator */}
                   {isMobile && (
-                    <div className="mb-4 bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-3 sm:p-4">
-                      <div className="flex items-center justify-center text-purple-700 text-xs sm:text-sm">
-                        <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                    <div className="mb-4 bg-accent/10 border-2 border-accent rounded-xl p-3 sm:p-4">
+                      <div className="flex items-center justify-center text-accent text-xs sm:text-sm">
+                        <div className="w-8 h-8 bg-accent/20 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
                           <svg
                             className="w-4 h-4 sm:w-5 sm:h-5"
                             fill="none"
@@ -1183,12 +1272,12 @@ const WebcamDemo = () => {
 
                   {/* Error message */}
                   {error && (
-                    <div className="mb-4 bg-red-50 border-2 border-red-200 rounded-xl p-4 sm:p-5">
+                    <div className="mb-4 bg-error/10 border-2 border-error rounded-xl p-4 sm:p-5">
                       <div className="flex space-x-3 sm:space-x-4">
                         <div className="flex-shrink-0">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-100 rounded-full flex items-center justify-center">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-error/20 rounded-full flex items-center justify-center">
                             <svg
-                              className="w-5 h-5 sm:w-6 sm:h-6 text-red-600"
+                              className="w-5 h-5 sm:w-6 sm:h-6 text-error"
                               viewBox="0 0 20 20"
                               fill="currentColor"
                             >
@@ -1201,10 +1290,10 @@ const WebcamDemo = () => {
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-sm sm:text-base font-semibold text-red-900 mb-1">
+                          <h3 className="text-sm sm:text-base font-semibold text-error mb-1">
                             Webcam Access Error
                           </h3>
-                          <p className="text-xs sm:text-sm text-red-700">
+                          <p className="text-xs sm:text-sm text-error">
                             {error}
                           </p>
                         </div>
@@ -1218,7 +1307,7 @@ const WebcamDemo = () => {
                       capturedImage ? "hidden" : ""
                     }`}
                   >
-                    <div className="relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl overflow-hidden w-full max-w-3xl shadow-2xl border border-gray-700">
+                    <div className="relative bg-base-300 rounded-2xl overflow-hidden w-full max-w-3xl shadow-2xl border border-base-300">
                       {isStreamActive ? (
                         <>
                           <video
@@ -1241,7 +1330,7 @@ const WebcamDemo = () => {
                               <button
                                 onClick={switchCamera}
                                 disabled={isLoading}
-                                className="p-3 sm:p-3.5 bg-white/95 hover:bg-white text-gray-800 rounded-full shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-110 hover:shadow-2xl backdrop-blur-sm border border-gray-200"
+                                className="p-3 sm:p-3.5 bg-base-100/95 hover:bg-base-100 text-base-content rounded-full shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-110 hover:shadow-2xl backdrop-blur-sm border border-base-300"
                                 title="Flip Camera"
                               >
                                 <svg
@@ -1260,10 +1349,11 @@ const WebcamDemo = () => {
                               </button>
                             )}
 
-                            {/* Capture Photo - Large center button */}
+                            {/* Capture Photo Button */}
                             <button
                               onClick={capturePhoto}
-                              className="p-4 sm:p-5 bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-full shadow-2xl transition-all hover:scale-110 hover:shadow-green-500/50 border-2 border-white/20"
+                              disabled={isLoading}
+                              className="p-4 sm:p-5 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 text-accent-content rounded-full shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-110 hover:shadow-2xl border border-accent-content/20"
                               title="Capture Photo"
                             >
                               <svg
@@ -1275,22 +1365,22 @@ const WebcamDemo = () => {
                                 <path
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  strokeWidth={2.5}
+                                  strokeWidth={2}
                                   d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
                                 />
                                 <path
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  strokeWidth={2.5}
+                                  strokeWidth={2}
                                   d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
                                 />
                               </svg>
                             </button>
 
-                            {/* Stop Camera */}
+                            {/* Stop Stream Button */}
                             <button
                               onClick={stopVideoStream}
-                              className="p-3 sm:p-3.5 bg-gradient-to-br from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white rounded-full shadow-xl transition-all hover:scale-110 hover:shadow-2xl border border-white/20"
+                              className="p-3 sm:p-3.5 bg-base-100/95 hover:bg-base-100 text-base-content rounded-full shadow-xl transition-all hover:scale-110 hover:shadow-2xl backdrop-blur-sm border border-base-300"
                               title="Stop Camera"
                             >
                               <svg
@@ -1302,7 +1392,7 @@ const WebcamDemo = () => {
                                 <path
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  strokeWidth={2.5}
+                                  strokeWidth={2}
                                   d="M6 18L18 6M6 6l12 12"
                                 />
                               </svg>
@@ -1310,12 +1400,55 @@ const WebcamDemo = () => {
                           </div>
                         </>
                       ) : (
+                        <div className="flex items-center justify-center h-96">
+                          <p className="text-base-content/60 text-lg">
+                            Camera not active
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Control buttons - Below video */}
+                  {!capturedImage && (
+                    <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4 mt-4 sm:mt-6">
+                      {!isStreamActive ? (
                         <>
-                          <div className="w-full h-96 flex items-center justify-center text-gray-400 bg-gradient-to-br from-gray-800/50 to-gray-900/50">
-                            <div className="text-center px-4">
-                              <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6 backdrop-blur-sm border border-gray-600/50">
+                          <button
+                            onClick={() => {
+                              enableVideoStream();
+                              setCaptureSource("webcam");
+                            }}
+                            disabled={isLoading}
+                            className="px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 text-accent-content rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transform hover:scale-105"
+                          >
+                            {isLoading ? (
+                              <>
                                 <svg
-                                  className="w-10 h-10 sm:w-12 sm:h-12 text-gray-300"
+                                  className="animate-spin h-5 w-5 sm:h-6 sm:w-6"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  />
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  />
+                                </svg>
+                                <span>Starting...</span>
+                              </>
+                            ) : (
+                              <>
+                                <svg
+                                  className="w-5 h-5 sm:w-6 sm:h-6"
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1323,98 +1456,69 @@ const WebcamDemo = () => {
                                   <path
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                                    strokeWidth={2}
+                                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"
                                   />
                                 </svg>
-                              </div>
-                              <p className="text-base sm:text-lg font-medium text-gray-300">
-                                Start camera or upload an image
-                              </p>
-                              <p className="text-xs sm:text-sm text-gray-500 mt-2">
-                                Capture your garment to get started
-                              </p>
-                            </div>
-                          </div>
+                                <span>Start Webcam</span>
+                              </>
+                            )}
+                          </button>
 
-                          {/* Start Camera and Upload Image buttons overlay */}
-                          <div className="absolute bottom-4 sm:bottom-6 left-0 right-0 flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 px-4">
-                            <button
-                              onClick={() => enableVideoStream()}
-                              disabled={isLoading}
-                              className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-full shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 font-semibold flex items-center justify-center gap-2 border border-white/20"
+                          <button
+                            onClick={triggerFileUpload}
+                            className="px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 text-accent-content rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transform hover:scale-105"
+                          >
+                            <svg
+                              className="w-5 h-5 sm:w-6 sm:h-6"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
                             >
-                              <svg
-                                className="w-5 h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                                />
-                              </svg>
-                              <span className="text-sm sm:text-base">
-                                {isLoading
-                                  ? "Requesting Access..."
-                                  : "Start Camera"}
-                              </span>
-                            </button>
-
-                            <button
-                              onClick={triggerFileUpload}
-                              disabled={isLoading}
-                              className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-full shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 font-semibold flex items-center justify-center gap-2 border border-white/20"
-                            >
-                              <svg
-                                className="w-5 h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                />
-                              </svg>
-                              <span className="text-sm sm:text-base">
-                                Upload Image
-                              </span>
-                            </button>
-                          </div>
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                              />
+                            </svg>
+                            <span>Upload Image</span>
+                          </button>
                         </>
-                      )}
+                      ) : null}
                     </div>
-                  </div>
+                  )}
 
-                  {/* Hidden canvas for capturing */}
-                  <canvas ref={canvasRef} style={{ display: "none" }} />
-
-                  {/* Hidden file input for image upload */}
+                  {/* Hidden file inputs */}
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     onChange={handleImageUpload}
-                    style={{ display: "none" }}
+                    className="hidden"
+                  />
+                  <input
+                    ref={deviceCameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleImageUpload}
+                    className="hidden"
                   />
 
+                  {/* Hidden canvas for capturing */}
+                  <canvas ref={canvasRef} className="hidden" />
                   {/* Captured image display and download - Replaces webcam view - Hidden when segmented output is shown */}
                   {capturedImage && !segmentedOutput && (
                     <div className="flex justify-center">
-                      <div className="bg-white rounded-2xl shadow-2xl p-4 sm:p-6 border border-gray-200 w-full max-w-4xl">
+                      <div className="bg-base-100 rounded-2xl shadow-2xl p-4 sm:p-6 border border-base-300 w-full max-w-4xl">
                         {/* Header with gradient */}
-                        <div className="bg-gradient-to-r from-green-50 to-emerald-50 px-4 sm:px-5 py-3 sm:py-4 rounded-xl mb-4 sm:mb-6 border border-green-200">
+                        <div className="bg-success/10 px-4 sm:px-5 py-3 sm:py-4 rounded-xl mb-4 sm:mb-6 border border-success/20">
                           <div className="flex justify-between items-center">
                             <div className="flex items-center space-x-3">
-                              <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center flex-shrink-0">
+                              <div className="w-10 h-10 bg-success/20 rounded-full flex items-center justify-center flex-shrink-0">
                                 <svg
-                                  className="w-6 h-6 text-white"
+                                  className="w-6 h-6 text-success"
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1437,12 +1541,12 @@ const WebcamDemo = () => {
                                 </svg>
                               </div>
                               <div>
-                                <h3 className="text-base sm:text-lg font-bold text-gray-900">
+                                <h3 className="text-base sm:text-lg font-bold text-base-content">
                                   {showSegment
                                     ? "Segment Photo"
                                     : "Photo Captured"}
                                 </h3>
-                                <p className="text-xs sm:text-sm text-gray-600">
+                                <p className="text-xs sm:text-sm text-base-content/60">
                                   {showSegment
                                     ? "Click to mark the garment"
                                     : "Ready for processing"}
@@ -1451,7 +1555,7 @@ const WebcamDemo = () => {
                             </div>
                             <button
                               onClick={clearPhoto}
-                              className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all"
+                              className="p-2 text-base-content/60 hover:text-base-content hover:bg-base-200 rounded-lg transition-all"
                               title="Clear photo and return to webcam"
                             >
                               <svg
@@ -1473,8 +1577,8 @@ const WebcamDemo = () => {
 
                         {/* Segmentation status */}
                         {showSegment && (
-                          <div className="mb-3 sm:mb-4 bg-blue-50 border border-blue-200 rounded-lg px-3 sm:px-4 py-2 sm:py-3">
-                            <p className="text-xs sm:text-sm text-blue-800 font-medium">
+                          <div className="mb-3 sm:mb-4 bg-info/10 border border-info/20 rounded-lg px-3 sm:px-4 py-2 sm:py-3">
+                            <p className="text-xs sm:text-sm text-info font-medium">
                               {segmentStatus}
                             </p>
                           </div>
@@ -1486,20 +1590,20 @@ const WebcamDemo = () => {
                               <img
                                 src={capturedImage}
                                 alt="Captured"
-                                className="w-full rounded-xl border border-gray-200"
+                                className="w-full rounded-xl border border-base-300"
                               />
 
                               {/* AI Processing Overlay */}
                               {isAIProcessing && (
-                                <div className="absolute inset-0 bg-gradient-to-br from-purple-900/90 to-blue-900/90 backdrop-blur-sm flex items-center justify-center rounded-xl">
+                                <div className="absolute inset-0 bg-base-content/90 backdrop-blur-sm flex items-center justify-center rounded-xl">
                                   <div className="text-center px-4">
                                     {/* Spinning wheel with gradient */}
                                     <div className="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4 sm:mb-6">
-                                      <div className="absolute inset-0 border-4 border-white/20 rounded-full"></div>
-                                      <div className="absolute inset-0 border-4 border-t-transparent border-r-transparent border-white rounded-full animate-spin"></div>
-                                      <div className="absolute inset-2 bg-gradient-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center">
+                                      <div className="absolute inset-0 border-4 border-base-100/20 rounded-full"></div>
+                                      <div className="absolute inset-0 border-4 border-t-transparent border-r-transparent border-base-100 rounded-full animate-spin"></div>
+                                      <div className="absolute inset-2 bg-gradient-to-br from-accent to-error rounded-full flex items-center justify-center">
                                         <svg
-                                          className="w-8 h-8 sm:w-10 sm:h-10 text-white"
+                                          className="w-8 h-8 sm:w-10 sm:h-10 text-accent-content"
                                           fill="none"
                                           viewBox="0 0 24 24"
                                           stroke="currentColor"
@@ -1513,10 +1617,10 @@ const WebcamDemo = () => {
                                         </svg>
                                       </div>
                                     </div>
-                                    <p className="text-white text-base sm:text-lg font-bold mb-2">
+                                    <p className="text-base-100 text-base sm:text-lg font-bold mb-2">
                                       AI Processing
                                     </p>
-                                    <p className="text-blue-200 text-xs sm:text-sm">
+                                    <p className="text-base-100/70 text-xs sm:text-sm">
                                       Analyzing your garment...
                                     </p>
                                   </div>
@@ -1531,7 +1635,7 @@ const WebcamDemo = () => {
                                 maxWidth: imageDims
                                   ? Math.min(imageDims.w, 800)
                                   : 800,
-                                border: "2px dashed #cbd5e1",
+                                border: "2px dashed var(--bc)",
                                 borderRadius: "8px",
                               }}
                             >
@@ -1565,7 +1669,9 @@ const WebcamDemo = () => {
                                       top: `${pt.point[1] * 100}%`,
                                       transform: "translate(-50%, -50%)",
                                       color:
-                                        pt.label === 1 ? "#0072bd" : "#e53e3e",
+                                        pt.label === 1
+                                          ? "var(--su)"
+                                          : "var(--er)",
                                       fontWeight: "bold",
                                       fontSize: 24,
                                       pointerEvents: "none",
@@ -1574,18 +1680,6 @@ const WebcamDemo = () => {
                                     {pt.label === 1 ? "★" : "✖"}
                                   </span>
                                 ))}
-                                {/* Mask canvas overlay */}
-                                <canvas
-                                  ref={maskCanvasRef}
-                                  style={{
-                                    position: "absolute",
-                                    left: 0,
-                                    top: 0,
-                                    width: "100%",
-                                    height: "100%",
-                                    pointerEvents: "none",
-                                  }}
-                                />
                               </div>
                             </div>
                           )}
@@ -1595,30 +1689,10 @@ const WebcamDemo = () => {
                         {!showSegment ? (
                           <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
                             <button
-                              onClick={downloadPhoto}
-                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105"
-                            >
-                              <svg
-                                className="w-4 h-4 sm:w-5 sm:h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                                />
-                              </svg>
-                              Download Photo
-                            </button>
-
-                            <button
                               onClick={() => {
                                 setShowCropper(true);
                               }}
-                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105"
+                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105"
                             >
                               <svg
                                 className="w-4 h-4 sm:w-5 sm:h-5"
@@ -1630,60 +1704,15 @@ const WebcamDemo = () => {
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
                                   strokeWidth={2}
-                                  d="M4 16l2.586-2.586a2 2 0 012.828 0L16 20m-2-2l1.586-1.586a2 2 0 012.828 0L20 18m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                  d="M4 16l2.586-2.586a2 2 0 012.828 0L16 20m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                                 />
                               </svg>
                               Crop Image
                             </button>
 
                             <button
-                              onClick={startSegmentation}
-                              disabled={!hasPreloaded}
-                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
-                              title={
-                                !hasPreloaded
-                                  ? "Please preload the model first"
-                                  : ""
-                              }
-                            >
-                              <svg
-                                className="w-4 h-4 sm:w-5 sm:h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"
-                                />
-                              </svg>
-                              <span>Segment Photo</span>
-                              {!hasPreloaded && (
-                                <svg
-                                  className="w-4 h-4 text-yellow-300"
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
-                              )}
-                            </button>
-
-                            <button
                               onClick={startAISegmentation}
-                              disabled={!hasPreloaded}
-                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
-                              title={
-                                !hasPreloaded
-                                  ? "Please preload the model first"
-                                  : ""
-                              }
+                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-error to-error/80 hover:from-error/90 hover:to-error/70 text-error-content rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
                             >
                               <svg
                                 className="w-4 h-4 sm:w-5 sm:h-5"
@@ -1698,59 +1727,79 @@ const WebcamDemo = () => {
                                   d="M13 10V3L4 14h7v7l9-11h-7z"
                                 />
                               </svg>
-                              <span className="hidden sm:inline">
-                                Segment AI
-                              </span>
-                              <span className="sm:hidden">AI Segment</span>
-                              {!hasPreloaded && (
-                                <svg
-                                  className="w-4 h-4 text-yellow-300"
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
+                              <span className=" sm:inline">AI Gen Ảnh </span>
+                              <span className="sm:hidden">AI Gen Ảnh </span>
+                            </button>
+                            <button
+                              onClick={handleAISegmentedPhoto}
+                              disabled={isAIProcessing}
+                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-accent to-accent/80 hover:from-accent/90 hover:to-accent/70 text-accent-content rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
+                              title="Use AI to segment the photo background"
+                            >
+                              {isAIProcessing ? (
+                                <>
+                                  <svg
+                                    className="w-4 h-4 sm:w-5 sm:h-5 animate-spin"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <circle
+                                      className="opacity-25"
+                                      cx="12"
+                                      cy="12"
+                                      r="10"
+                                      stroke="currentColor"
+                                      strokeWidth="4"
+                                      fill="none"
+                                    />
+                                    <path
+                                      className="opacity-75"
+                                      fill="currentColor"
+                                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                    />
+                                  </svg>
+                                  <span>Đang xử lí...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <svg
+                                    className="w-4 h-4 sm:w-5 sm:h-5"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                    />
+                                  </svg>
+                                  <span className="hidden sm:inline">
+                                    AI Xóa Phông
+                                  </span>
+                                  <span className="sm:hidden">
+                                    AI Xóa Phông
+                                  </span>
+                                </>
                               )}
                             </button>
 
                             <button
                               onClick={clearPhoto}
-                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105"
+                              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 border border-base-300"
                             >
-                              Clear
+                              Xóa ảnh
                             </button>
                           </div>
                         ) : (
                           <div>
                             <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
-                              <button
-                                onClick={handleClearPoints}
-                                disabled={points.length === 0}
-                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 flex items-center justify-center gap-2"
-                              >
-                                <svg
-                                  className="w-4 h-4 sm:w-5 sm:h-5"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                  />
-                                </svg>
-                                Clear Points
-                              </button>
+                              // ...existing code...
                               <button
                                 onClick={handleGenerateSegment}
                                 disabled={!lastMask}
-                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 flex items-center justify-center gap-2"
+                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 flex items-center justify-center gap-2"
                               >
                                 <svg
                                   className="w-4 h-4 sm:w-5 sm:h-5"
@@ -1765,13 +1814,13 @@ const WebcamDemo = () => {
                                     d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                                   />
                                 </svg>
-                                Generate Segment
+                                Tạo phân đoạn
                               </button>
                               <button
                                 onClick={() => setShowSegment(false)}
-                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white rounded-lg transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105"
+                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 border border-base-300"
                               >
-                                Back to Photo
+                                Quay lại Ảnh chụp
                               </button>
                             </div>
                           </div>
@@ -1779,10 +1828,10 @@ const WebcamDemo = () => {
 
                         {/* Model Not Preloaded Warning */}
                         {!showSegment && !hasPreloaded && (
-                          <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                          <div className="mt-4 bg-warning/10 border border-warning/20 rounded-lg p-3">
                             <div className="flex items-start">
                               <svg
-                                className="h-5 w-5 text-yellow-600 mr-2 mt-0.5"
+                                className="h-5 w-5 text-warning mr-2 mt-0.5"
                                 fill="currentColor"
                                 viewBox="0 0 20 20"
                               >
@@ -1793,10 +1842,10 @@ const WebcamDemo = () => {
                                 />
                               </svg>
                               <div className="flex-1">
-                                <p className="text-sm text-yellow-800">
+                                <p className="text-sm text-warning">
                                   <strong>Segmentation feature locked.</strong>{" "}
                                   Please preload the AI model first (scroll up
-                                  to the purple banner).
+                                  to the accent banner).
                                 </p>
                               </div>
                             </div>
@@ -1809,14 +1858,14 @@ const WebcamDemo = () => {
                   {/* Segmented Output Display - Replaces captured photo view */}
                   {segmentedOutput && (
                     <div className="flex justify-center">
-                      <div className="bg-white rounded-lg shadow-md p-6 border-2 border-blue-500 w-full max-w-4xl">
+                      <div className="bg-base-100 rounded-lg shadow-md p-6 border-2 border-accent w-full max-w-4xl">
                         <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-xl font-semibold text-gray-800">
+                          <h3 className="text-xl font-semibold text-base-content">
                             Segmented Output
                           </h3>
                           <button
                             onClick={() => setSegmentedOutput(null)}
-                            className="text-gray-500 hover:text-gray-700 transition-colors"
+                            className="text-base-content/60 hover:text-base-content transition-colors"
                             title="Clear output and return to captured photo"
                           >
                             <svg
@@ -1835,23 +1884,18 @@ const WebcamDemo = () => {
                           </button>
                         </div>
 
-                        <div className="mb-4 bg-gray-100 p-4 rounded-lg">
+                        <div className="mb-4 bg-base-200 p-4 rounded-lg border border-base-300">
                           <img
                             src={segmentedOutput}
                             alt="Segmented"
-                            className="w-full rounded-lg"
-                            style={{
-                              maxWidth: "800px",
-                              margin: "0 auto",
-                              display: "block",
-                            }}
+                            className="w-full rounded-lg border border-base-300 shadow-sm"
                           />
                         </div>
 
                         <div className="flex justify-center gap-3 flex-wrap">
                           <button
                             onClick={openCropper}
-                            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center"
+                            className="px-6 py-2 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg transition-colors flex items-center"
                           >
                             <svg
                               className="w-5 h-5 mr-2"
@@ -1871,7 +1915,7 @@ const WebcamDemo = () => {
 
                           <button
                             onClick={() => setShowSaveModal(true)}
-                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+                            className="px-6 py-2 bg-gradient-to-r from-accent to-accent/80 hover:from-accent/90 hover:to-accent/70 text-accent-content rounded-lg transition-colors flex items-center"
                           >
                             <svg
                               className="w-5 h-5 mr-2"
@@ -1891,7 +1935,7 @@ const WebcamDemo = () => {
 
                           <button
                             onClick={() => setSegmentedOutput(null)}
-                            className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                            className="px-6 py-2 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-colors border border-base-300"
                           >
                             Back to Captured Photo
                           </button>
@@ -1902,16 +1946,16 @@ const WebcamDemo = () => {
 
                   {/* Cropper Modal */}
                   {showCropper && (segmentedOutput || capturedImage) && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-opacity-75 p-4">
-                      <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-base-content/30 p-4">
+                      <div className="bg-base-100 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col border border-base-300">
                         {/* Modal Header */}
-                        <div className="flex justify-between items-center p-4 border-b">
-                          <h3 className="text-xl font-semibold text-gray-800">
+                        <div className="flex justify-between items-center p-4 border-b border-base-300">
+                          <h3 className="text-xl font-semibold text-base-content">
                             Crop Image
                           </h3>
                           <button
                             onClick={closeCropper}
-                            className="text-gray-500 hover:text-gray-700 transition-colors"
+                            className="text-base-content/60 hover:text-base-content transition-colors"
                             title="Close cropper"
                           >
                             <svg
@@ -1931,7 +1975,7 @@ const WebcamDemo = () => {
                         </div>
 
                         {/* Cropper Area */}
-                        <div className="flex-1 overflow-auto p-4">
+                        <div className="flex-1 overflow-auto p-4 bg-base-200">
                           <div className="w-full h-[500px]">
                             <Cropper
                               ref={cropperRef}
@@ -1945,16 +1989,16 @@ const WebcamDemo = () => {
                         </div>
 
                         {/* Modal Footer */}
-                        <div className="flex justify-end gap-3 p-4 border-t">
+                        <div className="flex justify-end gap-3 p-4 border-t border-base-300 bg-base-100">
                           <button
                             onClick={closeCropper}
-                            className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                            className="px-6 py-2 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-colors border border-base-300"
                           >
                             Cancel
                           </button>
                           <button
                             onClick={applyCrop}
-                            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center"
+                            className="px-6 py-2 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg transition-colors flex items-center"
                           >
                             <svg
                               className="w-5 h-5 mr-2"
@@ -1978,13 +2022,13 @@ const WebcamDemo = () => {
 
                   {/* Save to Wardrobe Modal */}
                   {showSaveModal && segmentedOutput && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-opacity-50 p-4 sm:p-6 md:p-8">
-                      <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[95vh] flex flex-col shadow-2xl">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-base-content/30 p-4 sm:p-6 md:p-8">
+                      <div className="bg-base-100 rounded-2xl sm:rounded-3xl w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[95vh] flex flex-col shadow-2xl border border-base-300">
                         {/* Modal Header */}
-                        <div className="flex justify-between items-center p-4 sm:p-5 md:p-6 border-b relative">
+                        <div className="flex justify-between items-center p-4 sm:p-5 md:p-6 border-b border-base-300 bg-base-200 relative">
                           <button
                             onClick={closeSaveModal}
-                            className="text-gray-500 hover:text-gray-700 transition-colors p-1"
+                            className="text-base-content/60 hover:text-base-content transition-colors p-1"
                           >
                             <svg
                               className="w-6 h-6 sm:w-7 sm:h-7"
@@ -2000,7 +2044,7 @@ const WebcamDemo = () => {
                               />
                             </svg>
                           </button>
-                          <h3 className="text-lg sm:text-xl md:text-2xl font-semibold text-gray-800 absolute left-1/2 transform -translate-x-1/2">
+                          <h3 className="text-lg sm:text-xl md:text-2xl font-semibold text-base-content absolute left-1/2 transform -translate-x-1/2">
                             Add Item
                           </h3>
                         </div>
@@ -2012,13 +2056,13 @@ const WebcamDemo = () => {
                             <img
                               src={segmentedOutput}
                               alt="Preview"
-                              className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain rounded-lg border-2 border-gray-200 shadow-sm"
+                              className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain rounded-lg border-2 border-base-300 shadow-sm"
                             />
                           </div>
 
                           {/* Category Dropdown */}
                           <div className="mb-4 sm:mb-5">
-                            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                            <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
                               Category
                             </label>
                             <div className="relative">
@@ -2026,19 +2070,19 @@ const WebcamDemo = () => {
                                 onClick={() =>
                                   setCategoryDropdownOpen(!categoryDropdownOpen)
                                 }
-                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 flex justify-between items-center bg-white hover:border-gray-400 transition-colors"
+                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:border-base-300 hover:bg-base-200 transition-colors"
                               >
                                 <span
                                   className={
                                     selectedSubCategory
-                                      ? "text-gray-900"
-                                      : "text-gray-400"
+                                      ? "text-base-content"
+                                      : "text-base-content/50"
                                   }
                                 >
                                   {selectedSubCategory || "Select category"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 text-gray-400 transition-transform ${
+                                  className={`w-5 h-5 text-base-content/60 transition-transform ${
                                     categoryDropdownOpen ? "rotate-180" : ""
                                   }`}
                                   fill="none"
@@ -2056,7 +2100,7 @@ const WebcamDemo = () => {
 
                               {/* Category Dropdown Menu */}
                               {categoryDropdownOpen && (
-                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 sm:max-h-72 md:max-h-80 overflow-auto">
+                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-64 sm:max-h-72 md:max-h-80 overflow-auto">
                                   {CATEGORY_DATA.map((category) => {
                                     const isExpanded =
                                       expandedCategories.includes(
@@ -2071,11 +2115,11 @@ const WebcamDemo = () => {
                                               category.name
                                             )
                                           }
-                                          className="w-full px-4 sm:px-5 py-2 sm:py-2.5 font-semibold text-sm sm:text-base text-gray-700 bg-gray-50 border-b hover:bg-gray-100 transition-colors flex justify-between items-center"
+                                          className="w-full px-4 sm:px-5 py-2 sm:py-2.5 font-semibold text-sm sm:text-base text-base-content bg-base-200 border-b border-base-300 hover:bg-base-300 transition-colors flex justify-between items-center"
                                         >
                                           <span>{category.name}</span>
                                           <svg
-                                            className={`w-5 h-5 text-gray-500 transition-transform ${
+                                            className={`w-5 h-5 text-base-content/60 transition-transform ${
                                               isExpanded ? "rotate-180" : ""
                                             }`}
                                             fill="none"
@@ -2103,11 +2147,11 @@ const WebcamDemo = () => {
                                                     subcategory
                                                   )
                                                 }
-                                                className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${
+                                                className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors ${
                                                   selectedSubCategory ===
                                                   subcategory
-                                                    ? "bg-blue-50 text-blue-600 font-medium"
-                                                    : "text-gray-700"
+                                                    ? "bg-accent/10 text-accent font-medium"
+                                                    : "text-base-content"
                                                 }`}
                                               >
                                                 {subcategory}
@@ -2124,7 +2168,7 @@ const WebcamDemo = () => {
 
                           {/* Size Dropdown */}
                           <div className="mb-4 sm:mb-5">
-                            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                            <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
                               Size
                             </label>
                             <div className="relative">
@@ -2132,19 +2176,19 @@ const WebcamDemo = () => {
                                 onClick={() =>
                                   setSizeDropdownOpen(!sizeDropdownOpen)
                                 }
-                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 flex justify-between items-center bg-white hover:border-gray-400 transition-colors"
+                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:bg-base-200 transition-colors"
                               >
                                 <span
                                   className={
                                     selectedSize
-                                      ? "text-gray-900"
-                                      : "text-gray-400"
+                                      ? "text-base-content"
+                                      : "text-base-content/50"
                                   }
                                 >
                                   {selectedSize || "Select size"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-base-content/60 transition-transform ${
                                     sizeDropdownOpen ? "rotate-180" : ""
                                   }`}
                                   fill="none"
@@ -2162,15 +2206,15 @@ const WebcamDemo = () => {
 
                               {/* Size Dropdown Menu */}
                               {sizeDropdownOpen && (
-                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
+                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
                                   {SIZE_DATA.map((size) => (
                                     <button
                                       key={size}
                                       onClick={() => handleSizeSelect(size)}
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors ${
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors ${
                                         selectedSize === size
-                                          ? "bg-blue-50 text-blue-600 font-medium"
-                                          : "text-gray-700"
+                                          ? "bg-accent/10 text-accent font-medium"
+                                          : "text-base-content"
                                       }`}
                                     >
                                       {size}
@@ -2183,7 +2227,7 @@ const WebcamDemo = () => {
 
                           {/* Color Dropdown with Multi-Select */}
                           <div className="mb-4 sm:mb-5">
-                            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                            <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
                               Colors (Optional)
                             </label>
 
@@ -2193,12 +2237,22 @@ const WebcamDemo = () => {
                                 {selectedColors.map((color) => (
                                   <span
                                     key={color}
-                                    className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
+                                    className="inline-flex items-center gap-2 px-3 py-1 bg-accent/10 text-accent text-sm rounded-full"
                                   >
+                                    <div
+                                      className="w-3 h-3 rounded-full border border-gray-400 flex-shrink-0"
+                                      style={{
+                                        backgroundColor: getColorHex(color),
+                                        borderColor:
+                                          getColorHex(color) === "transparent"
+                                            ? "#999"
+                                            : undefined,
+                                      }}
+                                    />
                                     {color}
                                     <button
                                       onClick={() => removeColor(color)}
-                                      className="hover:bg-blue-200 rounded-full p-0.5"
+                                      className="hover:bg-accent/20 rounded-full p-0.5"
                                     >
                                       <X size={14} />
                                     </button>
@@ -2212,15 +2266,15 @@ const WebcamDemo = () => {
                                 onClick={() =>
                                   setColorDropdownOpen(!colorDropdownOpen)
                                 }
-                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 flex justify-between items-center bg-white hover:border-gray-400 transition-colors"
+                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:bg-base-200 transition-colors"
                               >
-                                <span className="text-gray-900">
+                                <span className="text-base-content">
                                   {selectedColors.length > 0
                                     ? `${selectedColors.length} color(s) selected`
                                     : "Select colors"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-base-content/60 transition-transform ${
                                     colorDropdownOpen ? "rotate-180" : ""
                                   }`}
                                   fill="none"
@@ -2238,20 +2292,33 @@ const WebcamDemo = () => {
 
                               {/* Color Dropdown Menu */}
                               {colorDropdownOpen && (
-                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
+                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
                                   {COLOR_DATA.map((color) => (
                                     <button
                                       key={color}
                                       onClick={() =>
                                         toggleColorSelection(color)
                                       }
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors flex items-center justify-between ${
                                         selectedColors.includes(color)
-                                          ? "bg-blue-50 text-blue-600 font-medium"
-                                          : "text-gray-700"
+                                          ? "bg-accent/10 text-accent font-medium"
+                                          : "text-base-content"
                                       }`}
                                     >
-                                      <span>{color}</span>
+                                      <div className="flex items-center gap-2">
+                                        <div
+                                          className="w-4 h-4 rounded-full border border-gray-400 flex-shrink-0"
+                                          style={{
+                                            backgroundColor: getColorHex(color),
+                                            borderColor:
+                                              getColorHex(color) ===
+                                              "transparent"
+                                                ? "#999"
+                                                : undefined,
+                                          }}
+                                        />
+                                        <span>{color}</span>
+                                      </div>
                                       {selectedColors.includes(color) && (
                                         <svg
                                           className="w-5 h-5"
@@ -2276,7 +2343,7 @@ const WebcamDemo = () => {
 
                           {/* Season Dropdown with Multi-Select */}
                           <div className="mb-4 sm:mb-5">
-                            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                            <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
                               Seasons (Optional)
                             </label>
 
@@ -2286,12 +2353,12 @@ const WebcamDemo = () => {
                                 {selectedSeasons.map((season) => (
                                   <span
                                     key={season}
-                                    className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full"
+                                    className="inline-flex items-center gap-1 px-3 py-1 bg-success/10 text-success text-sm rounded-full"
                                   >
                                     {season}
                                     <button
                                       onClick={() => removeSeason(season)}
-                                      className="hover:bg-green-200 rounded-full p-0.5"
+                                      className="hover:bg-success/20 rounded-full p-0.5"
                                     >
                                       <X size={14} />
                                     </button>
@@ -2305,15 +2372,15 @@ const WebcamDemo = () => {
                                 onClick={() =>
                                   setSeasonDropdownOpen(!seasonDropdownOpen)
                                 }
-                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 flex justify-between items-center bg-white hover:border-gray-400 transition-colors"
+                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:bg-base-200 transition-colors"
                               >
-                                <span className="text-gray-900">
+                                <span className="text-base-content">
                                   {selectedSeasons.length > 0
                                     ? `${selectedSeasons.length} season(s) selected`
                                     : "Select seasons"}
                                 </span>
                                 <svg
-                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-gray-400 transition-transform ${
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 text-base-content/60 transition-transform ${
                                     seasonDropdownOpen ? "rotate-180" : ""
                                   }`}
                                   fill="none"
@@ -2331,17 +2398,17 @@ const WebcamDemo = () => {
 
                               {/* Season Dropdown Menu */}
                               {seasonDropdownOpen && (
-                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
+                                <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
                                   {SEASON_DATA.map((season) => (
                                     <button
                                       key={season}
                                       onClick={() =>
                                         toggleSeasonSelection(season)
                                       }
-                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-gray-100 transition-colors flex items-center justify-between ${
+                                      className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors flex items-center justify-between ${
                                         selectedSeasons.includes(season)
-                                          ? "bg-green-50 text-green-600 font-medium"
-                                          : "text-gray-700"
+                                          ? "bg-success/10 text-success font-medium"
+                                          : "text-base-content"
                                       }`}
                                     >
                                       <span>{season}</span>
@@ -2369,7 +2436,7 @@ const WebcamDemo = () => {
                         </div>
 
                         {/* Modal Footer - Apply Button */}
-                        <div className="p-4 sm:p-5 md:p-6 border-t">
+                        <div className="p-4 sm:p-5 md:p-6 border-t border-base-300 bg-base-100">
                           <button
                             onClick={handleSaveToWardrobe}
                             disabled={
@@ -2378,7 +2445,7 @@ const WebcamDemo = () => {
                               !selectedSubCategory ||
                               !selectedSize
                             }
-                            className="w-full py-3 sm:py-3.5 md:py-4 text-base sm:text-lg font-semibold bg-lime-400 text-black rounded-lg hover:bg-lime-500 active:bg-lime-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                            className="w-full py-3 sm:py-3.5 md:py-4 text-base sm:text-lg font-semibold bg-gradient-to-r from-success to-success/80 text-success-content rounded-lg hover:shadow-lg active:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md flex items-center justify-center gap-2"
                           >
                             {isSaving ? (
                               <>
@@ -2395,7 +2462,8 @@ const WebcamDemo = () => {
                                     r="10"
                                     stroke="currentColor"
                                     strokeWidth="4"
-                                  ></circle>
+                                    fill="none"
+                                  />
                                   <path
                                     className="opacity-75"
                                     fill="currentColor"
@@ -2417,6 +2485,186 @@ const WebcamDemo = () => {
             </div>
           </div>
         </div>
+
+        {/* Photo Guide Modal */}
+        {showPhotoGuideModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-base-content/30 p-4 sm:p-6">
+            <div className="bg-base-100 rounded-2xl w-full max-w-2xl max-h-[95vh] flex flex-col shadow-2xl border border-base-300 overflow-hidden">
+              {/* Modal Header */}
+              <div className="flex justify-between items-center p-4 sm:p-6 border-b border-base-300 bg-base-200">
+                <h2 className="text-xl sm:text-2xl font-bold text-base-content">
+                  📸 Photo Guide
+                </h2>
+                <button
+                  onClick={() => setShowPhotoGuideModal(false)}
+                  className="text-base-content/60 hover:text-base-content transition-colors p-1"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="flex-1 overflow-auto p-4 sm:p-6">
+                {/* Subtitle */}
+                <p className="text-center text-base-content/60 mb-6 text-sm sm:text-base">
+                  Swipe to see examples of good garment photos
+                </p>
+
+                {/* Carousel Container */}
+                <div className="relative max-w-lg mx-auto">
+                  {/* Image Display */}
+                  <div className="relative overflow-hidden rounded-xl shadow-lg bg-base-100 border border-base-300">
+                    {/* Using padding-bottom trick for 950:1420 aspect ratio (149.47%) */}
+                    <div
+                      className="relative w-full"
+                      style={{ paddingBottom: "149.47%" }}
+                    >
+                      {/* Images */}
+                      {photoGuideImages.map((image, index) => (
+                        <div
+                          key={image.id}
+                          className={`absolute inset-0 transition-all duration-500 ease-in-out ${
+                            index === currentGuideIndex
+                              ? "opacity-100 translate-x-0"
+                              : index < currentGuideIndex
+                              ? "opacity-0 -translate-x-full"
+                              : "opacity-0 translate-x-full"
+                          }`}
+                        >
+                          {/* Actual Image */}
+                          <img
+                            src={image.url}
+                            alt={image.label}
+                            className="absolute inset-0 w-full h-full object-contain bg-base-200"
+                            onError={(e) => {
+                              const target =
+                                e.currentTarget as HTMLImageElement;
+                              target.style.display = "none";
+                              const fallback =
+                                target.nextElementSibling as HTMLElement;
+                              if (fallback) fallback.classList.remove("hidden");
+                            }}
+                          />
+
+                          {/* Overlay with description */}
+                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/60 to-transparent p-4 sm:p-5">
+                            <p className="text-white font-bold text-base sm:text-lg mb-1.5">
+                              {image.label}
+                            </p>
+                            <p className="text-white/95 text-sm sm:text-base leading-snug">
+                              {image.description}
+                            </p>
+                          </div>
+
+                          {/* Fallback placeholder */}
+                          <div className="hidden absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-base-300 p-6">
+                            <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mb-4">
+                              <svg
+                                className="w-12 h-12 text-accent"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                />
+                              </svg>
+                            </div>
+                            <p className="text-lg font-bold text-base-content mb-2 text-center">
+                              {image.label}
+                            </p>
+                            <p className="text-sm text-base-content/60 text-center max-w-xs">
+                              {image.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Navigation Arrows */}
+                    <button
+                      onClick={prevGuideImage}
+                      className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-base-100/90 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10 border border-base-300"
+                      aria-label="Previous image"
+                    >
+                      <svg
+                        className="w-5 h-5 sm:w-6 sm:h-6 text-base-content"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 19l-7-7 7-7"
+                        />
+                      </svg>
+                    </button>
+
+                    <button
+                      onClick={nextGuideImage}
+                      className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-base-100/90 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10 border border-base-300"
+                      aria-label="Next image"
+                    >
+                      <svg
+                        className="w-5 h-5 sm:w-6 sm:h-6 text-base-content"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Dot Indicators */}
+                  <div className="flex justify-center items-center gap-2 mt-6">
+                    {photoGuideImages.map((_, index) => (
+                      <button
+                        key={index}
+                        onClick={() => goToGuideImage(index)}
+                        className={`transition-all duration-300 rounded-full ${
+                          index === currentGuideIndex
+                            ? "w-8 sm:w-10 h-2 sm:h-2.5 bg-accent"
+                            : "w-2 sm:w-2.5 h-2 sm:h-2.5 bg-base-300 hover:bg-base-300/80"
+                        }`}
+                        aria-label={`Go to image ${index + 1}`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Counter */}
+                  <div className="text-center mt-4">
+                    <span className="text-xs sm:text-sm text-base-content/60 font-medium">
+                      {currentGuideIndex + 1} / {photoGuideImages.length}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -8,16 +8,16 @@
 // Base URLs - Change these to update all API endpoints
 const API_BASE_URLS = {
   // Backend API base URL
-  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://localhost:7016',
+  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://nocatch.duckdns.org',
 
   // Backend AI Model base URL
-  MODEL_BACKEND: process.env.NEXT_PRIVATE_BACKEND_MODEL_URL || 'http://localhost:8000',
+  MODEL_BACKEND: process.env.NEXT_PRIVATE_BACKEND_MODEL_URL || 'https://nocatch.duckdns.org',
 
   // Frontend API routes (Next.js internal)
-  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000',
+  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL || 'https://nocatch.duckdns.org',
 
   // Google OAuth
-  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/auth/google/callback',
+  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'https://nocatch.duckdns.org/api/auth/google/callback',
 } as const;
 
 // API Endpoints Configuration
@@ -45,8 +45,7 @@ export const API_ENDPOINTS = {
     // Health check
     HEALTH_CHECK: `${API_BASE_URLS.BACKEND}`,
   },
-
-
+  
   // Board/Wardrobe endpoints
   BOARD: {
     GET_USER_BOARDS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Board/${userId}/boards`,
@@ -63,10 +62,12 @@ export const API_ENDPOINTS = {
   ITEM: {
     CREATE_ITEM: `${API_BASE_URLS.BACKEND}/api/Item/create`,
     GET_USER_ITEMS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${userId}/items`,
+    GET_ITEM_IMAGE: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}/image`,
     UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/update/${itemId}`,
     DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
     GET_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
     GENERATE_CLEAN_GARMENT: `${API_BASE_URLS.BACKEND}/api/Item/generateCleanGarment`,
+    REMOVE_BACKGROUND: `${API_BASE_URLS.BACKEND}/api/Item/remove-background`,
   },
 
   // Outfit endpoints
@@ -78,6 +79,28 @@ export const API_ENDPOINTS = {
     DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
   },
 
+  // Collection endpoints
+  COLLECTION: {
+    CREATE_COLLECTION: `${API_BASE_URLS.BACKEND}/api/Collection/create`,
+    GET_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}`,
+    GET_COLLECTION_DETAILS: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/details`,
+    GET_USER_COLLECTIONS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/user/${userId}`,
+    GET_MY_COLLECTIONS: `${API_BASE_URLS.BACKEND}/api/Collection/my-collections`,
+    GET_PUBLIC_COLLECTIONS: `${API_BASE_URLS.BACKEND}/api/Collection/public`,
+    UPDATE_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}`,
+    DELETE_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}`,
+    ADD_OUTFIT_TO_COLLECTION: (collectionId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/outfits`,
+    REMOVE_OUTFIT_FROM_COLLECTION: (collectionId: number, outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/outfits/${outfitId}`,
+  },
+
+   // User profile endpoints
+  USER: {
+    GET_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
+    UPDATE_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
+    GET_REFERRAL_INFO: `${API_BASE_URLS.BACKEND}/api/Referral/referral-info`,
+    APPLY_REFERRAL: `${API_BASE_URLS.BACKEND}/api/Referral/apply-referral`,
+  },
+  
   // Credit endpoints
   CREDIT: {
     GET_BALANCE: `${API_BASE_URLS.BACKEND}/api/Credit/balance`,
@@ -95,6 +118,16 @@ export const API_ENDPOINTS = {
     PROCESS_RETURN: `${API_BASE_URLS.BACKEND}/api/Payment/process`,
   },
 
+  NOTIFICATION: {
+    GET_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification`,
+    GET_UNREAD_COUNT: `${API_BASE_URLS.BACKEND}/api/notification/unread-count`,
+    MARK_AS_READ: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}/read`,
+    MARK_ALL_AS_READ: `${API_BASE_URLS.BACKEND}/api/notification/read-all`,
+    DELETE_NOTIFICATION: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}`,
+    DELETE_READ_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification/read`,
+    TEST_NOTIFICATION: `${API_BASE_URLS.BACKEND}/api/notification/test`
+  },
+  
   // Google OAuth
   GOOGLE: {
     REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,

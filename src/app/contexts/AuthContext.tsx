@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { User } from "../types/auth";
 import { isTokenExpired, clearAuthData } from "../lib/tokenUtils";
+import { getUserProfile } from "../lib/api/user";
 
 interface AuthContextType {
   user: User | null;
@@ -44,6 +45,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const userData = JSON.parse(storedUser);
         setUser(userData);
         console.log("✅ Valid token found, user logged in");
+
+        // Fetch complete user profile from backend to get profilePictureUrl and other data
+        // This ensures the profile image is available immediately on page load
+        fetchAndUpdateUserProfile(storedToken, userData);
       } catch (error) {
         console.error("Error parsing stored user data:", error);
         clearAuthData();
@@ -67,6 +72,36 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     return () => clearInterval(intervalId);
   }, [user]);
+
+  /**
+   * Fetch complete user profile from backend and update localStorage
+   * This ensures avatar, bio, and other profile data are available immediately
+   */
+  const fetchAndUpdateUserProfile = async (token: string, storedUser: User) => {
+    try {
+      const fullProfile = await getUserProfile(token);
+
+      // Merge fetched profile with stored user data
+      const updatedUser: User = {
+        ...storedUser,
+        displayName: fullProfile.displayName || storedUser.displayName,
+        avatar: fullProfile.profilePictureUrl, // Add the profile picture URL
+        // Keep other existing fields
+      };
+
+      // Update localStorage with complete profile data
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+
+      // Update React state to trigger re-render in Header and other components
+      setUser(updatedUser);
+
+      console.log("✅ User profile fetched and updated in localStorage");
+    } catch (error) {
+      // If profile fetch fails, just continue with stored user data
+      console.warn("⚠️ Could not fetch user profile from backend:", error);
+      // User can still use the app with incomplete profile data
+    }
+  };
 
   const logout = () => {
     setUser(null);

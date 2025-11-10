@@ -13,6 +13,7 @@ import itemData from "@/../public/item.json";
 
 // Load season data from item.json
 const SEASON_DATA = itemData.seasons;
+const COLOR_DATA = itemData.colors.map((c) => c.name);
 
 // Helper to get theme-aware text color
 const getTextColor = (isDark: boolean): string =>

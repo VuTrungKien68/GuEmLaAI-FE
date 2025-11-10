@@ -39,9 +39,17 @@ const flattenCategoryData = () => {
 };
 
 const CATEGORY_DATA = flattenCategoryData();
-const COLOR_DATA = itemData.colors;
+const COLOR_DATA = itemData.colors.map((c) => c.name);
 const SIZE_DATA = itemData.sizes.women;
 const SEASON_DATA = itemData.seasons;
+
+// Helper function to get hex code for a color name
+const getColorHex = (colorName: string): string => {
+  const colorObj = itemData.colors.find(
+    (c) => c.name.toLowerCase() === colorName.toLowerCase()
+  );
+  return colorObj?.hex || "#CCCCCC"; // Default gray if not found
+};
 
 const EditItemModal: React.FC<EditItemModalProps> = ({
   item,
@@ -619,7 +627,19 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                           : "text-gray-900 hover:bg-gray-50"
                       }`}
                     >
-                      <span>{color}</span>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-4 h-4 rounded-full border border-gray-400 flex-shrink-0"
+                          style={{
+                            backgroundColor: getColorHex(color),
+                            borderColor:
+                              getColorHex(color) === "transparent"
+                                ? "#999"
+                                : undefined,
+                          }}
+                        />
+                        <span>{color}</span>
+                      </div>
                       {selectedColors.includes(color) && (
                         <Check size={16} className="text-blue-500" />
                       )}
@@ -634,12 +654,22 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                 {selectedColors.map((color) => (
                   <span
                     key={color}
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm ${
+                    className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm ${
                       theme === "dark"
                         ? "bg-blue-900 text-blue-100"
                         : "bg-blue-100 text-blue-700"
                     }`}
                   >
+                    <div
+                      className="w-3 h-3 rounded-full border border-gray-400 flex-shrink-0"
+                      style={{
+                        backgroundColor: getColorHex(color),
+                        borderColor:
+                          getColorHex(color) === "transparent"
+                            ? "#999"
+                            : undefined,
+                      }}
+                    />
                     {color}
                     <button
                       onClick={() => removeColor(color)}

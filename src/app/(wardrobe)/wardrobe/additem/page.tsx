@@ -48,9 +48,17 @@ const flattenCategoryData = () => {
 
 // Load data from JSON
 const CATEGORY_DATA = flattenCategoryData();
-const COLOR_DATA = itemData.colors;
+const COLOR_DATA = itemData.colors.map((c) => c.name);
 const SIZE_DATA = itemData.sizes.women; // Default to women, can add gender selection later
 const SEASON_DATA = itemData.seasons;
+
+// Helper function to get hex code for a color name
+const getColorHex = (colorName: string): string => {
+  const colorObj = itemData.colors.find(
+    (c) => c.name.toLowerCase() === colorName.toLowerCase()
+  );
+  return colorObj?.hex || "#CCCCCC"; // Default gray if not found
+};
 
 const WebcamDemo = () => {
   const { user } = useAuth();
@@ -385,6 +393,7 @@ const WebcamDemo = () => {
 
   interface CleanGarmentResponse {
     imageBase64?: string;
+    colors?: string[];
     message?: string;
     error?: string;
   }
@@ -446,6 +455,32 @@ const WebcamDemo = () => {
       // Success - set the segmented output
       setSegmentedOutput(`data:image/png;base64,${data.imageBase64}`);
       setSegmentStatus("AI garment processing complete ✅");
+
+      // Process colors from API response
+      if (data.colors && Array.isArray(data.colors) && data.colors.length > 0) {
+        console.log("🎨 Colors detected from garment:", data.colors);
+
+        // Filter colors: only keep colors that exist in item.json
+        const validColors = data.colors.filter((apiColor) => {
+          const colorExists = itemData.colors.some(
+            (jsonColor) =>
+              jsonColor.name.toLowerCase() === apiColor.toLowerCase()
+          );
+          if (!colorExists) {
+            console.log(
+              `⚠️  Color "${apiColor}" not found in item.json, skipping...`
+            );
+          }
+          return colorExists;
+        });
+
+        if (validColors.length > 0) {
+          console.log("✅ Auto-selecting matched colors:", validColors);
+          setSelectedColors(validColors);
+        } else {
+          console.log("ℹ️  No matching colors found in item.json");
+        }
+      }
 
       console.log("✅ AI garment segmentation successful!");
     } catch (error) {
@@ -2202,8 +2237,18 @@ const WebcamDemo = () => {
                                 {selectedColors.map((color) => (
                                   <span
                                     key={color}
-                                    className="inline-flex items-center gap-1 px-3 py-1 bg-accent/10 text-accent text-sm rounded-full"
+                                    className="inline-flex items-center gap-2 px-3 py-1 bg-accent/10 text-accent text-sm rounded-full"
                                   >
+                                    <div
+                                      className="w-3 h-3 rounded-full border border-gray-400 flex-shrink-0"
+                                      style={{
+                                        backgroundColor: getColorHex(color),
+                                        borderColor:
+                                          getColorHex(color) === "transparent"
+                                            ? "#999"
+                                            : undefined,
+                                      }}
+                                    />
                                     {color}
                                     <button
                                       onClick={() => removeColor(color)}
@@ -2260,7 +2305,20 @@ const WebcamDemo = () => {
                                           : "text-base-content"
                                       }`}
                                     >
-                                      <span>{color}</span>
+                                      <div className="flex items-center gap-2">
+                                        <div
+                                          className="w-4 h-4 rounded-full border border-gray-400 flex-shrink-0"
+                                          style={{
+                                            backgroundColor: getColorHex(color),
+                                            borderColor:
+                                              getColorHex(color) ===
+                                              "transparent"
+                                                ? "#999"
+                                                : undefined,
+                                          }}
+                                        />
+                                        <span>{color}</span>
+                                      </div>
                                       {selectedColors.includes(color) && (
                                         <svg
                                           className="w-5 h-5"

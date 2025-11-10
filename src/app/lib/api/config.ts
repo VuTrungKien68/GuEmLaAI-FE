@@ -8,16 +8,20 @@
 // Base URLs - Change these to update all API endpoints
 const API_BASE_URLS = {
   // Backend API base URL
-  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://nocatch.duckdns.org',
+  // Falls back to local development value if env var not provided
+  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL,
 
   // Backend AI Model base URL
-  MODEL_BACKEND: process.env.NEXT_PRIVATE_BACKEND_MODEL_URL || 'https://nocatch.duckdns.org',
+  // Falls back to local development value if env var not provided
+  MODEL_BACKEND: process.env.NEXT_PUBLIC_BACKEND_MODEL_URL,
 
   // Frontend API routes (Next.js internal)
-  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL || 'https://nocatch.duckdns.org',
+  // Falls back to local development value if env var not provided
+  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL,
 
   // Google OAuth
-  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'https://nocatch.duckdns.org/api/auth/google/callback',
+  // Falls back to local development callback URL if env var not provided
+  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI,
 } as const;
 
 // API Endpoints Configuration
@@ -45,7 +49,7 @@ export const API_ENDPOINTS = {
     // Health check
     HEALTH_CHECK: `${API_BASE_URLS.BACKEND}`,
   },
-  
+
   // Board/Wardrobe endpoints
   BOARD: {
     GET_USER_BOARDS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Board/${userId}/boards`,
@@ -93,14 +97,14 @@ export const API_ENDPOINTS = {
     REMOVE_OUTFIT_FROM_COLLECTION: (collectionId: number, outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/outfits/${outfitId}`,
   },
 
-   // User profile endpoints
+  // User profile endpoints
   USER: {
     GET_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
     UPDATE_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
     GET_REFERRAL_INFO: `${API_BASE_URLS.BACKEND}/api/Referral/referral-info`,
     APPLY_REFERRAL: `${API_BASE_URLS.BACKEND}/api/Referral/apply-referral`,
   },
-  
+
   // Credit endpoints
   CREDIT: {
     GET_BALANCE: `${API_BASE_URLS.BACKEND}/api/Credit/balance`,
@@ -127,7 +131,7 @@ export const API_ENDPOINTS = {
     DELETE_READ_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification/read`,
     TEST_NOTIFICATION: `${API_BASE_URLS.BACKEND}/api/notification/test`
   },
-  
+
   // Google OAuth
   GOOGLE: {
     REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,

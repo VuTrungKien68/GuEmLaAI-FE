@@ -9,15 +9,15 @@
 const API_BASE_URLS = {
   // Backend API base URL
   // Falls back to local development value if env var not provided
-  BACKEND: process.env.NEXT_PUBLIC_BACKEND_API_URL ,
+  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL ,
 
   // Backend AI Model base URL
   // Falls back to local development value if env var not provided
-  MODEL_BACKEND: process.env.NEXT_PUBLIC_MODEL_BACKEND_URL,
+  MODEL_BACKEND: process.env.NEXT_PUBLIC_BACKEND_MODEL_URL,
 
   // Frontend API routes (Next.js internal)
   // Falls back to local development value if env var not provided
-  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_API_URL,
+  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL,
 
   // Google OAuth
   // Falls back to local development callback URL if env var not provided

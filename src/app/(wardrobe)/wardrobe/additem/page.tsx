@@ -18,24 +18,21 @@ interface Point {
 
 // Helper function to flatten category data from JSON
 const flattenCategoryData = () => {
-  const flattened: { name: string; subcategories: string[] }[] = [];
+  const flattened: {
+    name: string;
+    subcategories: { name: string; category_code: string }[];
+  }[] = [];
   const categories = itemData.category;
 
-  Object.entries(categories).forEach(([mainCategory, subGroups]) => {
+  Object.entries(categories).forEach(([mainCategory, items]) => {
     // Convert main category to title case
     const formattedMainCategory = mainCategory
       .split("_")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
 
-    const subcategories: string[] = [];
-
-    // Extract all subcategories from sub-groups
-    Object.values(subGroups as Record<string, string[]>).forEach(
-      (items: string[]) => {
-        subcategories.push(...items);
-      }
-    );
+    // Items is now an array of {name, category_code} objects
+    const subcategories = items as { name: string; category_code: string }[];
 
     flattened.push({
       name: formattedMainCategory,
@@ -109,6 +106,7 @@ const WebcamDemo = () => {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubCategory, setSelectedSubCategory] = useState("");
+  const [selectedCategoryCode, setSelectedCategoryCode] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
@@ -772,9 +770,14 @@ const WebcamDemo = () => {
   };
 
   // Handle category selection
-  const handleCategorySelect = (category: string, subcategory: string) => {
+  const handleCategorySelect = (
+    category: string,
+    subcategory: string,
+    categoryCode: string
+  ) => {
     setSelectedCategory(category);
     setSelectedSubCategory(subcategory);
+    setSelectedCategoryCode(categoryCode);
     setCategoryDropdownOpen(false);
   };
 
@@ -845,7 +848,7 @@ const WebcamDemo = () => {
 
       // Required fields
       formData.append("UserId", user.id.toString());
-      formData.append("CategoryName", selectedSubCategory); // Using subcategory as category name
+      formData.append("CategoryName", selectedCategoryCode); // Using category_code (e.g., "top_T-shirt")
       formData.append("ImageFile", blob, `segmented-${Date.now()}.png`);
       formData.append("IsFavorite", "false");
       formData.append("Size", selectedSize); // Size as singular string
@@ -869,7 +872,7 @@ const WebcamDemo = () => {
 
       console.log("📦 Sending item data:", {
         UserId: user.id,
-        CategoryName: selectedSubCategory,
+        CategoryName: selectedCategoryCode,
         Size: selectedSize,
         Colors: selectedColors,
         Seasons: selectedSeasons,
@@ -895,6 +898,7 @@ const WebcamDemo = () => {
       setShowSaveModal(false);
       setSelectedCategory("");
       setSelectedSubCategory("");
+      setSelectedCategoryCode("");
       setSelectedSize("");
       setSelectedColors([]);
       setSelectedSeasons([]);
@@ -2140,21 +2144,22 @@ const WebcamDemo = () => {
                                           category.subcategories.map(
                                             (subcategory) => (
                                               <button
-                                                key={subcategory}
+                                                key={subcategory.category_code}
                                                 onClick={() =>
                                                   handleCategorySelect(
                                                     category.name,
-                                                    subcategory
+                                                    subcategory.name,
+                                                    subcategory.category_code
                                                   )
                                                 }
                                                 className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors ${
                                                   selectedSubCategory ===
-                                                  subcategory
+                                                  subcategory.name
                                                     ? "bg-accent/10 text-accent font-medium"
                                                     : "text-base-content"
                                                 }`}
                                               >
-                                                {subcategory}
+                                                {subcategory.name}
                                               </button>
                                             )
                                           )}

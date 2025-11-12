@@ -8,6 +8,7 @@
 export * from './config';
 
 // Services
+export * from './admin';
 export * from './auth';
 export * from './workshop';
 export * from './credit';
@@ -15,6 +16,7 @@ export * from './user';
 export * from './weather';
 
 // Re-export everything for convenience
+import * as AdminAPI from './admin';
 import * as AuthAPI from './auth';
 import * as WorkshopAPI from './workshop';
 import * as CreditAPI from './credit';
@@ -29,6 +31,7 @@ export const API = {
   
   // Services
   Auth: AuthAPI,
+  Admin: AdminAPI,
   Workshop: WorkshopAPI,
   Credit: CreditAPI,
   User: UserAPI,

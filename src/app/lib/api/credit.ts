@@ -76,6 +76,7 @@ export const useCredits = async (
 
 /**
  * Create a payment link for credit purchase
+ * Note: userId is passed as query parameter to match backend controller signature
  */
 export const createPaymentLink = async (
   token: string,

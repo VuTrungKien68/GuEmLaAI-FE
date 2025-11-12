@@ -99,44 +99,52 @@ export default function CreditPacksPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Check for payment return and process with backend (for both success and cancel)
+  // Check for payment status message (from backend redirect or manual check)
   useEffect(() => {
-    const checkPayment = async () => {
+    const checkPaymentStatus = async () => {
       const params = new URLSearchParams(window.location.search);
+      const checkPayment = params.get("checkPayment");
       const orderCode = params.get("orderCode");
-      const status = params.get("status");
-
-      // Always call backend process if we have orderCode OR cancel flag
-      if (orderCode) {
+      
+      // If user is redirected back from payment, show status message
+      if (checkPayment === "true" && orderCode) {
         try {
           setLoading(true);
           const token = localStorage.getItem("accessToken");
           if (!token) return;
 
-          // Call backend process endpoint - it handles both success and cancel
-          await API.Credit.processPaymentReturn(token, params);
-
-          if (status === "PAID") {
-            setSuccessMessage(
-              `✅ Payment successful! Credits have been added. Order: ${orderCode}`
-            );
-          } else if (status === "CANCELLED") {
-            setError(`Payment was cancelled. Order: ${orderCode || "N/A"}`);
-          } else {
-            setError(`Payment failed. Order: ${orderCode || "N/A"}`);
+          // Fetch payment info to check status
+          const paymentInfo = await API.Credit.getPaymentInfo(token, parseInt(orderCode));
+          
+          if (paymentInfo && typeof paymentInfo === 'object' && 'status' in paymentInfo) {
+            const status = (paymentInfo as { status: string }).status;
+            
+            if (status === "PAID") {
+              setSuccessMessage(
+                `✅ Payment successful! Credits have been added. Order: ${orderCode}`
+              );
+            } else if (status === "CANCELLED") {
+              setError(`Payment was cancelled. Order: ${orderCode}`);
+            } else {
+              setError(`Payment is ${status}. Order: ${orderCode}`);
+            }
+            
+            // Refresh balance and transactions
+            fetchCreditBalance();
+            fetchRecentTransactions();
           }
-          fetchCreditBalance();
-          fetchRecentTransactions();
-        } catch {
-          setError(`Failed to process payment. Please contact support.`);
+        } catch (err) {
+          console.error("Error checking payment status:", err);
+          setError("Unable to verify payment status. Please check your transaction history.");
         } finally {
           setLoading(false);
+          // Clean up URL
           window.history.replaceState({}, "", "/credit-packs");
         }
       }
     };
 
-    checkPayment();
+    checkPaymentStatus();
   }, []);
 
   // Fetch credit balance on mount
@@ -191,6 +199,8 @@ export default function CreditPacksPage() {
       }
 
       // Create payment request
+      // Note: returnUrl and cancelUrl are optional - backend will use defaults if not provided
+      // Backend defaults to: {BACKEND_URL}/api/Payment/process
       const paymentRequest: PaymentRequest = {
         amount: pack.price,
         description: `${pack.credits} credits`, // Max 25 characters for PayOS
@@ -201,9 +211,6 @@ export default function CreditPacksPage() {
             price: pack.price,
           },
         ],
-        // Return to frontend, we'll poll for payment status
-        returnUrl: `${window.location.origin}/credit-packs?checkPayment=true`,
-        cancelUrl: `${window.location.origin}/credit-packs?checkPayment=true`,
       };
 
       const result = await API.Credit.createPaymentLink(
@@ -218,6 +225,9 @@ export default function CreditPacksPage() {
       if (result.checkoutUrl) {
         window.open(result.checkoutUrl, "_blank");
       }
+      
+      // Start polling for payment status after opening payment window
+      startPaymentStatusPolling(result.orderCode);
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to create payment";
@@ -227,6 +237,53 @@ export default function CreditPacksPage() {
       setLoading(false);
       setPurchasingPackId(null);
     }
+  };
+
+  // Poll for payment status updates
+  const startPaymentStatusPolling = (orderCode: number) => {
+    let pollCount = 0;
+    const maxPolls = 60; // Poll for up to 5 minutes (every 5 seconds)
+    
+    const pollInterval = setInterval(async () => {
+      pollCount++;
+      
+      if (pollCount > maxPolls) {
+        clearInterval(pollInterval);
+        return;
+      }
+      
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+          clearInterval(pollInterval);
+          return;
+        }
+
+        const paymentInfo = await API.Credit.getPaymentInfo(token, orderCode);
+        
+        if (paymentInfo && typeof paymentInfo === 'object' && 'status' in paymentInfo) {
+          const status = (paymentInfo as { status: string }).status;
+          
+          // Stop polling if payment is complete
+          if (status === "PAID") {
+            clearInterval(pollInterval);
+            setShowPaymentModal(false);
+            setSuccessMessage(
+              `✅ Payment successful! Credits have been added. Order: ${orderCode}`
+            );
+            fetchCreditBalance();
+            fetchRecentTransactions();
+          } else if (status === "CANCELLED" || status === "FAILED") {
+            clearInterval(pollInterval);
+            setShowPaymentModal(false);
+            setError(`Payment ${status.toLowerCase()}. Order: ${orderCode}`);
+          }
+        }
+      } catch (err) {
+        console.error("Error polling payment status:", err);
+        // Don't stop polling on error, continue trying
+      }
+    }, 5000); // Poll every 5 seconds
   };
 
   const handleSidebarAction = (action: string, data?: unknown) => {

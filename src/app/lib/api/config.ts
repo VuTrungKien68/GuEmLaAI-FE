@@ -1,27 +1,13 @@
-/**
- * Centralized API Configuration
- * 
- * This file contains all API endpoints and configuration.
- * Change the base URLs here to update all API calls across the application.
- */
-
 // Base URLs - Change these to update all API endpoints
 const API_BASE_URLS = {
   // Backend API base URL
-  // Falls back to local development value if env var not provided
   BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL ,
 
   // Backend AI Model base URL
-  // Falls back to local development value if env var not provided
   MODEL_BACKEND: process.env.NEXT_PUBLIC_BACKEND_MODEL_URL,
 
   // Frontend API routes (Next.js internal)
-  // Falls back to local development value if env var not provided
   FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL,
-
-  // Google OAuth
-  // Falls back to local development callback URL if env var not provided
-  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI,
 } as const;
 
 // API Endpoints Configuration
@@ -130,11 +116,6 @@ export const API_ENDPOINTS = {
     DELETE_NOTIFICATION: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}`,
     DELETE_READ_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification/read`,
     TEST_NOTIFICATION: `${API_BASE_URLS.BACKEND}/api/notification/test`
-  },
-
-  // Google OAuth
-  GOOGLE: {
-    REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,
   },
 
   WASABI: {

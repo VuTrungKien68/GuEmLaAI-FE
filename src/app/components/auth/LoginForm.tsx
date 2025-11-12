@@ -31,8 +31,10 @@ const GoogleIcon = () => (
 
 export const LoginForm = ({
   referralCode,
+  returnUrl,
 }: {
   referralCode?: string | null;
+  returnUrl?: string | null;
 } = {}) => {
   const router = useRouter();
   const { setUser } = useAuth();
@@ -134,9 +136,9 @@ export const LoginForm = ({
         // Show success message and redirect
         alert(`Login successful! Welcome back ${data.displayName || email}!`);
 
-        // Redirect to homepage
+        // Redirect to return URL or homepage
         setTimeout(() => {
-          router.push("/");
+          router.push(returnUrl || "/");
         }, 1000);
         return;
       } else {

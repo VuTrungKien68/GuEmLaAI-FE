@@ -46,13 +46,21 @@ export default function Home() {
       // Store in localStorage and auth context
       localStorage.setItem("user", JSON.stringify(userData));
       localStorage.setItem("accessToken", accessToken);
+      localStorage.setItem("userRole", role);
       setUser(userData);
 
       // Clean URL by removing auth parameters
       const cleanUrl = window.location.origin + window.location.pathname;
       window.history.replaceState({}, document.title, cleanUrl);
+
+      console.log("🔍 Dangdeptrai Google OAuth - User role:", userData.role);
+
+      if (userData.role === 1) {
+      console.log("✅ Admin user - redirecting to /admin");
+      router.push("/admin");
     }
-  }, [setUser]);
+    }
+  }, [setUser, router]);
 
   // Handler for all actions
   const handleAction = (section: string, data?: ActionData) => {

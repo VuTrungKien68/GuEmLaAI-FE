@@ -60,106 +60,115 @@ export const LoginForm = ({
     }
   }, [showVerificationMessage]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+ const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setIsLoading(true);
 
-    try {
-      // Use direct fetch call like the original code, but with centralized endpoint
-      const response = await fetch(API.ENDPOINTS.AUTH.LEGACY_LOGIN, {
-        method: "POST",
-        mode: "cors",
-        headers: API.CONFIG.DEFAULT_HEADERS,
-        body: JSON.stringify({
-          email,
-          password,
-        }),
-      });
+  try {
+    // Use direct fetch call like the original code, but with centralized endpoint
+    const response = await fetch(API.ENDPOINTS.AUTH.LEGACY_LOGIN, {
+      method: "POST",
+      mode: "cors",
+      headers: API.CONFIG.DEFAULT_HEADERS,
+      body: JSON.stringify({
+        email,
+        password,
+      }),
+    });
 
-      if (response.ok) {
-        const responseText = await response.text();
-        const data = responseText ? JSON.parse(responseText) : {};
+    if (response.ok) {
+      const responseText = await response.text();
+      const data = responseText ? JSON.parse(responseText) : {};
 
-        // Store user data and token in localStorage
-        const userData = {
-          id: data.id || Date.now().toString(),
-          displayName: data.displayName || email,
-          email: email,
-          role: data.role || "user",
-          accessToken: data.accessToken,
-          referralCode: data.referralCode,
-          referralStatus: data.referralStatus,
-          referredById: data.referredById,
-          itemUploadCount: data.itemUploadCount,
-          outfitUploadCount: data.outfitUploadCount,
-          virtualTryOnUsedCount: data.virtualTryOnUsedCount,
-        };
+      // ✅ FIX 1: Store role as number, not string
+      const userData = {
+        id: data.id || Date.now().toString(),
+        displayName: data.displayName || email,
+        email: email,
+        role: data.role || 3,  // ✅ FIXED: number instead of string, default to 3
+        accessToken: data.accessToken,
+        referralCode: data.referralCode,
+        referralStatus: data.referralStatus,
+        referredById: data.referredById,
+        itemUploadCount: data.itemUploadCount,
+        outfitUploadCount: data.outfitUploadCount,
+        virtualTryOnUsedCount: data.virtualTryOnUsedCount,
+      };
 
-        localStorage.setItem("user", JSON.stringify(userData));
-        localStorage.setItem("accessToken", data.accessToken);
-        localStorage.setItem("authToken", data.accessToken); // Also store as authToken for compatibility
+      // ✅ Store everything in localStorage
+      localStorage.setItem("user", JSON.stringify(userData));
+      localStorage.setItem("accessToken", data.accessToken);
+      localStorage.setItem("authToken", data.accessToken);
+      localStorage.setItem("userRole", data.role?.toString() || "3"); // ✅ ADDED: per BE suggestion
 
-        // Decode and log token expiration for debugging
-        try {
-          const tokenParts = data.accessToken.split(".");
-          if (tokenParts.length === 3) {
-            const payload = tokenParts[1];
-            const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-            const jsonPayload = decodeURIComponent(
-              atob(base64)
-                .split("")
-                .map(
-                  (c: string) =>
-                    "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
-                )
-                .join("")
+      // Decode and log token expiration for debugging
+      try {
+        const tokenParts = data.accessToken.split(".");
+        if (tokenParts.length === 3) {
+          const payload = tokenParts[1];
+          const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+          const jsonPayload = decodeURIComponent(
+            atob(base64)
+              .split("")
+              .map(
+                (c: string) =>
+                  "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
+              )
+              .join("")
+          );
+          const decoded = JSON.parse(jsonPayload);
+
+          if (decoded.exp) {
+            const expirationDate = new Date(decoded.exp * 1000);
+            console.log(
+              "✅ Token will expire at:",
+              expirationDate.toLocaleString()
             );
-            const decoded = JSON.parse(jsonPayload);
-
-            if (decoded.exp) {
-              const expirationDate = new Date(decoded.exp * 1000);
-              console.log(
-                "✅ Token will expire at:",
-                expirationDate.toLocaleString()
-              );
-            }
           }
-        } catch (error) {
-          console.warn("Could not decode token expiration:", error);
         }
-
-        // Update auth context
-        setUser(userData);
-
-        // Show success message and redirect
-        alert(`Login successful! Welcome back ${data.displayName || email}!`);
-
-        // Redirect to homepage
-        setTimeout(() => {
-          router.push("/");
-        }, 1000);
-        return;
-      } else {
-        const errorText = await response.text();
-        let errorMessage;
-
-        try {
-          const errorData = JSON.parse(errorText);
-          errorMessage = errorData.message || errorData.title || "Login failed";
-        } catch {
-          errorMessage = errorText || "Login failed";
-        }
-
-        alert(`Login failed: ${errorMessage}`);
+      } catch (error) {
+        console.warn("Could not decode token expiration:", error);
       }
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Network error occurred";
+
+      // Update auth context
+      setUser(userData);
+
+      // Show success message
+      alert(`Login successful! Welcome back ${data.displayName || email}!`);
+
+      // ✅ FIX 2: Role-based redirect
+      console.log("🔍 User role:", userData.role); // Debug log
+      
+      if (userData.role === 1) {
+        console.log("🎯 Redirecting to admin dashboard");
+        router.push("/admin");
+      } else {
+        console.log("🎯 Redirecting to home");
+        router.push("/");
+      }
+
+      return;
+    } else {
+      const errorText = await response.text();
+      let errorMessage;
+
+      try {
+        const errorData = JSON.parse(errorText);
+        errorMessage = errorData.message || errorData.title || "Login failed";
+      } catch {
+        errorMessage = errorText || "Login failed";
+      }
+
       alert(`Login failed: ${errorMessage}`);
-    } finally {
-      setIsLoading(false);
     }
-  };
+  } catch (error) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Network error occurred";
+    alert(`Login failed: ${errorMessage}`);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
@@ -177,9 +186,8 @@ export const LoginForm = ({
     <div className="bg-base-200 p-8 rounded-3xl shadow-lg border border-base-300">
       {isMounted && (
         <p
-          className={`text-success font-medium text-center transition-opacity duration-500 ${
-            showMessage ? "opacity-100" : "opacity-0"
-          }`}
+          className={`text-success font-medium text-center transition-opacity duration-500 ${showMessage ? "opacity-100" : "opacity-0"
+            }`}
         >
           Please check your email to verify your account before logging in.
         </p>

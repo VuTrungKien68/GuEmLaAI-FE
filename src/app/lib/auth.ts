@@ -49,6 +49,8 @@ export const authService = {
     // Build URL with optional referralCode parameter
     let url = `${API_ENDPOINTS.AUTH.GOOGLE_LOGIN}?returnUrl=${returnUrl}`;
     
+    console.log('Google login URL:', url);
+
     // Add referralCode if it exists
     if (referralCode) {
       url += `&referralCode=${encodeURIComponent(referralCode)}`;

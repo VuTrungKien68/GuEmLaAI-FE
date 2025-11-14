@@ -31,8 +31,10 @@ const GoogleIcon = () => (
 
 export const LoginForm = ({
   referralCode,
+  returnUrl,
 }: {
   referralCode?: string | null;
+  returnUrl?: string | null;
 } = {}) => {
   const router = useRouter();
   const { setUser } = useAuth();
@@ -60,116 +62,114 @@ export const LoginForm = ({
     }
   }, [showVerificationMessage]);
 
- const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setIsLoading(true);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
 
-  try {
-    // Use direct fetch call like the original code, but with centralized endpoint
-    const response = await fetch(API.ENDPOINTS.AUTH.LEGACY_LOGIN, {
-      method: "POST",
-      mode: "cors",
-      headers: API.CONFIG.DEFAULT_HEADERS,
-      body: JSON.stringify({
-        email,
-        password,
-      }),
-    });
+    try {
+      const response = await fetch(API.ENDPOINTS.AUTH.LEGACY_LOGIN, {
+        method: "POST",
+        mode: "cors",
+        headers: API.CONFIG.DEFAULT_HEADERS,
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      });
 
-    if (response.ok) {
-      const responseText = await response.text();
-      const data = responseText ? JSON.parse(responseText) : {};
+      if (response.ok) {
+        const responseText = await response.text();
+        const data = responseText ? JSON.parse(responseText) : {};
 
-      // ✅ FIX 1: Store role as number, not string
-      const userData = {
-        id: data.id || Date.now().toString(),
-        displayName: data.displayName || email,
-        email: email,
-        role: data.role || 3,  // ✅ FIXED: number instead of string, default to 3
-        accessToken: data.accessToken,
-        referralCode: data.referralCode,
-        referralStatus: data.referralStatus,
-        referredById: data.referredById,
-        itemUploadCount: data.itemUploadCount,
-        outfitUploadCount: data.outfitUploadCount,
-        virtualTryOnUsedCount: data.virtualTryOnUsedCount,
-      };
+        // Store role as number, not string
+        const userData = {
+          id: data.id || Date.now().toString(),
+          displayName: data.displayName || email,
+          email: email,
+          role: data.role || 3,
+          accessToken: data.accessToken,
+          referralCode: data.referralCode,
+          referralStatus: data.referralStatus,
+          referredById: data.referredById,
+          itemUploadCount: data.itemUploadCount,
+          outfitUploadCount: data.outfitUploadCount,
+          virtualTryOnUsedCount: data.virtualTryOnUsedCount,
+        };
 
-      // ✅ Store everything in localStorage
-      localStorage.setItem("user", JSON.stringify(userData));
-      localStorage.setItem("accessToken", data.accessToken);
-      localStorage.setItem("authToken", data.accessToken);
-      localStorage.setItem("userRole", data.role?.toString() || "3"); // ✅ ADDED: per BE suggestion
+        // Store everything in localStorage
+        localStorage.setItem("user", JSON.stringify(userData));
+        localStorage.setItem("accessToken", data.accessToken);
+        localStorage.setItem("authToken", data.accessToken);
+        localStorage.setItem("userRole", data.role?.toString() || "3");
 
-      // Decode and log token expiration for debugging
-      try {
-        const tokenParts = data.accessToken.split(".");
-        if (tokenParts.length === 3) {
-          const payload = tokenParts[1];
-          const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-          const jsonPayload = decodeURIComponent(
-            atob(base64)
-              .split("")
-              .map(
-                (c: string) =>
-                  "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
-              )
-              .join("")
-          );
-          const decoded = JSON.parse(jsonPayload);
-
-          if (decoded.exp) {
-            const expirationDate = new Date(decoded.exp * 1000);
-            console.log(
-              "✅ Token will expire at:",
-              expirationDate.toLocaleString()
+        // Decode and log token expiration for debugging
+        try {
+          const tokenParts = data.accessToken.split(".");
+          if (tokenParts.length === 3) {
+            const payload = tokenParts[1];
+            const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+            const jsonPayload = decodeURIComponent(
+              atob(base64)
+                .split("")
+                .map(
+                  (c: string) =>
+                    "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)
+                )
+                .join("")
             );
+            const decoded = JSON.parse(jsonPayload);
+
+            if (decoded.exp) {
+              const expirationDate = new Date(decoded.exp * 1000);
+              console.log(
+                "✅ Token will expire at:",
+                expirationDate.toLocaleString()
+              );
+            }
           }
+        } catch (error) {
+          console.warn("Could not decode token expiration:", error);
         }
-      } catch (error) {
-        console.warn("Could not decode token expiration:", error);
-      }
 
-      // Update auth context
-      setUser(userData);
+        // Update auth context
+        setUser(userData);
 
-      // Show success message
-      alert(`Login successful! Welcome back ${data.displayName || email}!`);
+        // Show success message
+        alert(`Login successful! Welcome back ${data.displayName || email}!`);
 
-      // ✅ FIX 2: Role-based redirect
-      console.log("🔍 User role:", userData.role); // Debug log
-      
-      if (userData.role === 1) {
-        console.log("🎯 Redirecting to admin dashboard");
-        router.push("/admin");
+        // Role-based redirect
+        console.log("🔍 User role:", userData.role);
+
+        if (userData.role === 1) {
+          console.log("🎯 Redirecting to admin dashboard");
+          router.push("/admin");
+        } else {
+          console.log("🎯 Redirecting to home");
+          router.push("/");
+        }
+
+        return;
       } else {
-        console.log("🎯 Redirecting to home");
-        router.push("/");
+        const errorText = await response.text();
+        let errorMessage;
+
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.title || "Login failed";
+        } catch {
+          errorMessage = errorText || "Login failed";
+        }
+
+        alert(`Login failed: ${errorMessage}`);
       }
-
-      return;
-    } else {
-      const errorText = await response.text();
-      let errorMessage;
-
-      try {
-        const errorData = JSON.parse(errorText);
-        errorMessage = errorData.message || errorData.title || "Login failed";
-      } catch {
-        errorMessage = errorText || "Login failed";
-      }
-
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Network error occurred";
       alert(`Login failed: ${errorMessage}`);
+    } finally {
+      setIsLoading(false);
     }
-  } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : "Network error occurred";
-    alert(`Login failed: ${errorMessage}`);
-  } finally {
-    setIsLoading(false);
-  }
-};
-
+  };
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
 

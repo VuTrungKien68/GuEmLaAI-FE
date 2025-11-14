@@ -238,19 +238,19 @@ const handleUpload = async (
   formData.append("file", file);
 
   try {
-    const res = await fetch("http://127.0.0.1:8000/check", {
-      method: "POST",
-      body: formData,
-    });
+    // const res = await fetch("http://127.0.0.1:8000/check", {
+    //   method: "POST",
+    //   body: formData,
+    // });
 
-    const data = await res.json();
-    console.log("NSFW check result:", data);
+    // const data = await res.json();
+    // console.log("NSFW check result:", data);
 
-    // Check the new 'is_nsfw' field
-    if (data.is_nsfw) {
-      alert("This image is considered NSFW. Please choose another.");
-      return;
-    }
+    // // Check the new 'is_nsfw' field
+    // if (data.is_nsfw) {
+    //   alert("This image is considered NSFW. Please choose another.");
+    //   return;
+    // }
 
     // Display the image locally
     const reader = new FileReader();

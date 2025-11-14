@@ -1,27 +1,13 @@
-/**
- * Centralized API Configuration
- * 
- * This file contains all API endpoints and configuration.
- * Change the base URLs here to update all API calls across the application.
- */
-
 // Base URLs - Change these to update all API endpoints
 const API_BASE_URLS = {
   // Backend API base URL
-  // Falls back to local development value if env var not provided
   BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL ,
 
   // Backend AI Model base URL
-  // Falls back to local development value if env var not provided
   MODEL_BACKEND: process.env.NEXT_PUBLIC_BACKEND_MODEL_URL,
 
   // Frontend API routes (Next.js internal)
-  // Falls back to local development value if env var not provided
   FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL,
-
-  // Google OAuth
-  // Falls back to local development callback URL if env var not provided
-  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI,
 } as const;
 
 // API Endpoints Configuration
@@ -116,10 +102,13 @@ export const API_ENDPOINTS = {
   // Payment endpoints
   PAYMENT: {
     CREATE_PAYMENT_LINK: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Payment/create-embedded-payment-link?userId=${userId}`,
-    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
+    // Use DB endpoint for efficient polling (doesn't hit PayOS API every time)
+    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/info?orderCode=${orderCode}`,
+    // Direct PayOS API check (use sparingly)
+    GET_PAYMENT_INFO_FROM_SOURCE: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
     GET_PAYMENTS: (userId: number, status?: string) =>
       `${API_BASE_URLS.BACKEND}/api/Payment/list?userId=${userId}${status ? `&status=${status}` : ''}`,
-    PROCESS_RETURN: `${API_BASE_URLS.BACKEND}/api/Payment/process`,
+    CANCEL_PAYMENT: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/cancel?orderCode=${orderCode}`,
   },
 
   NOTIFICATION: {
@@ -130,11 +119,6 @@ export const API_ENDPOINTS = {
     DELETE_NOTIFICATION: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}`,
     DELETE_READ_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification/read`,
     TEST_NOTIFICATION: `${API_BASE_URLS.BACKEND}/api/notification/test`
-  },
-
-  // Google OAuth
-  GOOGLE: {
-    REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,
   },
 
   WASABI: {

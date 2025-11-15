@@ -83,15 +83,49 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
       }
 
       const data: any = await response.json();
+      console.log("📦 Raw items API response:", data);
 
       // Handle paginated response
+      let items = [];
       if (data.data && Array.isArray(data.data)) {
-        setDbItems(data.data);
+        items = data.data;
       } else if (Array.isArray(data)) {
-        setDbItems(data);
-      } else {
-        setDbItems([]);
+        items = data;
       }
+
+      console.log("📋 Items after parsing:", items);
+
+      // Fetch presigned URLs for each item
+      const itemsWithUrls = await Promise.all(
+        items.map(async (item: any) => {
+          try {
+            console.log(`🔍 Processing item:`, item);
+            const imageEndpoint = API_ENDPOINTS.ITEM.GET_ITEM_IMAGE(item.id);
+            const imageResponse = await fetch(imageEndpoint, {
+              headers: getAuthHeaders(token),
+            });
+
+            if (imageResponse.ok) {
+              const imageData = await imageResponse.json();
+              const finalItem = {
+                ...item,
+                imageUrl: imageData.src, // Presigned URL from GET_ITEM_IMAGE
+                imagePreview: imageData.name, // Filename for reference
+              };
+              console.log(`✅ Item with URL:`, finalItem);
+              return finalItem;
+            }
+            console.log(`⚠️ Image response not ok for item ${item.id}`);
+            return item;
+          } catch (error) {
+            console.error(`Failed to fetch image for item ${item.id}:`, error);
+            return item;
+          }
+        })
+      );
+
+      console.log("🎯 Final items with URLs:", itemsWithUrls);
+      setDbItems(itemsWithUrls);
     } catch (error) {
       console.error("Error fetching items:", error);
       alert("Failed to load items. Please try again.");
@@ -125,6 +159,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
       }
 
       const data: any = await response.json();
+      console.log("📦 Raw outfits API response:", data);
 
       // Handle paginated response
       let outfits = [];
@@ -134,10 +169,13 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
         outfits = data;
       }
 
+      console.log("📋 Outfits after parsing:", outfits);
+
       // Fetch presigned URLs for each outfit
       const outfitsWithUrls = await Promise.all(
         outfits.map(async (outfit: any) => {
           try {
+            console.log(`🔍 Processing outfit:`, outfit);
             const imageEndpoint = API_ENDPOINTS.OUTFIT.GET_OUTFIT_IMAGE(
               outfit.id
             );
@@ -147,12 +185,15 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
 
             if (imageResponse.ok) {
               const imageData = await imageResponse.json();
-              return {
+              const finalOutfit = {
                 ...outfit,
                 src: imageData.src, // Presigned URL from GET_OUTFIT_IMAGE
                 imagePreview: imageData.name, // Filename for reference
               };
+              console.log(`✅ Outfit with URL:`, finalOutfit);
+              return finalOutfit;
             }
+            console.log(`⚠️ Image response not ok for outfit ${outfit.id}`);
             return outfit;
           } catch (error) {
             console.error(
@@ -164,6 +205,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
         })
       );
 
+      console.log("🎯 Final outfits with URLs:", outfitsWithUrls);
       setDbOutfits(outfitsWithUrls);
     } catch (error) {
       console.error("Error fetching outfits:", error);
@@ -196,6 +238,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
       case "item":
         // Database mode: add selected database item
         const selectedItem = dbItems.find((item) => item.id === selectedItemId);
+        console.log("🎬 Selected item for submission:", selectedItem);
         if (selectedItem) {
           const garmentItem: GarmentItem = {
             id: selectedItem.id,
@@ -203,6 +246,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
             imageUrl: selectedItem.imageUrl || selectedItem.imagePreview, // Runtime presigned URL for display
             categoryName: selectedItem.categoryName, // Map from API response
           };
+          console.log("📤 GarmentItem being sent:", garmentItem);
           onAdd("item", [garmentItem]);
         }
         break;
@@ -211,6 +255,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
         const selectedOutfit = dbOutfits.find(
           (outfit) => outfit.id === selectedOutfitId
         );
+        console.log("🎬 Selected outfit for submission:", selectedOutfit);
         if (selectedOutfit) {
           const newOutfit: Outfit = {
             id: selectedOutfit.id,
@@ -218,6 +263,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
             imageUrl: selectedOutfit.src || selectedOutfit.imagePreview, // Runtime presigned URL for display
             name: selectedOutfit.name, // Map from API response
           };
+          console.log("📤 Outfit being sent:", newOutfit);
           onAdd("outfit", newOutfit);
         }
         break;
@@ -234,6 +280,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({
             isAllDay: isAllDay,
             associatedGarments: {},
           };
+          console.log("📤 Event being sent:", newEvent);
           onAdd("event", newEvent);
         }
         break;

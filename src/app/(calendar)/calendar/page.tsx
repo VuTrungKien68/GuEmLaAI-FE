@@ -13,7 +13,7 @@ import { Cloud } from "lucide-react";
 import DayContentGrid from "./components/DayContentGrid";
 import CalendarWithUpcoming from "./components/CalendarWithUpcoming";
 import AddDataModal from "./components/AddDataModal";
-import { Plus, Menu, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { fetchUserCalendar, updateUserCalendar } from "@/app/lib/api/calendar";
 
 const App: React.FC = () => {

@@ -25,6 +25,7 @@ export interface Event {
   associatedGarments?: {
     [date: string]: Array<{
       type: 'item' | 'outfit';
+      id: number;
       imageFilename?: string;
       imageUrl: string;
       categoryName?: string;

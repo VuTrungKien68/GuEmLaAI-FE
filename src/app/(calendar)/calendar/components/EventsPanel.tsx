@@ -56,18 +56,24 @@ const EventsPanel: React.FC<EventsPanelProps> = ({
     const event = events.find((ev) => ev.id === selectedEventId);
     if (!event || !onUpdateEvent) return;
 
+    console.log("🎯 Garment received in handleSelectGarment:", garment);
+
+    // Get the image URL - prefer imageUrl over presigned, use imagePreview as fallback
     const imageUrl =
       type === "item"
         ? garment.imageUrl || garment.imagePreview
-        : garment.src || garment.imagePreview;
+        : garment.src || garment.imageUrl || garment.imagePreview;
 
     const newGarment = {
       type,
+      id: garment.id,
       imageUrl,
       imageFilename: garment.imagePreview,
       categoryName: type === "item" ? garment.categoryName : undefined,
       name: type === "outfit" ? garment.name : undefined,
     };
+
+    console.log("📍 New garment object created:", newGarment);
 
     // Get existing garments for this date, ensuring it's an array
     const existingGarments = event.associatedGarments?.[currentDateStr];
@@ -83,6 +89,7 @@ const EventsPanel: React.FC<EventsPanelProps> = ({
       },
     };
 
+    console.log("✅ Updated event with garment:", updatedEvent);
     onUpdateEvent(selectedEventId, updatedEvent);
     setSelectedEventId(null);
     setIsSelectGarmentModalOpen(false);

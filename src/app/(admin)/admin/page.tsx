@@ -40,6 +40,31 @@ export default function AdminDashboard() {
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [updatingRole, setUpdatingRole] = useState(false);
 
+
+    // ✅ SHOW LOADING IMMEDIATELY if auth is still checking
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-base-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="loading loading-spinner loading-lg text-accent"></div>
+          <p className="text-base-content/60 mt-4">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ✅ SHOW LOADING if not admin (will redirect)
+  if (!isUserAdmin) {
+    return (
+      <div className="min-h-screen bg-base-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="loading loading-spinner loading-lg text-accent"></div>
+          <p className="text-base-content/60 mt-4">Redirecting...</p>
+        </div>
+      </div>
+    );
+  }
+  
   useEffect(() => {
     if (user?.accessToken && isUserAdmin) {
       loadDashboardData();

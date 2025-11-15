@@ -82,7 +82,7 @@ const WardrobePanel: React.FC<WardrobePanelProps> = ({
 
   return (
     <div className="pt-6">
-      <h2 className="mb-3 border-b border-gray-400/50 pb-2 font-serif text-xl tracking-wider text-gray-800">
+      <h2 className="mb-3 border-b border-gray-400/50 pb-2 font-serif text-xl tracking-wider text-gray-200">
         Wardrobe
       </h2>
       <div className="grid grid-cols-3 gap-3">

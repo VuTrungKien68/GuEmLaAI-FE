@@ -6,6 +6,8 @@ import { Compare } from "./ui/Compare";
 import Spinner from "./Spinner";
 import { UploadCloudIcon } from "./icons";
 import { getFriendlyErrorMessage } from "./utils/errors";
+import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 
 interface StartScreenProps {
   onModelFinalized: (modelUrl: string) => void | Promise<void>;
@@ -18,6 +20,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
   onGenerateModel,
   isAuthenticated,
 }) => {
+  const router = useRouter();
   const [userImageUrl, setUserImageUrl] = useState<string | null>(null);
   const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -86,57 +89,94 @@ const StartScreen: React.FC<StartScreenProps> = ({
       {!userImageUrl ? (
         <motion.div
           key="uploader"
-          className="mx-auto flex h-full w-full max-w-7xl flex-col items-center justify-center gap-6 overflow-hidden px-4 py-2 lg:flex-row lg:gap-10"
+          className="mx-auto flex h-full w-full max-w-7xl flex-col items-center justify-center gap-6 overflow-hidden px-4 py-8 lg:flex-row lg:gap-10"
           variants={screenVariants}
           initial="initial"
           animate="animate"
           exit="exit"
           transition={{ duration: 0.4, ease: "easeInOut" }}
         >
-          <div className="flex w-full max-w-lg flex-col items-center text-center lg:w-1/2 lg:items-start lg:text-left">
-            <div>
-              <h1 className="font-serif text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
-                Create Your Model for Any Look.
+          {/* Text Content */}
+          <div className="flex w-full max-w-lg flex-col items-center text-center lg:w-1/2 lg:items-start lg:text-left space-y-6">
+            <div className="space-y-4">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20">
+                <Sparkles className="w-4 h-4 text-accent" />
+                <span className="text-sm font-semibold text-accent">AI-Powered Try-On</span>
+              </div>
+              
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
+                <span className="bg-gradient-to-r from-accent via-error to-warning bg-clip-text text-transparent">
+                  Create Your Model
+                </span>
+                <br />
+                <span className="text-base-content">for Any Look</span>
               </h1>
-              <p className="mt-4 text-lg text-gray-600">
+              
+              <p className="text-lg text-base-content/60 leading-relaxed">
                 Upload a photo, let AI clean it up, and build a reusable base
                 model for your favorite outfits.
               </p>
-              <hr className="my-6 border-gray-200" />
-              <div className="flex w-full flex-col items-center gap-3 lg:items-start">
-                <label
-                  htmlFor="image-upload-start"
-                  className="group relative flex w-full cursor-pointer items-center justify-center rounded-md bg-gray-900 px-8 py-3 text-base font-semibold text-white transition-colors hover:bg-gray-700 disabled:cursor-not-allowed disabled:bg-gray-400"
+            </div>
+
+            <div className="w-full space-y-4">
+              {isAuthenticated ? (
+                <>
+                  <label
+                    htmlFor="image-upload-start"
+                    className="btn btn-lg w-full bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content font-semibold group rounded-full"
+                  >
+                    <UploadCloudIcon className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
+                    Upload Photo
+                  </label>
+                  <input
+                    id="image-upload-start"
+                    type="file"
+                    className="hidden"
+                    accept="image/png, image/jpeg, image/webp, image/avif, image/heic, image/heif"
+                    onChange={handleFileChange}
+                    disabled={isGenerating}
+                  />
+                </>
+              ) : (
+                <button
+                  onClick={() => router.push("/login")}
+                  className="btn btn-lg w-full bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content font-semibold rounded-full"
                 >
-                  <UploadCloudIcon className="mr-3 h-5 w-5" />
-                  {isAuthenticated ? "Upload Photo" : "Log in to upload"}
-                </label>
-                <input
-                  id="image-upload-start"
-                  type="file"
-                  className="hidden"
-                  accept="image/png, image/jpeg, image/webp, image/avif, image/heic, image/heif"
-                  onChange={handleFileChange}
-                  disabled={isGenerating || !isAuthenticated}
-                />
-                <p className="text-sm text-gray-500">
+                  Log in to Upload
+                </button>
+              )}
+              
+              <div className="space-y-2">
+                <p className="text-sm text-base-content/60">
                   Choose a clear, full-body photo for the best results.
                 </p>
-                <p className="text-xs text-gray-500">
-                  Responsible use only. Do not upload harmful or explicit
-                  content.
+                <p className="text-xs text-base-content/50">
+                  Responsible use only. Do not upload harmful or explicit content.
                 </p>
-                {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
               </div>
+              
+              {error && (
+                <div className="alert alert-error">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>{error}</span>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Preview Image */}
           <div className="flex w-full max-h-full items-center justify-center lg:w-1/2">
-            <Compare
-              firstImage="https://storage.googleapis.com/gemini-95-icons/asr-tryon.jpg"
-              secondImage="https://storage.googleapis.com/gemini-95-icons/asr-tryon-model.png"
-              slideMode="drag"
-              className="aspect-[2/3] w-56 max-w-full rounded-2xl bg-gray-200 sm:w-64 lg:w-72"
-            />
+            <div className="relative">
+              <div className="absolute -inset-4 bg-gradient-to-r from-accent/20 to-error/20 rounded-3xl blur-xl"></div>
+              <Compare
+                firstImage="https://storage.googleapis.com/gemini-95-icons/asr-tryon.jpg"
+                secondImage="https://storage.googleapis.com/gemini-95-icons/asr-tryon-model.png"
+                slideMode="drag"
+                className="relative aspect-[2/3] w-56 max-w-full rounded-2xl bg-base-200 border border-base-300 sm:w-64 lg:w-72"
+              />
+            </div>
           </div>
         </motion.div>
       ) : (
@@ -149,34 +189,45 @@ const StartScreen: React.FC<StartScreenProps> = ({
           exit="exit"
           transition={{ duration: 0.4, ease: "easeInOut" }}
         >
-          <div className="flex w-full flex-shrink-0 flex-col items-center md:w-1/2 md:items-start">
-            <div className="text-center md:text-left">
-              <h1 className="font-serif text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
-                The New You
+          {/* Text Content */}
+          <div className="flex w-full flex-shrink-0 flex-col items-center md:w-1/2 md:items-start space-y-6">
+            <div className="text-center md:text-left space-y-4">
+              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
+                <span className="bg-gradient-to-r from-accent via-error to-warning bg-clip-text text-transparent">
+                  The New You
+                </span>
               </h1>
-              <p className="mt-2 text-md text-gray-600">
+              <p className="text-lg text-base-content/60">
                 Drag the slider to see your transformation.
               </p>
             </div>
 
             {isGenerating && (
-              <div className="mt-6 flex items-center gap-3 text-lg font-serif text-gray-700">
+              <div className="flex items-center gap-3 text-lg text-base-content">
                 <Spinner />
-                <span>Generating your model...</span>
+                <span className="font-medium">Generating your model...</span>
               </div>
             )}
 
             {error && (
-              <div className="mt-6 max-w-md text-center text-red-600 md:text-left">
-                <p className="font-semibold">Generation Failed</p>
-                <p className="mb-4 text-sm">{error}</p>
-                <button
-                  onClick={reset}
-                  className="text-sm font-semibold text-gray-700 hover:underline"
-                >
-                  Try Again
-                </button>
+              <div className="alert alert-error max-w-md">
+                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div>
+                  <div className="font-semibold">Generation Failed</div>
+                  <div className="text-sm">{error}</div>
+                </div>
               </div>
+            )}
+
+            {error && (
+              <button
+                onClick={reset}
+                className="btn btn-outline btn-sm rounded-lg"
+              >
+                Try Again
+              </button>
             )}
 
             <AnimatePresence>
@@ -186,35 +237,36 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 10 }}
                   transition={{ duration: 0.5 }}
-                  className="mt-8 flex w-full flex-col items-center gap-4 sm:flex-row"
+                  className="flex w-full flex-col items-center gap-4 sm:flex-row"
                 >
                   <button
                     onClick={reset}
-                    className="w-full rounded-md bg-gray-200 px-6 py-3 text-base font-semibold text-gray-700 transition-colors hover:bg-gray-300 sm:w-auto"
+                    className="btn btn-outline w-full sm:w-auto rounded-lg"
                   >
                     Use Different Photo
                   </button>
                   <button
                     onClick={() => onModelFinalized(generatedModelUrl)}
-                    className="w-full rounded-md bg-gray-900 px-8 py-3 text-base font-semibold text-white transition-colors hover:bg-gray-700 sm:w-auto"
+                    className="btn bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content w-full sm:w-auto rounded-lg"
                   >
-                    Proceed to Styling &rarr;
+                    Proceed to Styling →
                   </button>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
+
+          {/* Comparison Image */}
           <div className="flex w-full items-center justify-center md:w-1/2">
-            <div
-              className={`relative rounded-[1.25rem] transition-all duration-700 ease-in-out ${
-                isGenerating ? "animate-pulse border border-gray-300" : ""
-              }`}
-            >
+            <div className="relative">
+              <div className={`absolute -inset-4 bg-gradient-to-r from-accent/20 to-error/20 rounded-3xl blur-xl ${
+                isGenerating ? "animate-pulse" : ""
+              }`}></div>
               <Compare
                 firstImage={userImageUrl}
                 secondImage={generatedModelUrl ?? userImageUrl}
                 slideMode="drag"
-                className="h-[360px] w-[240px] rounded-2xl bg-gray-200 sm:h-[420px] sm:w-[280px] lg:h-[520px] lg:w-[340px]"
+                className="relative h-[360px] w-[240px] rounded-2xl bg-base-200 border border-base-300 sm:h-[420px] sm:w-[280px] lg:h-[520px] lg:w-[340px]"
               />
             </div>
           </div>

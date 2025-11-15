@@ -83,7 +83,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
     <div className="group relative flex h-full w-full items-center justify-center p-2 sm:p-4">
       <button
         onClick={onStartOver}
-        className="absolute left-4 top-4 z-30 flex items-center rounded-full border border-gray-300/80 bg-white/60 px-4 py-2 text-sm font-semibold text-gray-700 transition-all duration-200 hover:bg-white hover:border-gray-400"
+        className="absolute left-4 top-4 z-30 flex items-center rounded-lg border border-gray-300/80 bg-white/60 px-4 py-2 text-sm font-semibold text-gray-700 transition-all duration-200 hover:bg-white hover:border-gray-400"
       >
         <RotateCcwIcon className="mr-2 h-4 w-4" />
         Start Over
@@ -139,7 +139,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
-                className="absolute bottom-full mb-3 w-64 rounded-xl border border-gray-200/80 bg-white/80 p-2 backdrop-blur-lg"
+                className="absolute bottom-full mb-3 w-64 rounded-lg border border-gray-200/80 bg-white/80 p-2 backdrop-blur-lg"
               >
                 <div className="grid grid-cols-2 gap-2">
                   {poseInstructions.map((pose, index) => (
@@ -156,10 +156,10 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               </motion.div>
             )}
           </AnimatePresence>
-          <div className="flex items-center gap-2 rounded-full border border-gray-300/50 bg-white/60 p-2 backdrop-blur-md">
+          <div className="flex items-center gap-2 rounded-lg border border-gray-300/50 bg-white/60 p-2 backdrop-blur-md">
             <button
               onClick={handlePreviousPose}
-              className="rounded-full p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
+              className="rounded-lg p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
               disabled={isLoading}
               aria-label="Previous pose"
             >
@@ -173,7 +173,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             </span>
             <button
               onClick={handleNextPose}
-              className="rounded-full p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
+              className="rounded-lg p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
               disabled={isLoading}
               aria-label="Next pose"
             >

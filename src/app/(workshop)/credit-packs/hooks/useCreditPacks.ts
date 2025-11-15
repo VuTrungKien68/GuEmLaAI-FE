@@ -4,7 +4,6 @@ import { API } from "../../../lib/api";
 import {
   CreditPack,
   CreditTransaction,
-  Payment,
   PaymentRequest,
   CreatePaymentResult,
 } from "../../../types/credit";
@@ -19,7 +18,6 @@ export function useCreditPacks() {
   const [recentTransactions, setRecentTransactions] = useState<
     CreditTransaction[]
   >([]);
-  const [recentPayments, setRecentPayments] = useState<Payment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
@@ -28,12 +26,38 @@ export function useCreditPacks() {
   );
   const [currentOrderCode, setCurrentOrderCode] = useState<number | null>(null);
 
+  const fetchCreditBalance = async () => {
+    setRefreshing(true);
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) return;
+
+      const data = await API.Credit.getCreditBalance(token);
+      setBalance(data.balance);
+    } catch (err) {
+      console.error("Failed to fetch credit balance:", err);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const fetchRecentTransactions = async () => {
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) return;
+
+      const transactions = await API.Credit.getCreditHistory(token, 5);
+      setRecentTransactions(transactions);
+    } catch (err) {
+      console.error("Failed to fetch transactions:", err);
+    }
+  };
+
   // Fetch credit balance on mount
   useEffect(() => {
     if (isAuthenticated) {
       fetchCreditBalance();
       fetchRecentTransactions();
-      fetchRecentPayments();
     }
   }, [isAuthenticated]);
 
@@ -79,33 +103,6 @@ export function useCreditPacks() {
 
     return () => clearInterval(pollInterval);
   }, [isPaymentOpen, currentOrderCode]);
-
-  const fetchCreditBalance = async () => {
-    setRefreshing(true);
-    try {
-      const token = localStorage.getItem("accessToken");
-      if (!token) return;
-
-      const data = await API.Credit.getCreditBalance(token);
-      setBalance(data.balance);
-    } catch (err) {
-      console.error("Failed to fetch credit balance:", err);
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  const fetchRecentTransactions = async () => {
-    try {
-      const token = localStorage.getItem("accessToken");
-      if (!token) return;
-
-      const transactions = await API.Credit.getCreditHistory(token, 5);
-      setRecentTransactions(transactions);
-    } catch (err) {
-      console.error("Failed to fetch transactions:", err);
-    }
-  };
 
   const handlePurchase = async (pack: CreditPack) => {
     if (!user?.id) {

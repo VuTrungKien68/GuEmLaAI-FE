@@ -7,6 +7,7 @@ import React, {
   useEffect,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import ResponsiveNavigation from "../../../components/ResponsiveNavigation";
 import StartScreen from "./StartScreen";
 import CanvasDisplay from "./CanvasDisplay";
 import WardrobePanel from "./WardrobePanel";
@@ -358,38 +359,24 @@ const TryOnComponent: React.FC = () => {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden font-sans">
-      <AnimatePresence mode="wait">
-        {!modelImageUrl ? (
-          <motion.div
-            key="start-screen"
-            className="flex h-full w-full items-center justify-center overflow-hidden bg-gray-50 p-4"
-            variants={viewVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-          >
-            <StartScreen
-              onModelFinalized={(modelUrl) => {
-                void handleModelFinalized(modelUrl, true);
-              }}
-              onGenerateModel={handleGenerateModel}
-              isAuthenticated={!!isAuthenticated}
-            />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="main-app"
-            className="relative flex h-full flex-col overflow-hidden bg-white"
-            variants={viewVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-          >
+    <main className="bg-base-100 text-base-content h-full">
+      {/* Responsive Navigation */}
+      <ResponsiveNavigation />
+
+      {!modelImageUrl ? (
+        <div className="flex h-full items-center justify-center bg-base-100 p-4">
+          <StartScreen
+            onModelFinalized={(modelUrl) => {
+              void handleModelFinalized(modelUrl, true);
+            }}
+            onGenerateModel={handleGenerateModel}
+            isAuthenticated={!!isAuthenticated}
+          />
+        </div>
+      ) : (
+        <div className="relative flex h-full flex-col bg-base-100">
             <main className="relative flex flex-1 flex-col overflow-hidden md:flex-row">
-              <div className="relative flex h-full flex-1 items-center justify-center bg-white">
+              <div className="relative flex h-full flex-1 items-center justify-center bg-base-100">
                 <CanvasDisplay
                   displayImageUrl={displayImageUrl}
                   onStartOver={handleStartOver}
@@ -402,32 +389,34 @@ const TryOnComponent: React.FC = () => {
                 />
               </div>
               <aside
-                className={`md:relative md:flex-shrink-0 md:border-l md:border-gray-200/60 ${
+                className={`md:relative md:flex-shrink-0 md:border-l md:border-base-300 ${
                   isSheetCollapsed
                     ? "translate-y-[calc(100%-4.5rem)] md:translate-y-0"
                     : "translate-y-0"
-                } absolute bottom-0 right-0 h-auto w-full overflow-hidden border-t border-gray-200/60 bg-white/80 backdrop-blur-md transition-transform duration-500 ease-in-out md:h-full md:w-1/3 md:max-w-sm md:border-t-0`}
+                } absolute bottom-0 right-0 h-auto w-full overflow-hidden border-t border-base-300 bg-base-200/90 backdrop-blur-md transition-transform duration-500 ease-in-out md:h-full md:w-1/3 md:max-w-sm md:border-t-0`}
                 style={{ transitionProperty: "transform" }}
               >
                 <button
                   onClick={() => setIsSheetCollapsed((prev) => !prev)}
-                  className="flex h-8 w-full items-center justify-center bg-gray-100/50 md:hidden"
+                  className="flex h-8 w-full items-center justify-center bg-base-300/50 md:hidden hover:bg-base-300 transition-colors"
                   aria-label={isSheetCollapsed ? "Expand panel" : "Collapse panel"}
                 >
                   {isSheetCollapsed ? (
-                    <ChevronUpIcon className="h-6 w-6 text-gray-500" />
+                    <ChevronUpIcon className="h-6 w-6 text-base-content/60" />
                   ) : (
-                    <ChevronDownIcon className="h-6 w-6 text-gray-500" />
+                    <ChevronDownIcon className="h-6 w-6 text-base-content/60" />
                   )}
                 </button>
                 <div className="flex h-full flex-col gap-8 overflow-y-auto p-4 pb-12 md:p-5">
                   {error && (
-                    <div
-                      className="rounded-md border-l-4 border-red-500 bg-red-100 p-4 text-red-700"
-                      role="alert"
-                    >
-                      <p className="font-bold">Something went wrong</p>
-                      <p>{error}</p>
+                    <div className="alert alert-error" role="alert">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <div>
+                        <div className="font-bold">Something went wrong</div>
+                        <div className="text-sm">{error}</div>
+                      </div>
                     </div>
                   )}
                   <OutfitStack
@@ -446,7 +435,7 @@ const TryOnComponent: React.FC = () => {
             <AnimatePresence>
               {isLoading && isMobile && (
                 <motion.div
-                  className="fixed inset-0 z-50 flex items-center justify-center bg-white/80 backdrop-blur-md"
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-base-100/80 backdrop-blur-md"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -454,7 +443,7 @@ const TryOnComponent: React.FC = () => {
                   <div className="flex flex-col items-center">
                     <Spinner />
                     {loadingMessage && (
-                      <p className="mt-4 px-4 text-center font-serif text-lg text-gray-700">
+                      <p className="mt-4 px-4 text-center text-lg text-base-content font-medium">
                         {loadingMessage}
                       </p>
                     )}
@@ -462,11 +451,11 @@ const TryOnComponent: React.FC = () => {
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+
       <Footer isOnDressingScreen={!!modelImageUrl} />
-    </div>
+    </main>
   );
 };
 

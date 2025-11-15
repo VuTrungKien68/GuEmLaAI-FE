@@ -15,7 +15,7 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
 }) => {
   return (
     <div className="flex flex-col">
-      <h2 className="mb-3 border-b border-gray-400/50 pb-2 font-serif text-xl tracking-wider text-gray-800">
+      <h2 className="mb-3 border-b border-gray-400/50 pb-2 font-serif text-xl tracking-wider text-gray-200">
         Outfit Stack
       </h2>
       <div className="space-y-2">

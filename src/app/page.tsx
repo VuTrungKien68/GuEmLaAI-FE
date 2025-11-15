@@ -3,13 +3,16 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./contexts/AuthContext";
+import { useSidebar } from "./contexts/SidebarContext";
 import HomePage from "./components/HomePage";
 import Header from "./components/shared/Header";
+import NavigationSidebar from "./components/NavigationSidebar";
 import { ActionData } from "./types/capcut";
 
 export default function Home() {
   const router = useRouter();
   const { setUser } = useAuth();
+  const { isMinimized } = useSidebar();
 
   useEffect(() => {
     // Check if there are Google auth parameters in the URL
@@ -60,13 +63,16 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-dark-primary 2xl:pl-64">
+    <div className="flex flex-col h-screen bg-dark-primary">
       {/* Header */}
       <Header />
 
-      {/* Main Content Area */}
-      <div className="flex-1 overflow-auto relative">
-        <HomePage />
+      {/* Main Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <NavigationSidebar />
+        <main className="flex-1 overflow-auto">
+          <HomePage />
+        </main>
       </div>
     </div>
   );

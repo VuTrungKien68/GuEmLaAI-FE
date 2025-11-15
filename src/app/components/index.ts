@@ -1,6 +1,5 @@
 // Export all CapCut components for easy importing
 export { default as Header } from './shared/Header';
-export { default as Sidebar } from './Sidebar';
 export { default as ResponsiveNavigation } from './ResponsiveNavigation';
 export { default as HomePage } from './HomePage';
 export { default as ImageTabContent } from './ImageTabContent';

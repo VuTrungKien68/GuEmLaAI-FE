@@ -4,7 +4,8 @@ import React, { useRef, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Canvas, FabricImage } from "fabric";
 import { Trash2, RotateCw, Menu, X, Search } from "lucide-react";
-import { Header, Sidebar } from "../../../components";
+import Header from "../../../components/shared/Header";
+import NavigationSidebar from "../../../components/NavigationSidebar";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useTheme } from "../../../contexts/ThemeContext";
 import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
@@ -1130,45 +1131,10 @@ const OutfitPage = () => {
       )}
 
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
       <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
+        <NavigationSidebar />
 
         {/* Main Content Area */}
         <div

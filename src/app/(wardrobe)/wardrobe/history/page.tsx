@@ -1,6 +1,7 @@
 "use client";
 
-import { Header, Sidebar } from "../../../components";
+import Header from "../../../components/shared/Header";
+import NavigationSidebar from "../../../components/NavigationSidebar";
 import { Button, Container, Grid } from "../../../components/ui";
 import { useState, useEffect } from "react";
 import { ArrowLeft, Clock, Save, X, Menu } from "lucide-react";
@@ -302,23 +303,7 @@ export default function HistoryBoardPage() {
       <Header />
 
       <div className="flex h-screen">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar />
-        </div>
-
-        {/* Mobile Sidebar Overlay */}
-        {isMobileSidebarOpen && (
-          <div className="lg:hidden fixed inset-0 z-50">
-            <div
-              className="absolute inset-0 backdrop-blur-sm  bg-opacity-50"
-              onClick={() => setIsMobileSidebarOpen(false)}
-            />
-            <div className="absolute left-0 top-0 h-full w-64 bg-white shadow-xl">
-              <Sidebar />
-            </div>
-          </div>
-        )}
+        <NavigationSidebar />
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto bg-white">

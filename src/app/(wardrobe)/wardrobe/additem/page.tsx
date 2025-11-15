@@ -6,7 +6,9 @@ import "react-advanced-cropper/dist/style.css";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { API_ENDPOINTS, getAuthHeaders } from "@/app/lib/api/config";
-import { Header, Sidebar } from "../../../components";
+import { Header } from "../../../components";
+import NavigationSidebar from "../../../components/NavigationSidebar";
+import ResponsiveNavigation from "../../../components/ResponsiveNavigation";
 import { Menu, X } from "lucide-react";
 import itemData from "@/../public/item.json";
 
@@ -986,7 +988,7 @@ const WebcamDemo = () => {
   };
 
   return (
-    <div className="min-h-screen bg-base-100">
+    <div className="flex flex-col h-screen bg-base-100">
       {/* Authentication Error */}
       {authError && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
@@ -1032,58 +1034,15 @@ const WebcamDemo = () => {
         onProfile={() => handleHeaderAction("profile")}
       />
 
-      <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
-
-        {/* Main Content Area */}
+      {/* Main Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <NavigationSidebar />
         <div className="flex-1 overflow-y-auto bg-base-100">
-          {/* Mobile Menu Toggle - Only visible on mobile */}
-          <div className="lg:hidden flex items-center justify-between p-4 bg-base-100 border-b border-base-300 sticky top-0 z-30">
-            <button
-              onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-              className="p-2 hover:bg-base-200 rounded-lg transition-colors"
-            >
-              {isMobileSidebarOpen ? (
-                <X size={24} className="text-base-content/60" />
-              ) : (
-                <Menu size={24} className="text-base-content/60" />
-              )}
-            </button>
-            <h1 className="text-xl font-semibold text-base-content">
-              New Item
-            </h1>
-            <div className="w-10"></div> {/* Spacer for centering */}
-          </div>
-
-          {/* Content */}
+          <ResponsiveNavigation />
+          
+          {/* Page Content */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12">
+            {/* Content */}
           <div className="py-4 sm:py-8">
             <div
               className="mx-auto px-4"
@@ -2670,6 +2629,7 @@ const WebcamDemo = () => {
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

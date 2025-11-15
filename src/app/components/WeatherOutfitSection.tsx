@@ -16,7 +16,7 @@ import {
   getUserLocation,
   getWeatherOutfitSuggestions,
 } from "../lib/api/weather";
-import { OutfitSuggestionResponse, SuggestedOutfit } from "../types/weather";
+import { OutfitSuggestionResponse } from "../types/weather";
 
 // Cache key and expiration time (1 hour)
 const CACHE_KEY = "weatherOutfitSuggestions";

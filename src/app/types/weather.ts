@@ -1,53 +1,6 @@
 /**
- * Weather-related types and interfaces
- */
-
-/**
- * Daily forecast data for a specific day
- */
-export interface DailyForecast {
-  date: string;
-  maxTemperature: number;
-  minTemperature: number;
-  weatherText: string;
-  weatherIcon: number;
-  hasPrecipitation: boolean;
-  precipitationType?: string;
-  relativeHumidity: number;
-  windSpeed: number;
-  uvIndex: number;
-  isDayTime: boolean;
-}
-
-/**
- * Weather response for current conditions
- */
-export interface WeatherResponse {
-  locationName: string;
-  temperature: number;
-  temperatureUnit: string;
-  weatherText: string;
-  weatherIcon: number;
-  hasPrecipitation: boolean;
-  precipitationType?: string;
-  isDayTime: boolean;
-  relativeHumidity: number;
-  windSpeed: number;
-  windDirection: string;
-  uvIndex: number;
-  uvIndexText: string;
-}
-
-/**
- * Five-day forecast response from the API
- */
-export interface ForecastResponse {
-  locationName: string;
-  dailyForecasts: DailyForecast[];
-}
-
-/**
- * Weather context information from the API (for outfit suggestions)
+ * Weather API Type Definitions
+ * Matches the backend WeatherController response models
  */
 
 export interface WeatherContext {
@@ -60,26 +13,23 @@ export interface WeatherContext {
   precipitationType?: string | null;
 }
 
-/**
- * Individual outfit suggestion
- */
-export default interface SuggestedOutfit  {
+export interface SuggestedOutfit {
   id: number;
-  name?: string;
+  name?: string | null;
   imagePreviewUrl: string;
   isFavorite: boolean;
-  matchReason: string;
+  comment?: string | null;
   seasons: string[];
-  comment?: string;
+  matchReason: string;
 }
 
-
-
-/**
- * Full outfit suggestion response from the API
- */
 export interface OutfitSuggestionResponse {
   weatherContext: WeatherContext;
   suggestedOutfits: SuggestedOutfit[];
   recommendationReason: string;
+}
+
+export interface GeolocationCoordinates {
+  latitude: number;
+  longitude: number;
 }

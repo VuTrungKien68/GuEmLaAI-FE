@@ -1,32 +1,19 @@
 "use client";
 
 import { Header } from "../../components";
+import NavigationSidebar from "../../components/NavigationSidebar";
 import TryOnComponent from "./components/TryOnComponent";
 
 export default function TryOnPage() {
-  const handleSidebarAction = (action: string, data?: unknown) => {
-    console.log("Sidebar action:", action, data);
-  };
-
-  const handleHeaderAction = (action: string) => {
-    console.log("Header action:", action);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex flex-col h-screen bg-base-100">
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
-      <div className="flex h-screen">
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto">
+      {/* Main Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <NavigationSidebar />
+        <main className="flex-1 overflow-auto">
           <TryOnComponent />
         </main>
       </div>

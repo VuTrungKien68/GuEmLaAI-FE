@@ -23,6 +23,9 @@ export const API_ENDPOINTS = {
     FASHN_TRY_ON: `${API_BASE_URLS.BACKEND}/api/Workshop/fashnTryOn`,
     GEMINI_TRY_ON: `${API_BASE_URLS.BACKEND}/api/Workshop/multiTryOn`,
     GEMINI_TRY_ON_BG: `${API_BASE_URLS.BACKEND}/api/Workshop/multiTryOnBG`,
+    GEMINI_MODEL_ENHANCE: `${API_BASE_URLS.BACKEND}/api/Workshop/backgroundGeminiImageGenerate`,
+    POSE_VARIATION: `${API_BASE_URLS.BACKEND}/api/Workshop/poseVariation`,
+    MODEL_PICTURE: `${API_BASE_URLS.BACKEND}/api/Workshop/modelPicture`,
     SUGGEST: `${API_BASE_URLS.MODEL_BACKEND}/suggest-outfit`,
     HEALTH_CHECK: `${API_BASE_URLS.BACKEND}`,
   },
@@ -96,10 +99,13 @@ export const API_ENDPOINTS = {
 
   PAYMENT: {
     CREATE_PAYMENT_LINK: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Payment/create-embedded-payment-link?userId=${userId}`,
-    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
+    // Use DB endpoint for efficient polling (doesn't hit PayOS API every time)
+    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/info?orderCode=${orderCode}`,
+    // Direct PayOS API check (use sparingly)
+    GET_PAYMENT_INFO_FROM_SOURCE: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
     GET_PAYMENTS: (userId: number, status?: string) =>
       `${API_BASE_URLS.BACKEND}/api/Payment/list?userId=${userId}${status ? `&status=${status}` : ''}`,
-    PROCESS_RETURN: `${API_BASE_URLS.BACKEND}/api/Payment/process`,
+    CANCEL_PAYMENT: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/cancel?orderCode=${orderCode}`,
   },
 
   NOTIFICATION: {

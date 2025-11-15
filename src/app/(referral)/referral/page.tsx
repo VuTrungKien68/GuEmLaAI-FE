@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import QRCode from "react-qr-code";
 import Header from "../../components/shared/Header";
+import NavigationSidebar from "../../components/NavigationSidebar";
 import ResponsiveNavigation from "../../components/ResponsiveNavigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
@@ -322,7 +323,7 @@ export default function ReferralPage() {
   };
 
   return (
-    <div className="min-h-screen bg-base-100">
+    <div className="flex flex-col h-screen bg-base-100">
       <style>{styles}</style>
       {/* Header */}
       <Header
@@ -334,20 +335,11 @@ export default function ReferralPage() {
         onProfile={() => handleHeaderAction("profile")}
       />
 
-      {/* Responsive Navigation */}
-      <ResponsiveNavigation />
-
-      <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto w-full scrollbar-hide">
+      {/* Main Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <NavigationSidebar />
+        <main className="flex-1 overflow-auto">
+          <ResponsiveNavigation />
           <div className="py-4 sm:py-6 lg:py-8 px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto">
               {/* Mobile Menu Button & Page Header */}

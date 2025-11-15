@@ -16,6 +16,7 @@ import {
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { API } from "../../lib/api";
+import { redirectToLogin } from "../../lib/authRedirect";
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -47,7 +48,10 @@ export default function ProfilePage() {
       const accessToken = localStorage.getItem("accessToken");
 
       if (!accessToken) {
-        router.push("/login");
+        redirectToLogin(router, {
+          message: "Please log in to access your profile",
+          returnUrl: "/profile"
+        });
         return;
       }
 

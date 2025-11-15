@@ -11,6 +11,8 @@ import {
   Camera,
   RefreshCw,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Sparkles,
   Coins,
   Gift,
@@ -18,6 +20,7 @@ import {
   X,
   Calendar,
 } from "lucide-react";
+import { useSidebar } from "../contexts/SidebarContext";
 
 interface NavItem {
   id: string;
@@ -30,12 +33,13 @@ interface NavItem {
 const ResponsiveNavigation: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
+  const { isMinimized, setIsMinimized } = useSidebar();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [expandedMobileItems, setExpandedMobileItems] = useState<Set<string>>(
     new Set()
   );
-  const [expandedXlItems, setExpandedXlItems] = useState<Set<string>>(
+  const [expandedDesktopItems, setExpandedDesktopItems] = useState<Set<string>>(
     new Set()
   );
   const menuRef = useRef<HTMLDivElement>(null);
@@ -178,77 +182,22 @@ const ResponsiveNavigation: React.FC = () => {
     setExpandedMobileItems(newExpanded);
   };
 
-  const toggleXlDropdown = (itemId: string) => {
-    const newExpanded = new Set(expandedXlItems);
+  const toggleDesktopItem = (itemId: string) => {
+    const newExpanded = new Set(expandedDesktopItems);
     if (newExpanded.has(itemId)) {
       newExpanded.delete(itemId);
     } else {
       newExpanded.add(itemId);
     }
-    setExpandedXlItems(newExpanded);
+    setExpandedDesktopItems(newExpanded);
   };
 
   return (
     <>
-      {/* XL Sidebar Navigation - Only visible on 2xl screens (1536px+) */}
-      <aside className="hidden 2xl:flex flex-col fixed left-0 top-0 h-screen w-64 bg-base-200 border-r border-base-300 overflow-y-auto pt-20">
-        <div className="flex flex-col space-y-2 px-4 py-6">
-          {navItems.map((item) => (
-            <div key={item.id}>
-              <button
-                onClick={() => {
-                  if (item.subItems) {
-                    toggleXlDropdown(item.id);
-                  } else {
-                    handleNavigation(item.link);
-                  }
-                }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium transition-all duration-200 hover:scale-105 ${
-                  isParentActive(item)
-                    ? "text-accent bg-accent/10 border border-accent/20"
-                    : "text-base-content/60 hover:text-base-content hover:bg-base-300"
-                }`}
-              >
-                {item.icon}
-                <span className="flex-1">{item.label}</span>
-                {item.subItems && (
-                  <ChevronDown
-                    size={16}
-                    className={`transition-transform flex-shrink-0 ${
-                      expandedXlItems.has(item.id) ? "rotate-180" : ""
-                    }`}
-                  />
-                )}
-              </button>
-
-              {/* XL Sub-items */}
-              {item.subItems && expandedXlItems.has(item.id) && (
-                <div className="ml-4 mt-1 space-y-1 border-l-2 border-accent/20">
-                  {item.subItems.map((subItem) => (
-                    <button
-                      key={subItem.id}
-                      onClick={() => handleNavigation(subItem.link)}
-                      className={`w-full flex items-center gap-3 px-4 py-2 rounded text-left text-sm font-medium transition-all duration-200 hover:scale-105 ${
-                        isActive(subItem.link)
-                          ? "text-accent bg-accent/10"
-                          : "text-base-content/60 hover:text-base-content hover:bg-base-300"
-                      }`}
-                    >
-                      {subItem.icon}
-                      <span>{subItem.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </aside>
-
       {/* Main navigation wrapper */}
-      <nav className="bg-base-200 border-b border-base-300 2xl:border-b-0 relative z-30 overflow-visible">
-        {/* Desktop Navigation - Hidden on mobile/tablet/2xl, visible on lg-xl */}
-        <div className="hidden lg:flex 2xl:hidden items-center space-x-1 px-6 py-4 overflow-visible">
+      <nav className="bg-base-200 border-b border-base-300 relative z-30 overflow-visible lg:hidden">
+        {/* Desktop Navigation - Hidden on mobile/tablet, visible on lg+ (but not blocking sidebar) */}
+        <div className="hidden items-center space-x-1 px-6 py-4 overflow-visible">
           {navItems.map((item) => (
             <div key={item.id} className="relative group">
               <button

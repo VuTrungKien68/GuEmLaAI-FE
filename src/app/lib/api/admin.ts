@@ -4,7 +4,7 @@
  */
 
 import { API_CONFIG, getAuthHeaders } from './config';
-import { AdminUser, DashboardStats, UpdateRoleRequest } from '@/app/types/admin';
+import { AdminUser, DashboardStats, UpdateRoleRequest, VisitChartData } from '@/app/types/admin';
 
 const API_BASE_URL = API_CONFIG.BASE_URLS.BACKEND;
 
@@ -45,6 +45,31 @@ export const getDashboardStats = async (token: string): Promise<DashboardStats> 
       throw new Error('Access denied. Admin privileges required.');
     }
     throw new Error('Failed to fetch dashboard stats');
+  }
+
+  return response.json();
+};
+
+/**
+ * Get visits chart data (admin only)
+ * ✅ NEW
+ */
+export const getVisitsChart = async (
+  token: string,
+  days: number = 30
+): Promise<VisitChartData[]> => {
+  const url = `${API_BASE_URL}/api/Admin/analytics/chart?days=${days}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(token),
+  });
+
+  if (!response.ok) {
+    if (response.status === 403) {
+      throw new Error('Access denied. Admin privileges required.');
+    }
+    throw new Error('Failed to fetch visits chart');
   }
 
   return response.json();

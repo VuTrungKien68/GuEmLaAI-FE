@@ -30,6 +30,9 @@ export const API_ENDPOINTS = {
     FASHN_TRY_ON: `${API_BASE_URLS.BACKEND}/api/Workshop/fashnTryOn`,
     GEMINI_TRY_ON: `${API_BASE_URLS.BACKEND}/api/Workshop/multiTryOn`,
     GEMINI_TRY_ON_BG: `${API_BASE_URLS.BACKEND}/api/Workshop/multiTryOnBG`,
+    GEMINI_MODEL_ENHANCE: `${API_BASE_URLS.BACKEND}/api/Workshop/backgroundGeminiImageGenerate`,
+    POSE_VARIATION: `${API_BASE_URLS.BACKEND}/api/Workshop/poseVariation`,
+    MODEL_PICTURE: `${API_BASE_URLS.BACKEND}/api/Workshop/modelPicture`,
     SUGGEST: `${API_BASE_URLS.MODEL_BACKEND}/suggest-outfit`,
 
     // Health check

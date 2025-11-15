@@ -5,6 +5,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { usePageTracking } from './hooks/usePageTracking';
 import PageTracker from "./components/PageTracker";
+import { SidebarProvider } from "./contexts/SidebarContext";
 
 // Configure Inter font with optimal settings
 const inter = Inter({
@@ -31,7 +32,9 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <PageTracker /> 
-            {children}
+            <SidebarProvider>
+              {children}
+            </SidebarProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

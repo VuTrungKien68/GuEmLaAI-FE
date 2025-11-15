@@ -1,6 +1,6 @@
 "use client";
 
-import { Header, Sidebar } from "../../components";
+import { Header } from "../../components";
 import ResponsiveNavigation from "../../components/ResponsiveNavigation";
 import { Sparkles } from "lucide-react";
 import { CREDIT_PACKS } from "./constants";
@@ -12,6 +12,7 @@ import {
   AlertMessage,
 } from "./components";
 import { useCreditPacks } from "./hooks/useCreditPacks";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 export default function CreditPacksPage() {
   const {
@@ -29,42 +30,20 @@ export default function CreditPacksPage() {
     handleClosePayment,
   } = useCreditPacks();
 
-  const handleSidebarAction = (action: string, data?: unknown) => {
-    console.log("Sidebar action:", action, data);
-  };
-
-  const handleHeaderAction = (action: string) => {
-    console.log("Header action:", action);
-  };
+  const { isMinimized } = useSidebar();
 
   return (
-    <div className="min-h-screen bg-base-100">
+    <div className={`flex flex-col h-screen bg-base-100 transition-all duration-300 ${isMinimized ? 'lg:pl-16' : 'lg:pl-64'}`}>
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
-      {/* Responsive Navigation */}
-      <ResponsiveNavigation />
-
-      <div className="flex h-screen">
-        {/* Sidebar */}
-        <Sidebar
-          onCreateNew={() => handleSidebarAction("create-new")}
-          onNavigationClick={(itemId) =>
-            handleSidebarAction("navigation", itemId)
-          }
-          onInviteMembers={() => handleSidebarAction("invite-members")}
-          onCreateSpace={() => handleSidebarAction("create-space")}
-        />
+      {/* Main Content Area */}
+      <div className="flex-1 overflow-auto relative">
+        {/* Responsive Navigation */}
+        <ResponsiveNavigation />
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-8 bg-base-100">
+        <main className="p-8 bg-base-100">
           <div className="max-w-7xl mx-auto">
             {/* Hero Section */}
             <div className="text-center mb-12">

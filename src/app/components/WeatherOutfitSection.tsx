@@ -3,8 +3,11 @@
 import React, { useState, useEffect } from "react";
 import { Cloud, MapPin, Sparkles, Heart, RefreshCw, CloudRain, Sun, CloudSnow } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { getWeatherOutfitSuggestions, getUserLocation } from "../lib/api/weather";
-import { OutfitSuggestionResponse } from "../types/weather";
+import {
+  getUserLocation,
+  getWeatherOutfitSuggestions,
+} from "../lib/api/weather";
+import { OutfitSuggestionResponse, SuggestedOutfit } from "../types/weather";
 
 // Cache key and expiration time (1 hour)
 const CACHE_KEY = "weatherOutfitSuggestions";
@@ -81,7 +84,8 @@ const WeatherOutfitSection: React.FC = () => {
       console.log("💾 Cached weather suggestions");
 
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to get suggestions";
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to get suggestions";
       setError(errorMessage);
       console.error("Error getting weather outfit suggestions:", err);
     } finally {

@@ -1,6 +1,8 @@
 "use client";
 
-import { Header, Sidebar, ResponsiveNavigation } from "../../components";
+import { Header } from "../../components";
+import NavigationSidebar from "../../components/NavigationSidebar";
+import ResponsiveNavigation from "../../components/ResponsiveNavigation";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -12,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useSidebar } from "../../contexts/SidebarContext";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import CreateBoardModal from "./components/CreateBoardModal";
@@ -864,57 +867,18 @@ export default function WardrobePage() {
     </div>
   );
 
+  const { isMinimized } = useSidebar();
+
   return (
-    <div className="min-h-screen bg-base-100">
+    <div className="flex flex-col h-screen bg-base-100">
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
-      <ResponsiveNavigation />
-
-      <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-            onCreateSpace={() => {
-              handleSidebarAction("create-space");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto bg-base-100 w-full">
+      {/* Main Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <NavigationSidebar />
+        <main className="flex-1 overflow-auto bg-base-100">
+          <ResponsiveNavigation />
           <Container maxWidth="xl" className="py-4 sm:py-6 lg:py-8">
             {/* Mobile Menu Button & Page Header */}
             <div className="mb-6 sm:mb-8">

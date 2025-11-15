@@ -86,6 +86,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         ...storedUser,
         displayName: fullProfile.displayName || storedUser.displayName,
         avatar: fullProfile.profilePictureUrl, // Add the profile picture URL
+        modelPicture: fullProfile.modelPicture || storedUser.modelPicture,
+        modelPictureUrl: fullProfile.modelPictureUrl || storedUser.modelPictureUrl,
         // Keep other existing fields
       };
 

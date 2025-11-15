@@ -5,6 +5,8 @@ export interface User {
   role: number;
   accessToken?: string;
   avatar?: string;
+  modelPicture?: string;
+  modelPictureUrl?: string;
   provider?: 'email' | 'google' | 'github'; // Track auth provider
   
   itemUploadCount?: number;

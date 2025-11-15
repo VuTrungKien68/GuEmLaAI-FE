@@ -4,7 +4,7 @@
  * Centralized Workshop and AI Try-On API calls
  */
 
-import { API_ENDPOINTS, getAuthHeaders, API_CONFIG } from './config';
+import { API_ENDPOINTS, getAuthHeaders } from './config';
 
 export interface TryOnRequest {
   ModelBase64: string;
@@ -15,13 +15,29 @@ export interface TryOnRequest {
 
 export interface GeminiTryOnRequest {
   Images: string[]; // Backend TryOnRequest class expects "Images" property
+  Prompt?: string;
+  PoseInstruction?: string;
 }
 
 export interface TryOnResponse {
-  success: boolean;
-  resultImage?: string;
-  message?: string;
-  error?: string;
+  imageUrl: string;
+  fileName: string;
+  imageBase64?: string;
+  mimeType?: string;
+}
+
+export interface GeminiImageResponse {
+  imageBase64: string;
+  mimeType?: string;
+}
+
+export interface ModelPictureRequest {
+  ImageBase64: string;
+}
+
+export interface ModelPictureResponse {
+  fileName: string;
+  imageUrl: string;
 }
 
 /**
@@ -47,18 +63,7 @@ export const fashnTryOn = async (
   data: TryOnRequest, 
   token: string
 ): Promise<TryOnResponse> => {
-  const response = await fetch(API_ENDPOINTS.WORKSHOP.FASHN_TRY_ON, {
-    method: 'POST',
-    headers: getAuthHeaders(token),
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || errorData.error || 'Try-on failed');
-  }
-
-  return response.json();
+  return postWorkshop<TryOnResponse>(API_ENDPOINTS.WORKSHOP.FASHN_TRY_ON, token, data);
 };
 
 /**
@@ -69,10 +74,51 @@ export const geminiTryOn = async (
   token: string,
   endpoint: string
 ): Promise<TryOnResponse> => {
+  return postWorkshop<TryOnResponse>(endpoint, token, data);
+};
+
+export const generateModelEnhancement = async (
+  data: GeminiTryOnRequest,
+  token: string
+): Promise<GeminiImageResponse> => {
+  return postWorkshop<GeminiImageResponse>(
+    API_ENDPOINTS.WORKSHOP.GEMINI_MODEL_ENHANCE,
+    token,
+    data
+  );
+};
+
+export const requestPoseVariation = async (
+  data: GeminiTryOnRequest, 
+  token: string
+): Promise<GeminiImageResponse> => {
+  return postWorkshop<GeminiImageResponse>(
+    API_ENDPOINTS.WORKSHOP.POSE_VARIATION,
+    token,
+    data
+  );
+};
+
+export const saveModelPicture = async (
+  data: ModelPictureRequest,
+  token: string
+): Promise<ModelPictureResponse> => {
+  return postWorkshop<ModelPictureResponse>(
+    API_ENDPOINTS.WORKSHOP.MODEL_PICTURE,
+    token,
+    data
+  );
+};
+
+const postWorkshop = async <TResponse>(
+  endpoint: string,
+  token: string,
+  body: unknown
+): Promise<TResponse> => {
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: getAuthHeaders(token),
-    body: JSON.stringify(data),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {

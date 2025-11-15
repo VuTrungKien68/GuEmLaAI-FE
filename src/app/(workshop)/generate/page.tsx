@@ -13,8 +13,7 @@ export default function TryOnPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+    <div className="flex min-h-screen flex-col bg-gray-50">
       <Header
         onUpgrade={() => handleHeaderAction("upgrade")}
         onDownload={() => handleHeaderAction("download")}
@@ -24,19 +23,19 @@ export default function TryOnPage() {
         onProfile={() => handleHeaderAction("profile")}
       />
 
-      <div className="flex h-screen">
-        {/* Sidebar */}
-        <Sidebar
-          onCreateNew={() => handleSidebarAction("create-new")}
-          onNavigationClick={(itemId) =>
-            handleSidebarAction("navigation", itemId)
-          }
-          onInviteMembers={() => handleSidebarAction("invite-members")}
-          onCreateSpace={() => handleSidebarAction("create-space")}
-        />
+      <div className="flex flex-1 overflow-hidden">
+        <div className="h-full overflow-y-auto">
+          <Sidebar
+            onCreateNew={() => handleSidebarAction("create-new")}
+            onNavigationClick={(itemId) =>
+              handleSidebarAction("navigation", itemId)
+            }
+            onInviteMembers={() => handleSidebarAction("invite-members")}
+            onCreateSpace={() => handleSidebarAction("create-space")}
+          />
+        </div>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-hidden">
           <TryOnComponent />
         </main>
       </div>

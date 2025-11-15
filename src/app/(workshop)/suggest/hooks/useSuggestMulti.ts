@@ -138,6 +138,33 @@ export function useSuggestMulti() {
                 headers: { Authorization: `Bearer ${token}` },
             }).then(res => res.json()).then(data => data.url);
 
+            const originalModelBase64 = await urlToBase64(modelImageUrl);
+            let enhancedModelBase64 = originalModelBase64;
+
+            try {
+                const enhanceRes = await fetch(API.ENDPOINTS.WORKSHOP.GEMINI_MODEL_ENHANCE, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                        images: [`data:image/jpeg;base64,${originalModelBase64}`],
+                    }),
+                });
+
+                if (enhanceRes.ok) {
+                    const enhanceData = await enhanceRes.json();
+                    if (enhanceData?.imageBase64) {
+                        enhancedModelBase64 = enhanceData.imageBase64;
+                    }
+                } else {
+                    console.warn("Gemini model enhancement failed, using original model image.");
+                }
+            } catch (enhanceErr) {
+                console.warn("Unable to enhance model image, using original.", enhanceErr);
+            }
+
             // 2️⃣ Fetch the corresponding item image URLs
             const allItemIds = [...new Set(outfitSets.flat())];
 
@@ -180,8 +207,8 @@ export function useSuggestMulti() {
             const tryOnPromises = outfitImageSets.map(async (set, index) => {
                 const start = performance.now();
                 try {
-                    const urlsForTryOn = [modelImageUrl, ...set];
-                    const base64Images = await Promise.all(urlsForTryOn.map(urlToBase64));
+                    const garmentBase64s = await Promise.all(set.map(urlToBase64));
+                    const base64Images = [enhancedModelBase64, ...garmentBase64s];
 
                     console.log(`🧠 Sending Try-On #${index + 1} with ${base64Images.length} images`);
 
@@ -193,7 +220,7 @@ export function useSuggestMulti() {
                         },
                         body: JSON.stringify({
                             images: base64Images,
-                            prompt: "Place the clothing items onto the person in the first image. Produce a single photorealistic, full-body image showing the model wearing the garments. Preserve the model's full face and head — do NOT crop, cut off, blur, mask, replace, or obscure the face; keep the original head pose, facial features, skin tone, hair, and expression. Do NOT crop above the forehead or below the chin; include at least 8–12% vertical padding above the head. Fit garments naturally to the model's body and pose; match lighting, shadows, seams, and edges. Do not add, remove, or move people or objects. Keep the same aspect ratio and show the entire body. Important: render the final image with a uniform color background across the entire image — do NOT produce gradients, two-tone backgrounds, shadows, tints, or any semi-transparent pixels. If any semi-transparent pixels would result, composite them over pure white. Ensure hair and garment edges are clean, anti-aliased against white, and free of halos. Do not add overlays, text, borders, or watermarks. Return either a base64 PNG string or a public URL to a PNG file with a pure white background.",
+                            // prompt: "Place the clothing items onto the person in the first image. Produce a single photorealistic, full-body image showing the model wearing the garments. Preserve the model's full face and head — do NOT crop, cut off, blur, mask, replace, or obscure the face; keep the original head pose, facial features, skin tone, hair, and expression. Do NOT crop above the forehead or below the chin; include at least 8–12% vertical padding above the head. Fit garments naturally to the model's body and pose; match lighting, shadows, seams, and edges. Do not add, remove, or move people or objects. Keep the same aspect ratio and show the entire body. Important: render the final image with a uniform color background across the entire image — do NOT produce gradients, two-tone backgrounds, shadows, tints, or any semi-transparent pixels. If any semi-transparent pixels would result, composite them over pure white. Ensure hair and garment edges are clean, anti-aliased against white, and free of halos. Do not add overlays, text, borders, or watermarks. Return either a base64 PNG string or a public URL to a PNG file with a pure white background.",
                             output: {
                                 preferred_format: "image/png",
                                 transparent_background: false,

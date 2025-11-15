@@ -1,6 +1,7 @@
 "use client";
 
-import { Header, Sidebar } from "../../../components";
+import Header from "../../../components/shared/Header";
+import NavigationSidebar from "../../../components/NavigationSidebar";
 import { Button, Container, Grid } from "../../../components/ui";
 import { useState, useEffect } from "react";
 import { ArrowLeft, Plus, MoreHorizontal, Trash2, X, Menu } from "lucide-react";
@@ -349,57 +350,10 @@ export default function BoardDetailPage() {
       )}
 
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
       <div className="flex h-screen">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar
-            onCreateNew={() => handleSidebarAction("create-new")}
-            onNavigationClick={(itemId) =>
-              handleSidebarAction("navigation", itemId)
-            }
-            onInviteMembers={() => handleSidebarAction("invite-members")}
-            onCreateSpace={() => handleSidebarAction("create-space")}
-          />
-        </div>
-
-        {/* Mobile Sidebar Overlay */}
-        {isMobileSidebarOpen && (
-          <div className="lg:hidden fixed inset-0 z-50">
-            <div
-              className="absolute inset-0 backdrop-blur-sm bg-opacity-50"
-              onClick={() => setIsMobileSidebarOpen(false)}
-            />
-            <div className="absolute left-0 top-0 h-full w-64 bg-white shadow-xl">
-              <Sidebar
-                onCreateNew={() => {
-                  handleSidebarAction("create-new");
-                  setIsMobileSidebarOpen(false);
-                }}
-                onNavigationClick={(itemId) => {
-                  handleSidebarAction("navigation", itemId);
-                  setIsMobileSidebarOpen(false);
-                }}
-                onInviteMembers={() => {
-                  handleSidebarAction("invite-members");
-                  setIsMobileSidebarOpen(false);
-                }}
-                onCreateSpace={() => {
-                  handleSidebarAction("create-space");
-                  setIsMobileSidebarOpen(false);
-                }}
-              />
-            </div>
-          </div>
-        )}
+        <NavigationSidebar />
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto bg-white">

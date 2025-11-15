@@ -4,7 +4,8 @@ import React, { useRef, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Canvas, FabricImage } from "fabric";
 import { Trash2, RotateCw, Menu, X, Search } from "lucide-react";
-import { Header } from "../../../components";
+import Header from "../../../components/shared/Header";
+import NavigationSidebar from "../../../components/NavigationSidebar";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useTheme } from "../../../contexts/ThemeContext";
 import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
@@ -1124,23 +1125,10 @@ const OutfitPage = () => {
       )}
 
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
       <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
+        <NavigationSidebar />
 
         {/* Main Content Area */}
         <div

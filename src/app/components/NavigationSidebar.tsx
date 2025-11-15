@@ -16,6 +16,7 @@ import {
   Sparkles,
   Coins,
   Gift,
+  Calendar,
 } from "lucide-react";
 import { useSidebar } from "../contexts/SidebarContext";
 
@@ -66,9 +67,30 @@ const NavigationSidebar: React.FC = () => {
         },
       ],
     },
-    { id: "wardrobe", icon: <Clock size={18} />, label: "Wardrobe", link: "/wardrobe" },
-    { id: "referral", icon: <Gift size={18} />, label: "Referral", link: "/referral" },
-    { id: "credit-packs", icon: <Coins size={18} />, label: "Credits", link: "/credit-packs" },
+    {
+      id: "wardrobe",
+      icon: <Clock size={18} />,
+      label: "Wardrobe",
+      link: "/wardrobe",
+    },
+    {
+      id: "calendar",
+      icon: <Calendar size={18} />,
+      label: "Calendar",
+      link: "/calendar",
+    },
+    {
+      id: "referral",
+      icon: <Gift size={18} />,
+      label: "Referral",
+      link: "/referral",
+    },
+    {
+      id: "credit-packs",
+      icon: <Coins size={18} />,
+      label: "Credits",
+      link: "/credit-packs",
+    },
     { id: "faq", icon: <Palette size={18} />, label: "FAQ", link: "/faq" },
   ];
 
@@ -121,7 +143,7 @@ const NavigationSidebar: React.FC = () => {
                   } else if (item.subItems && isMinimized) {
                     // When minimized and has subitems, expand the sidebar and open the item
                     setIsMinimized(false);
-                    setExpandedItems(prev => {
+                    setExpandedItems((prev) => {
                       const newSet = new Set(prev);
                       newSet.add(item.id);
                       return newSet;
@@ -140,7 +162,9 @@ const NavigationSidebar: React.FC = () => {
                 <span className="flex-shrink-0">{item.icon}</span>
                 {!isMinimized && (
                   <>
-                    <span className="flex-1 whitespace-nowrap">{item.label}</span>
+                    <span className="flex-1 whitespace-nowrap">
+                      {item.label}
+                    </span>
                     {item.subItems && (
                       <ChevronDown
                         size={16}
@@ -182,7 +206,7 @@ const NavigationSidebar: React.FC = () => {
         onClick={() => setIsMinimized(!isMinimized)}
         className="fixed left-[calc(theme(spacing.16)-theme(spacing.4))] lg:left-[calc(theme(spacing.64)-theme(spacing.4))] top-24 w-8 h-8 bg-gradient-to-r from-accent to-error rounded-full flex items-center justify-center hover:shadow-lg transition-all shadow-xl z-50 border-2 border-base-100"
         style={{
-          left: isMinimized ? 'calc(4rem - 1rem)' : 'calc(16rem - 1rem)',
+          left: isMinimized ? "calc(4rem - 1rem)" : "calc(16rem - 1rem)",
         }}
         title={isMinimized ? "Expand sidebar" : "Minimize sidebar"}
       >

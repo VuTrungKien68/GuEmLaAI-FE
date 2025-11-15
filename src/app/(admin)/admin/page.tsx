@@ -29,42 +29,17 @@ import {
 } from "../../types/admin";
 
 export default function AdminDashboard() {
-  const { isAdmin: isUserAdmin, user } = useAdminAuth();
+  const { isAdmin: isUserAdmin, user, loading: authLoading } = useAdminAuth(); // ← Get authLoading
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [chartData, setChartData] = useState<VisitChartData[]>([]);
   const [chartDays, setChartDays] = useState(7);
-  const [loading, setLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(true); // ← Rename to dataLoading
   const [error, setError] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [updatingRole, setUpdatingRole] = useState(false);
 
-
-    // ✅ SHOW LOADING IMMEDIATELY if auth is still checking
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-base-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="loading loading-spinner loading-lg text-accent"></div>
-          <p className="text-base-content/60 mt-4">Checking authentication...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ✅ SHOW LOADING if not admin (will redirect)
-  if (!isUserAdmin) {
-    return (
-      <div className="min-h-screen bg-base-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="loading loading-spinner loading-lg text-accent"></div>
-          <p className="text-base-content/60 mt-4">Redirecting...</p>
-        </div>
-      </div>
-    );
-  }
-  
   useEffect(() => {
     if (user?.accessToken && isUserAdmin) {
       loadDashboardData();
@@ -80,7 +55,7 @@ export default function AdminDashboard() {
   const loadDashboardData = async () => {
     if (!user?.accessToken) return;
 
-    setLoading(true);
+    setDataLoading(true);
     setError(null);
 
     try {
@@ -96,7 +71,7 @@ export default function AdminDashboard() {
         err instanceof Error ? err.message : "Failed to load dashboard data"
       );
     } finally {
-      setLoading(false);
+      setDataLoading(false);
     }
   };
 
@@ -118,7 +93,6 @@ export default function AdminDashboard() {
     try {
       await updateUserRole(user.accessToken, selectedUser.id, newRole);
 
-      // Update local state
       setUsers(
         users.map((u) => (u.id === selectedUser.id ? { ...u, role: newRole } : u))
       );
@@ -140,7 +114,31 @@ export default function AdminDashboard() {
   // Calculate max count for chart scaling
   const maxCount = Math.max(...chartData.map((d) => d.count), 1);
 
-  if (loading) {
+  // ✅ SHOW LOADING IMMEDIATELY if auth is still checking
+  if (authLoading) { // ← Use authLoading instead
+    return (
+      <div className="min-h-screen bg-base-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="loading loading-spinner loading-lg text-accent"></div>
+          <p className="text-base-content/60 mt-4">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ✅ SHOW LOADING if not admin (will redirect)
+  if (!isUserAdmin) {
+    return (
+      <div className="min-h-screen bg-base-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="loading loading-spinner loading-lg text-accent"></div>
+          <p className="text-base-content/60 mt-4">Redirecting...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (dataLoading) { // ← Use dataLoading
     return (
       <div className="min-h-screen bg-base-100 flex items-center justify-center">
         <div className="text-center">
@@ -319,9 +317,8 @@ export default function AdminDashboard() {
                   <button
                     key={days}
                     onClick={() => setChartDays(days)}
-                    className={`btn btn-sm ${
-                      chartDays === days ? "btn-accent" : "btn-ghost"
-                    }`}
+                    className={`btn btn-sm ${chartDays === days ? "btn-accent" : "btn-ghost"
+                      }`}
                   >
                     {days}d
                   </button>
@@ -398,11 +395,10 @@ export default function AdminDashboard() {
                     <td className="text-base-content/60">{user.email}</td>
                     <td>
                       <span
-                        className={`badge ${
-                          user.role === UserRole.Admin
-                            ? "badge-accent"
-                            : "badge-ghost"
-                        }`}
+                        className={`badge ${user.role === UserRole.Admin
+                          ? "badge-accent"
+                          : "badge-ghost"
+                          }`}
                       >
                         {user.role === UserRole.Admin ? "Admin" : "User"}
                       </span>
@@ -449,11 +445,10 @@ export default function AdminDashboard() {
                   <button
                     onClick={() => handleUpdateRole(UserRole.User)}
                     disabled={updatingRole}
-                    className={`w-full btn ${
-                      selectedUser.role === UserRole.User
-                        ? "btn-accent"
-                        : "btn-outline"
-                    }`}
+                    className={`w-full btn ${selectedUser.role === UserRole.User
+                      ? "btn-accent"
+                      : "btn-outline"
+                      }`}
                   >
                     <Users className="w-5 h-5" />
                     User (Role 3)
@@ -461,11 +456,10 @@ export default function AdminDashboard() {
                   <button
                     onClick={() => handleUpdateRole(UserRole.Admin)}
                     disabled={updatingRole}
-                    className={`w-full btn ${
-                      selectedUser.role === UserRole.Admin
-                        ? "btn-accent"
-                        : "btn-outline"
-                    }`}
+                    className={`w-full btn ${selectedUser.role === UserRole.Admin
+                      ? "btn-accent"
+                      : "btn-outline"
+                      }`}
                   >
                     <Shield className="w-5 h-5" />
                     Admin (Role 1)

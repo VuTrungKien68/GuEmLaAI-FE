@@ -16,6 +16,7 @@ import {
   Gift,
   Menu,
   X,
+  Calendar,
 } from "lucide-react";
 
 interface NavItem {
@@ -78,6 +79,12 @@ const ResponsiveNavigation: React.FC = () => {
       icon: <Clock size={18} />,
       label: "Wardrobe",
       link: "/wardrobe",
+    },
+    {
+      id: "calendar",
+      icon: <Calendar size={18} />,
+      label: "Calendar",
+      link: "/calendar",
     },
     {
       id: "referral",

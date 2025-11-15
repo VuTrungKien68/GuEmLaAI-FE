@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Header, Sidebar } from "../../components";
+import { Header } from "../../components";
 import ResponsiveNavigation from "../../components/ResponsiveNavigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { API } from "../../lib/api";
@@ -269,16 +269,6 @@ export default function CreditPacksPage() {
       <ResponsiveNavigation />
 
       <div className="flex h-screen">
-        {/* Sidebar */}
-        <Sidebar
-          onCreateNew={() => handleSidebarAction("create-new")}
-          onNavigationClick={(itemId) =>
-            handleSidebarAction("navigation", itemId)
-          }
-          onInviteMembers={() => handleSidebarAction("invite-members")}
-          onCreateSpace={() => handleSidebarAction("create-space")}
-        />
-
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto p-8 bg-base-100">
           <div className="max-w-7xl mx-auto">

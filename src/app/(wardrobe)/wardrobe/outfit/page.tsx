@@ -4,7 +4,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Canvas, FabricImage } from "fabric";
 import { Trash2, RotateCw, Menu, X, Search } from "lucide-react";
-import { Header, Sidebar } from "../../../components";
+import { Header } from "../../../components";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useTheme } from "../../../contexts/ThemeContext";
 import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
@@ -972,11 +972,6 @@ const OutfitPage = () => {
     setAddingItemId(item.id);
 
     try {
-      // Step 1: Call GET_ITEM_IMAGE API to get fresh src, name, itemId
-      console.log(
-        `🔄 [STEP 1] Calling GET_ITEM_IMAGE API for item ${item.id}...`
-      );
-
       const token = localStorage.getItem("accessToken");
       if (!token) {
         throw new Error("Authentication token not found");
@@ -991,7 +986,6 @@ const OutfitPage = () => {
       }
 
       const imageData = await response.json();
-      console.log(`📸 [STEP 1] ✅ API Response received:`, imageData);
 
       // Step 2: Validate response has required fields
       if (!imageData.src || !imageData.name || imageData.itemId === undefined) {
@@ -1147,28 +1141,6 @@ const OutfitPage = () => {
             onClick={() => setIsMobileSidebarOpen(false)}
           />
         )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
 
         {/* Main Content Area */}
         <div

@@ -1,16 +1,29 @@
 "use client";
 
 import React, { useState } from "react";
-import { Cloud, MapPin, Sparkles, Heart, X, CloudRain, Sun, CloudSnow } from "lucide-react";
+import {
+  Cloud,
+  MapPin,
+  Sparkles,
+  Heart,
+  X,
+  CloudRain,
+  Sun,
+  CloudSnow,
+} from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { getWeatherOutfitSuggestions, getUserLocation } from "../lib/api/weather";
+import {
+  getWeatherOutfitSuggestions,
+  getUserLocation,
+} from "../lib/api/weather";
 import { OutfitSuggestionResponse } from "../types/weather";
 
 const WeatherOutfitSection: React.FC = () => {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<OutfitSuggestionResponse | null>(null);
+  const [suggestions, setSuggestions] =
+    useState<OutfitSuggestionResponse | null>(null);
   const [showModal, setShowModal] = useState(false);
 
   const handleGetSuggestions = async () => {
@@ -35,7 +48,8 @@ const WeatherOutfitSection: React.FC = () => {
       setSuggestions(response);
       setShowModal(true);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to get suggestions";
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to get suggestions";
       setError(errorMessage);
       console.error("Error getting weather outfit suggestions:", err);
     } finally {
@@ -50,12 +64,15 @@ const WeatherOutfitSection: React.FC = () => {
 
   const getWeatherIcon = (weatherText: string, hasPrecipitation: boolean) => {
     if (hasPrecipitation) {
-      if (weatherText.toLowerCase().includes('snow')) {
+      if (weatherText.toLowerCase().includes("snow")) {
         return <CloudSnow className="w-16 h-16" />;
       }
       return <CloudRain className="w-16 h-16" />;
     }
-    if (weatherText.toLowerCase().includes('sun') || weatherText.toLowerCase().includes('clear')) {
+    if (
+      weatherText.toLowerCase().includes("sun") ||
+      weatherText.toLowerCase().includes("clear")
+    ) {
       return <Sun className="w-16 h-16" />;
     }
     return <Cloud className="w-16 h-16" />;
@@ -75,7 +92,8 @@ const WeatherOutfitSection: React.FC = () => {
               Outfit Suggestions
             </h2>
             <p className="text-base-content/60 text-lg max-w-2xl mx-auto">
-              Get personalized outfit recommendations based on your local weather conditions
+              Get personalized outfit recommendations based on your local
+              weather conditions
             </p>
           </div>
 
@@ -100,8 +118,9 @@ const WeatherOutfitSection: React.FC = () => {
                       What Should I Wear Today?
                     </h3>
                     <p className="text-base-content/70 text-base sm:text-lg leading-relaxed">
-                      Let AI analyze current weather conditions at your location and suggest the perfect outfits from your wardrobe. 
-                      Smart, personalized, and weather-aware.
+                      Let AI analyze current weather conditions at your location
+                      and suggest the perfect outfits from your wardrobe. Smart,
+                      personalized, and weather-aware.
                     </p>
                   </div>
 
@@ -112,7 +131,10 @@ const WeatherOutfitSection: React.FC = () => {
                       { icon: Cloud, text: "Real-time weather analysis" },
                       { icon: Sparkles, text: "AI-powered recommendations" },
                     ].map((feature, idx) => (
-                      <div key={idx} className="flex items-center gap-3 text-base-content/70">
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 text-base-content/70"
+                      >
                         <div className="w-8 h-8 bg-accent/10 rounded-lg flex items-center justify-center">
                           <feature.icon className="w-4 h-4 text-accent" />
                         </div>
@@ -161,7 +183,8 @@ const WeatherOutfitSection: React.FC = () => {
 
                       {/* Info */}
                       <p className="text-base-content/50 text-xs text-center">
-                        We'll request your location permission to provide accurate weather data
+                        We'll request your location permission to provide
+                        accurate weather data
                       </p>
                     </div>
                   </div>
@@ -231,7 +254,8 @@ const WeatherOutfitSection: React.FC = () => {
                       </span>
                       {suggestions.weatherContext.hasPrecipitation && (
                         <span className="bg-info/10 text-info px-3 py-1 rounded-full text-xs font-medium border border-info/20">
-                          {suggestions.weatherContext.precipitationType} expected
+                          {suggestions.weatherContext.precipitationType}{" "}
+                          expected
                         </span>
                       )}
                     </div>

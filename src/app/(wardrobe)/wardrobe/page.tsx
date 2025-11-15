@@ -1,6 +1,6 @@
 "use client";
 
-import { Header, Sidebar, ResponsiveNavigation } from "../../components";
+import { Header, ResponsiveNavigation } from "../../components";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -887,47 +887,12 @@ export default function WardrobePage() {
           />
         )}
 
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-            onCreateSpace={() => {
-              handleSidebarAction("create-space");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
-
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto bg-base-100 w-full">
           <Container maxWidth="xl" className="py-4 sm:py-6 lg:py-8">
             {/* Mobile Menu Button & Page Header */}
             <div className="mb-6 sm:mb-8">
               <div className="flex items-center justify-between mb-2">
-                {/* Mobile Menu Button */}
-                <button
-                  onClick={() => setIsMobileSidebarOpen(true)}
-                  className="lg:hidden p-2 rounded-lg hover:bg-base-300 transition-colors"
-                  aria-label="Open menu"
-                >
-                  <Menu size={24} className="text-base-content" />
-                </button>
-
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-base-content flex-1 lg:flex-none">
                   Your Wardrobe
                 </h1>

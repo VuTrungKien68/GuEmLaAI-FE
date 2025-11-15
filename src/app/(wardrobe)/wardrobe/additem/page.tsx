@@ -6,7 +6,7 @@ import "react-advanced-cropper/dist/style.css";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { API_ENDPOINTS, getAuthHeaders } from "@/app/lib/api/config";
-import { Header, Sidebar } from "../../../components";
+import { Header } from "../../../components";
 import { Menu, X } from "lucide-react";
 import itemData from "@/../public/item.json";
 
@@ -1040,28 +1040,6 @@ const WebcamDemo = () => {
             onClick={() => setIsMobileSidebarOpen(false)}
           />
         )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
 
         {/* Main Content Area */}
         <div className="flex-1 overflow-y-auto bg-base-100">

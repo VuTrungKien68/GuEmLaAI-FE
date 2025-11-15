@@ -1,9 +1,3 @@
-/**
- * API Services Index
- * 
- * Central export point for all API services
- */
-
 // Configuration
 export * from './config';
 

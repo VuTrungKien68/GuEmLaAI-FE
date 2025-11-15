@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { useTheme } from "@/app/contexts/ThemeContext";
 import { API_ENDPOINTS, getAuthHeaders } from "@/app/lib/api/config";
-import { Header, Sidebar } from "@/app/components";
+import { Header } from "@/app/components";
 import { Menu, X, Send, CheckCircle, AlertCircle, Loader } from "lucide-react";
 
 interface TestNotificationRequest {
@@ -139,18 +139,6 @@ const NotificationTestPage = () => {
       />
 
       <div className="flex h-screen overflow-hidden">
-        {/* Sidebar - Mobile */}
-        {isMobileSidebarOpen && (
-          <div className="fixed inset-0 z-40 bg-black/50 md:hidden">
-            <Sidebar />
-          </div>
-        )}
-
-        {/* Sidebar - Desktop */}
-        <div className="hidden md:block md:w-64 lg:w-72 bg-base-100 border-r border-base-300">
-          <Sidebar />
-        </div>
-
         {/* Main Content */}
         <div className="flex-1 overflow-y-auto">
           {/* Mobile Menu Button */}
@@ -173,7 +161,7 @@ const NotificationTestPage = () => {
               <h1
                 className={`text-3xl md:text-4xl font-bold ${textClass} mb-2`}
               >
-                🔔 Notification System Test
+                Notification System Test
               </h1>
               <p className={`text-base-content/60`}>
                 Test the SignalR real-time notification system by creating test

@@ -14,7 +14,7 @@ export interface TryOnRequest {
 }
 
 export interface GeminiTryOnRequest {
-  Images: string[]; // Backend TryOnRequest class expects "Images" property
+  Images: string[]; // Array of filenames: [modelFileName, garment1FileName, garment2FileName, ...] or [modelFileName, outfitFileName]
   Prompt?: string;
   PoseInstruction?: string;
 }

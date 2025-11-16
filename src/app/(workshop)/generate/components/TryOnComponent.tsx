@@ -98,6 +98,7 @@ const TryOnComponent: React.FC = () => {
   const { user, setUser, isAuthenticated } = useAuth();
 
   const [modelImageUrl, setModelImageUrl] = useState<string | null>(null);
+  const [modelFileName, setModelFileName] = useState<string | null>(null);
   const [outfitHistory, setOutfitHistory] = useState<OutfitLayer[]>([]);
   const [currentOutfitIndex, setCurrentOutfitIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -165,6 +166,9 @@ const TryOnComponent: React.FC = () => {
             localStorage.setItem("user", JSON.stringify(updatedUser));
           }
         }
+
+        // Store filename in state for API requests
+        setModelFileName(response.fileName);
       } catch (err) {
         console.error("Failed to save model picture:", err);
       }
@@ -173,8 +177,11 @@ const TryOnComponent: React.FC = () => {
   );
 
   const handleModelFinalized = useCallback(
-    async (modelUrl: string, persist = false) => {
+    async (modelUrl: string, modelFileName?: string, persist = false) => {
       setModelImageUrl(modelUrl);
+      if (modelFileName) {
+        setModelFileName(modelFileName);
+      }
       setOutfitHistory([
         { garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: modelUrl } },
       ]);
@@ -193,18 +200,24 @@ const TryOnComponent: React.FC = () => {
 
   useEffect(() => {
     if (allowAutoLoad && !modelImageUrl && user?.modelPictureUrl) {
-      void handleModelFinalized(user.modelPictureUrl, false);
+      void handleModelFinalized(
+        user.modelPictureUrl,
+        user?.modelPicture,
+        false
+      );
     }
   }, [
     allowAutoLoad,
     modelImageUrl,
     user?.modelPictureUrl,
+    user?.modelPicture,
     handleModelFinalized,
   ]);
 
   const handleStartOver = () => {
     setAllowAutoLoad(false);
     setModelImageUrl(null);
+    setModelFileName(null);
     setOutfitHistory([]);
     setCurrentOutfitIndex(0);
     setIsLoading(false);
@@ -290,17 +303,52 @@ const TryOnComponent: React.FC = () => {
       const token = ensureToken();
       const currentPoseInstruction = POSE_INSTRUCTIONS[currentPoseIndex];
 
-      // Prepare all images: [model, garment1, garment2, garment3, ...] OR [model, outfit]
-      const allImages = selectedOutfit
-        ? [displayImageUrl, selectedOutfit.imageUrl!]
-        : [displayImageUrl, ...pendingGarments.map((item) => item.imageUrl!)];
+      // Validate model filename exists
+      if (!modelFileName) {
+        throw new Error(
+          "Model picture not loaded. Please create a model first."
+        );
+      }
 
-      // Send all garments/outfit in a single API call
+      // Prepare all filenames: [modelFileName, garment1_filename, garment2_filename, ...] OR [modelFileName, outfit_filename]
+      // Extract garment filenames from imageUrl (last part after /) and remove query parameters
+      const garmentFileNames = selectedOutfit
+        ? [selectedOutfit.imageUrl?.split("/").pop()?.split("?")[0] || ""]
+        : pendingGarments.map(
+            (item) => item.imageUrl?.split("/").pop()?.split("?")[0] || ""
+          );
+
+      // Validate that filenames were extracted
+      if (garmentFileNames.some((name) => !name)) {
+        throw new Error("Failed to extract garment filenames from image URLs.");
+      }
+
+      // Combine model filename with garment filenames: [model, garment1, garment2, ...]
+      const allFileNames = [modelFileName, ...garmentFileNames];
+
+      // Debug: Log request structure and data
+      console.log("🔍 GEMINI_TRY_ON API Request Debug:");
+      console.log("📍 Endpoint:", API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON);
+      console.log("📦 Request Payload:", {
+        Images: allFileNames,
+      });
+      console.log("📋 Request Details:");
+      console.log("   - Model Filename:", modelFileName);
+      console.log("   - Garment Filenames:", garmentFileNames);
+      console.log("   - Total Images:", allFileNames.length);
+      console.log("   - All Filenames:", allFileNames);
+
+      // Send all filenames in a single API call
       const response = await geminiTryOn(
-        { Images: allImages },
+        {
+          Images: allFileNames,
+        },
         token,
         API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON
       );
+
+      // Debug: Log response
+      console.log("✅ GEMINI_TRY_ON API Response:", response);
 
       const renderedImage = response.imageBase64
         ? toDataUrl(response.imageBase64, response.mimeType)
@@ -455,7 +503,7 @@ const TryOnComponent: React.FC = () => {
         <div className="flex h-full items-center justify-center bg-base-100 p-4">
           <StartScreen
             onModelFinalized={(modelUrl) => {
-              void handleModelFinalized(modelUrl, true);
+              void handleModelFinalized(modelUrl, undefined, true);
             }}
             onGenerateModel={handleGenerateModel}
             isAuthenticated={!!isAuthenticated}

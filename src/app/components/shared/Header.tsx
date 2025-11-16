@@ -93,21 +93,44 @@ const Header: React.FC<HeaderProps> = ({
 
         console.log("🔌 Initializing SignalR connection...");
         let backendUrl =
-          process.env.NEXT_PUBLIC_BACKEND_URL || "https://localhost:7016";
+          process.env.NEXT_PUBLIC_BACKEND_URL || "https://nocatch.duckdns.org";
+
+        console.log("🌐 Backend URL:", backendUrl);
+        console.log("📍 Frontend URL:", process.env.NEXT_PUBLIC_FRONTEND_URL);
 
         // Convert HTTPS to WSS (WebSocket Secure)
         const wsUrl = new URL(backendUrl);
         wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
         const hubUrl = `${wsUrl.origin}/hubs/notifications`;
 
+        console.log("🔗 WebSocket Hub URL:", hubUrl);
+
         const newConnection = new signalR.HubConnectionBuilder()
           .withUrl(hubUrl, {
             accessTokenFactory: () => accessToken,
             skipNegotiation: true,
             transport: signalR.HttpTransportType.WebSockets,
+            withCredentials: false,
           })
           .withAutomaticReconnect([0, 0, 0, 3000, 5000, 10000])
+          .configureLogging(signalR.LogLevel.Information)
           .build();
+
+        // Handle connection lifecycle events
+        newConnection.onclose(() => {
+          console.warn("⚠️ SignalR connection closed");
+          setIsSignalRConnected(false);
+        });
+
+        newConnection.onreconnecting(() => {
+          console.log("🔄 SignalR reconnecting...");
+          setIsSignalRConnected(false);
+        });
+
+        newConnection.onreconnected(() => {
+          console.log("✅ SignalR reconnected successfully");
+          setIsSignalRConnected(true);
+        });
 
         // Listen for ReceiveNotification event
         newConnection.on(
@@ -117,7 +140,7 @@ const Header: React.FC<HeaderProps> = ({
               id: notification.id,
               backendId: notification.id,
               type: notification.type.toLowerCase(),
-              title: `${notification.type} `,
+              title: `${notification.type}`,
               message: notification.content,
               time: "just now",
               read: notification.isRead,
@@ -148,30 +171,48 @@ const Header: React.FC<HeaderProps> = ({
           }
         );
 
-        // Connection events
-        newConnection.onreconnecting(() => {
-          setIsSignalRConnected(false);
-        });
+        // Start connection with timeout
+        const connectionTimeout = new Promise((_, reject) =>
+          setTimeout(
+            () =>
+              reject(
+                new Error(
+                  "SignalR connection timeout - backend hub not responding after 15 seconds"
+                )
+              ),
+            15000
+          )
+        );
 
-        newConnection.onreconnected(() => {
+        try {
+          await Promise.race([newConnection.start(), connectionTimeout]);
+          setConnection(newConnection);
           setIsSignalRConnected(true);
-        });
+          console.log("✅ SignalR connected successfully");
 
-        newConnection.onclose(() => {
+          // Fetch initial notifications if user ID is available
+          if (user && user.id) {
+            await fetchInitialNotifications(accessToken, user.id);
+          }
+        } catch (connectionError) {
+          console.error("❌ Failed to connect to SignalR:", connectionError);
+          if (connectionError instanceof Error) {
+            console.error("📍 Error details:", connectionError.message);
+          }
           setIsSignalRConnected(false);
-        });
-
-        // Start connection
-        await newConnection.start();
-        setConnection(newConnection);
-        setIsSignalRConnected(true);
-
-        // Fetch initial notifications if user ID is available
-        if (user && user.id) {
-          await fetchInitialNotifications(accessToken, user.id);
+          console.log(
+            "ℹ️ App will continue operating without real-time notifications"
+          );
         }
       } catch (error) {
         console.error("❌ Error connecting to SignalR:", error);
+
+        // Detailed error logging
+        if (error instanceof Error) {
+          console.error("📍 Error Message:", error.message);
+          console.error("📍 Error Stack:", error.stack);
+        }
+
         setIsSignalRConnected(false);
       }
     };

@@ -32,12 +32,14 @@ export interface GeminiImageResponse {
 }
 
 export interface ModelPictureRequest {
-  ImageBase64: string;
+  ImageBase64: string | File;
 }
 
 export interface ModelPictureResponse {
   fileName: string;
   imageUrl: string;
+  imageBase64: string;
+  mimeType?: string;
 }
 
 /**
@@ -103,11 +105,37 @@ export const saveModelPicture = async (
   data: ModelPictureRequest,
   token: string
 ): Promise<ModelPictureResponse> => {
-  return postWorkshop<ModelPictureResponse>(
-    API_ENDPOINTS.WORKSHOP.MODEL_PICTURE,
-    token,
-    data
-  );
+  // Use FormData for both File and base64 data
+  const formData = new FormData();
+  
+  if (data.ImageBase64 instanceof File) {
+    // If it's already a File object, use it directly
+    formData.append('image', data.ImageBase64, data.ImageBase64.name);
+  } else {
+    // If it's a base64 string, convert to blob
+    const base64Data = data.ImageBase64;
+    const byteCharacters = atob(base64Data.split(',')[1]);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], { type: 'image/png' });
+    formData.append('image', blob, 'model.png');
+  }
+  
+  const response = await fetch(API_ENDPOINTS.WORKSHOP.MODEL_PICTURE, {
+    method: 'POST',
+    headers: getAuthHeaders(token, true), // Pass true to skip content-type (let browser set it for FormData)
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || errorData.error || 'Failed to save model picture');
+  }
+
+  return response.json();
 };
 
 const postWorkshop = async <TResponse>(

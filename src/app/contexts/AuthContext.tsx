@@ -76,10 +76,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   /**
    * Fetch complete user profile from backend and update localStorage
    * This ensures avatar, bio, and other profile data are available immediately
+   * Also fetches fresh presigned URLs for model pictures (expires every 120 seconds)
    */
   const fetchAndUpdateUserProfile = async (token: string, storedUser: User) => {
     try {
+      console.log(
+        "📋 USER PROFILE FETCH: Requesting fresh user profile from backend..."
+      );
       const fullProfile = await getUserProfile(token);
+      console.log(
+        "✅ USER PROFILE FETCH: Backend responded with profile data",
+        {
+          hasModelPicture: !!fullProfile.modelPicture,
+          hasModelPictureUrl: !!fullProfile.modelPictureUrl,
+          hasDisplayName: !!fullProfile.displayName,
+          hasProfilePicture: !!fullProfile.profilePictureUrl,
+        }
+      );
 
       // Merge fetched profile with stored user data
       const updatedUser: User = {
@@ -87,15 +100,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         displayName: fullProfile.displayName || storedUser.displayName,
         avatar: fullProfile.profilePictureUrl, // Add the profile picture URL
         modelPicture: fullProfile.modelPicture || storedUser.modelPicture,
-        modelPictureUrl: fullProfile.modelPictureUrl || storedUser.modelPictureUrl,
+        modelPictureUrl:
+          fullProfile.modelPictureUrl || storedUser.modelPictureUrl,
         // Keep other existing fields
       };
 
       // Update localStorage with complete profile data
       localStorage.setItem("user", JSON.stringify(updatedUser));
+      console.log("💾 USER PROFILE FETCH: Profile saved to localStorage");
 
       // Update React state to trigger re-render in Header and other components
       setUser(updatedUser);
+      console.log(
+        "✅ USER PROFILE FETCH: React state updated, components will re-render"
+      );
 
       console.log("✅ User profile fetched and updated in localStorage");
     } catch (error) {

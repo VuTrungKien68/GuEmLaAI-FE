@@ -132,8 +132,8 @@ export const API_CONFIG = {
 } as const;
 
 // Helper function to get authorization headers
-export const getAuthHeaders = (token?: string): HeadersInit => {
-  const headers: HeadersInit = { ...API_CONFIG.DEFAULT_HEADERS };
+export const getAuthHeaders = (token?: string, isFormData: boolean = false): HeadersInit => {
+  const headers: HeadersInit = isFormData ? {} : { ...API_CONFIG.DEFAULT_HEADERS };
 
   if (token) {
     try {

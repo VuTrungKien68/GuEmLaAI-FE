@@ -10,7 +10,10 @@ import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 
 interface StartScreenProps {
-  onModelFinalized: (modelUrl: string) => void | Promise<void>;
+  onModelFinalized: (
+    modelUrl: string,
+    originalFile?: File
+  ) => void | Promise<void>;
   onGenerateModel: (file: File) => Promise<string>;
   isAuthenticated: boolean;
 }
@@ -22,9 +25,12 @@ const StartScreen: React.FC<StartScreenProps> = ({
 }) => {
   const router = useRouter();
   const [userImageUrl, setUserImageUrl] = useState<string | null>(null);
-  const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(null);
+  const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(
+    null
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [originalFile, setOriginalFile] = useState<File | null>(null);
 
   const handleFileSelect = useCallback(
     async (file: File) => {
@@ -41,6 +47,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
       setIsGenerating(true);
       setGeneratedModelUrl(null);
       setError(null);
+      setOriginalFile(file);
 
       const reader = new FileReader();
       reader.onload = async (event) => {
@@ -76,6 +83,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
     setGeneratedModelUrl(null);
     setIsGenerating(false);
     setError(null);
+    setOriginalFile(null);
   };
 
   const screenVariants = {
@@ -101,9 +109,11 @@ const StartScreen: React.FC<StartScreenProps> = ({
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20">
                 <Sparkles className="w-4 h-4 text-accent" />
-                <span className="text-sm font-semibold text-accent">AI-Powered Try-On</span>
+                <span className="text-sm font-semibold text-accent">
+                  AI-Powered Try-On
+                </span>
               </div>
-              
+
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
                 <span className="bg-gradient-to-r from-accent via-error to-warning bg-clip-text text-transparent">
                   Create Your Model
@@ -111,7 +121,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
                 <br />
                 <span className="text-base-content">for Any Look</span>
               </h1>
-              
+
               <p className="text-lg text-base-content/60 leading-relaxed">
                 Upload a photo, let AI clean it up, and build a reusable base
                 model for your favorite outfits.
@@ -145,20 +155,31 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   Log in to Upload
                 </button>
               )}
-              
+
               <div className="space-y-2">
                 <p className="text-sm text-base-content/60">
                   Choose a clear, full-body photo for the best results.
                 </p>
                 <p className="text-xs text-base-content/50">
-                  Responsible use only. Do not upload harmful or explicit content.
+                  Responsible use only. Do not upload harmful or explicit
+                  content.
                 </p>
               </div>
-              
+
               {error && (
                 <div className="alert alert-error">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="stroke-current shrink-0 h-6 w-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
                   </svg>
                   <span>{error}</span>
                 </div>
@@ -211,8 +232,18 @@ const StartScreen: React.FC<StartScreenProps> = ({
 
             {error && (
               <div className="alert alert-error max-w-md">
-                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="stroke-current shrink-0 h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
                 </svg>
                 <div>
                   <div className="font-semibold">Generation Failed</div>
@@ -246,7 +277,12 @@ const StartScreen: React.FC<StartScreenProps> = ({
                     Use Different Photo
                   </button>
                   <button
-                    onClick={() => onModelFinalized(generatedModelUrl)}
+                    onClick={() =>
+                      onModelFinalized(
+                        generatedModelUrl,
+                        originalFile || undefined
+                      )
+                    }
                     className="btn bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content w-full sm:w-auto rounded-lg"
                   >
                     Proceed to Styling →
@@ -259,9 +295,11 @@ const StartScreen: React.FC<StartScreenProps> = ({
           {/* Comparison Image */}
           <div className="flex w-full items-center justify-center md:w-1/2">
             <div className="relative">
-              <div className={`absolute -inset-4 bg-gradient-to-r from-accent/20 to-error/20 rounded-3xl blur-xl ${
-                isGenerating ? "animate-pulse" : ""
-              }`}></div>
+              <div
+                className={`absolute -inset-4 bg-gradient-to-r from-accent/20 to-error/20 rounded-3xl blur-xl ${
+                  isGenerating ? "animate-pulse" : ""
+                }`}
+              ></div>
               <Compare
                 firstImage={userImageUrl}
                 secondImage={generatedModelUrl ?? userImageUrl}

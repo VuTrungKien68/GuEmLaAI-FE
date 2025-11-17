@@ -2,11 +2,7 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  RotateCcwIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "./icons";
+import { RotateCcwIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Spinner from "./Spinner";
 
 interface CanvasDisplayProps {
@@ -18,6 +14,7 @@ interface CanvasDisplayProps {
   poseInstructions: string[];
   currentPoseIndex: number;
   availablePoseKeys: string[];
+  showPoseMenu?: boolean; // Show pose menu only when generated images exist
 }
 
 const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
@@ -29,6 +26,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   poseInstructions,
   currentPoseIndex,
   availablePoseKeys,
+  showPoseMenu = false,
 }) => {
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false);
 
@@ -126,7 +124,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         </AnimatePresence>
       </div>
 
-      {displayImageUrl && !isLoading && (
+      {displayImageUrl && !isLoading && showPoseMenu && (
         <div
           className="absolute bottom-6 left-1/2 z-30 -translate-x-1/2 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           onMouseEnter={() => setIsPoseMenuOpen(true)}

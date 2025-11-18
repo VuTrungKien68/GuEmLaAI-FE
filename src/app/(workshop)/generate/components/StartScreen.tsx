@@ -12,9 +12,18 @@ import { Sparkles } from "lucide-react";
 interface StartScreenProps {
   onModelFinalized: (
     modelUrl: string,
-    originalFile?: File
+    options?: {
+      originalFile?: File;
+      persist?: boolean;
+      presignedUrl?: string;
+      fileName?: string;
+    }
   ) => void | Promise<void>;
-  onGenerateModel: (file: File) => Promise<string>;
+  onGenerateModel: (file: File) => Promise<{
+    displayUrl: string;
+    presignedUrl?: string;
+    fileName?: string;
+  }>;
   isAuthenticated: boolean;
 }
 
@@ -31,6 +40,10 @@ const StartScreen: React.FC<StartScreenProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
+  const [modelPresignedUrl, setModelPresignedUrl] = useState<string | null>(
+    null
+  );
+  const [modelFileName, setModelFileName] = useState<string | null>(null);
 
   const handleFileSelect = useCallback(
     async (file: File) => {
@@ -55,7 +68,9 @@ const StartScreen: React.FC<StartScreenProps> = ({
         setUserImageUrl(dataUrl);
         try {
           const generated = await onGenerateModel(file);
-          setGeneratedModelUrl(generated);
+          setGeneratedModelUrl(generated.displayUrl);
+          setModelPresignedUrl(generated.presignedUrl || null);
+          setModelFileName(generated.fileName || null);
         } catch (err) {
           setError(getFriendlyErrorMessage(err, "Failed to create model"));
           setUserImageUrl(null);
@@ -84,6 +99,8 @@ const StartScreen: React.FC<StartScreenProps> = ({
     setIsGenerating(false);
     setError(null);
     setOriginalFile(null);
+    setModelPresignedUrl(null);
+    setModelFileName(null);
   };
 
   const screenVariants = {
@@ -278,10 +295,12 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   </button>
                   <button
                     onClick={() =>
-                      onModelFinalized(
-                        generatedModelUrl,
-                        originalFile || undefined
-                      )
+                      onModelFinalized(generatedModelUrl, {
+                        originalFile: originalFile || undefined,
+                        persist: true,
+                        presignedUrl: modelPresignedUrl || undefined,
+                        fileName: modelFileName || undefined,
+                      })
                     }
                     className="btn bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content w-full sm:w-auto rounded-lg"
                   >

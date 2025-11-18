@@ -148,181 +148,135 @@ const TryOnComponent: React.FC = () => {
     return token;
   }, []);
 
-  const persistModelPicture = useCallback(
-    async (imageFile: File) => {
-      try {
-        console.log(
-          "💾 MODEL_PICTURE API: Starting model picture persistence..."
-        );
-        console.log("📊 INPUT DATA TYPE:", {
-          dataType: typeof imageFile,
-          isFile: imageFile instanceof File,
-          fileName: imageFile.name,
-          fileSize: imageFile.size,
-          fileMimeType: imageFile.type,
-        });
-        const token = ensureToken();
+  // const persistModelPicture = useCallback(
+  //   async (fileName: string) => {
+  //     try {
+  //       console.log(
+  //         "💾 MODEL_PICTURE: Updating user profile with model filename..."
+  //       );
+  //       console.log("📊 MODEL_PICTURE DATA:", {
+  //         fileName,
+  //         type: typeof fileName,
+  //       });
 
-        console.log("📍 MODEL_PICTURE API: Sending request to backend...");
-        setError("Saving your model picture...");
-
-        // Send file directly to backend (will be uploaded to Wasabi storage)
-        const response = await saveModelPicture(
-          { ImageBase64: imageFile },
-          token
-        );
-
-        console.log("✅ MODEL_PICTURE API: Success! Response Data Types:", {
-          fileName: {
-            type: typeof response.fileName,
-            value: response.fileName,
-          },
-          imageBase64: {
-            type: typeof response.imageBase64,
-            isBase64:
-              response.imageBase64?.startsWith("data:") ||
-              response.imageBase64?.startsWith("/9j")
-                ? "Yes"
-                : "No",
-            length: response.imageBase64?.length,
-          },
-          imageUrl: {
-            type: typeof response.imageUrl,
-            isPresignedUrl:
-              response.imageUrl?.includes("presign") ||
-              response.imageUrl?.includes("X-Amz")
-                ? "Yes"
-                : "No",
-            preview: response.imageUrl?.substring(0, 80) + "...",
-          },
-        });
-        console.log(
-          "📍 USER PROFILE FETCH: Fetching fresh presigned URL from backend..."
-        );
-
-        // Fetch fresh user profile with presigned URL
-        const fullProfile = await getUserProfile(token);
-
-        console.log("✅ USER PROFILE FETCH: Success! Profile data retrieved", {
-          modelPicture: {
-            type: typeof fullProfile.modelPicture,
-            value: fullProfile.modelPicture,
-          },
-          modelPictureUrl: {
-            type: typeof fullProfile.modelPictureUrl,
-            isPresignedUrl:
-              fullProfile.modelPictureUrl?.includes("presign") ||
-              fullProfile.modelPictureUrl?.includes("X-Amz")
-                ? "Yes"
-                : "No",
-            preview: fullProfile.modelPictureUrl?.substring(0, 80) + "...",
-          },
-        });
-
-        if (user) {
-          const updatedUser = {
-            ...user,
-            modelPicture: fullProfile.modelPicture || response.fileName,
-            modelPictureUrl: fullProfile.modelPictureUrl,
-          };
-          setUser(updatedUser);
-          if (typeof window !== "undefined") {
-            localStorage.setItem("user", JSON.stringify(updatedUser));
-          }
-          console.log(
-            "💾 MODEL_PICTURE: User profile updated and saved to localStorage with data types:",
-            {
-              modelPicture: {
-                type: typeof updatedUser.modelPicture,
-                value: updatedUser.modelPicture,
-              },
-              modelPictureUrl: {
-                type: typeof updatedUser.modelPictureUrl,
-                isPresignedUrl:
-                  updatedUser.modelPictureUrl?.includes("presign") ||
-                  updatedUser.modelPictureUrl?.includes("X-Amz")
-                    ? "Yes"
-                    : "No",
-                preview: updatedUser.modelPictureUrl?.substring(0, 80) + "...",
-              },
-            }
-          );
-        }
-
-        // Store filename in state for API requests
-        setModelFileName(response.fileName);
-        setError(null);
-        console.log(
-          "✅ MODEL PICTURE + PROFILE FETCH: Model picture saved successfully with filename:",
-          response.fileName
-        );
-      } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : "Failed to save model picture";
-        console.error("❌ MODEL_PICTURE API: Error -", errorMessage);
-        console.error("Full error:", err);
-        setError(
-          `Failed to save model: ${errorMessage}. Try-on may not work correctly.`
-        );
-      }
-    },
-    [ensureToken, user, setUser]
-  );
+  //       // Update user profile in context and localStorage with the filename from API response
+  //       if (user) {
+  //         const updatedUser = {
+  //           ...user,
+  //           modelPicture: fileName,
+  //         };
+  //         setUser(updatedUser);
+  //         if (typeof window !== "undefined") {
+  //           localStorage.setItem("user", JSON.stringify(updatedUser));
+  //         }
+  //         console.log(
+  //           "✅ MODEL_PICTURE: User profile updated with filename:",
+  //           fileName
+  //         );
+  //       }
+  //     } catch (err) {
+  //       const errorMessage =
+  //         err instanceof Error ? err.message : "Failed to update model picture";
+  //       console.error("❌ MODEL_PICTURE: Error -", errorMessage);
+  //       throw err;
+  //     }
+  //   },
+  //   [user, setUser]
+  // );
 
   const handleModelFinalized = useCallback(
-    async (modelUrl: string, originalFile?: File, persist = false) => {
+    async (
+      modelUrl: string,
+      options?: {
+        originalFile?: File;
+        persist?: boolean;
+        presignedUrl?: string;
+        fileName?: string;
+      }
+    ) => {
+      const {
+        originalFile,
+        persist = false,
+        presignedUrl,
+        fileName,
+      } = options || {};
+
       console.log(
         "🎯 MODEL FINALIZATION: Starting model finalization process...",
         {
-          modelUrlType: typeof modelUrl,
-          modelUrlDataType: modelUrl.startsWith("data:")
-            ? "Base64 Data URL"
-            : modelUrl.includes("presign") || modelUrl.includes("X-Amz")
-            ? "Presigned URL"
-            : "Unknown",
-          modelUrlPreview: modelUrl.substring(0, 100) + "...",
+          modelUrl: modelUrl.substring(0, 100) + "...",
+          hasPresignedUrl: !!presignedUrl,
+          hasFileName: !!fileName,
           hasOriginalFile: !!originalFile,
-          originalFileName: originalFile?.name,
           shouldPersist: persist,
         }
       );
 
-      setModelImageUrl(modelUrl);
-      if (originalFile) {
-        setOriginalModelFile(originalFile);
-      }
-      setOutfitHistory([
-        { garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: modelUrl } },
-      ]);
-      setCurrentOutfitIndex(0);
-      setCurrentPoseIndex(0);
+      setIsLoading(true);
+      setLoadingMessage("Saving your model...");
       setError(null);
-      setIsSheetCollapsed(false);
-      setAllowAutoLoad(true);
 
-      console.log(
-        "🖼️ MODEL FINALIZATION: UI state updated with image type:",
-        modelUrl.startsWith("data:") ? "Base64" : "Presigned URL"
-      );
+      try {
+        // Determine the URL to display based on what we have
+        let displayUrl: string = modelUrl; // Default to modelUrl
+        let finalFileName = fileName;
 
-      if (persist && originalFile) {
+        // Priority 1: Use presigned URL from GEMINI_MODEL_ENHANCE if available
+        if (presignedUrl) {
+          console.log(
+            "✅ MODEL FINALIZATION: Using presigned URL from GEMINI_MODEL_ENHANCE API response"
+          );
+          displayUrl = presignedUrl;
+        }
+        // Priority 2: Use presigned URL from previous session (user context)
+        else if (
+          !modelUrl.startsWith("data:") &&
+          modelUrl.includes("presign")
+        ) {
+          console.log(
+            "⏭️ MODEL FINALIZATION: Using presigned URL from previous session"
+          );
+          displayUrl = modelUrl;
+        }
+        // Set the display URL
+        setModelImageUrl(displayUrl);
+        console.log("📸 MODEL FINALIZATION: Image URL set for display");
+
+        // Store filename for subsequent API calls
+        if (finalFileName) {
+          setModelFileName(finalFileName);
+          console.log("📝 MODEL FINALIZATION: Filename stored:", finalFileName);
+        }
+
+        // Initialize outfit history with the display URL
+        setOutfitHistory([
+          {
+            garment: null,
+            poseImages: {
+              [POSE_INSTRUCTIONS[0]]: displayUrl,
+            },
+          },
+        ]);
         console.log(
-          "🚀 MODEL FINALIZATION: Original file detected, triggering background API call to save model picture..."
+          "📋 MODEL FINALIZATION: Outfit history initialized with image"
         );
-        void persistModelPicture(originalFile);
-      } else if (persist && modelUrl.startsWith("data:")) {
-        console.log(
-          "⚠️ MODEL FINALIZATION: Base64 detected but no original file. Skipping persist to avoid large payload."
-        );
-      } else if (persist) {
-        console.log(
-          "⏭️ MODEL FINALIZATION: Presigned URL detected, skipping persist (model already saved from previous session or API call)"
-        );
+        setCurrentOutfitIndex(0);
+        setCurrentPoseIndex(0);
+        setIsSheetCollapsed(false);
+        setAllowAutoLoad(true);
+
+        console.log("✅ MODEL FINALIZATION: Page ready!");
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error ? err.message : "Failed to finalize model";
+        console.error("❌ MODEL FINALIZATION: Error -", errorMessage);
+        setError(`Failed to load model: ${errorMessage}. Please try again.`);
+      } finally {
+        setIsLoading(false);
+        setLoadingMessage("");
       }
-
-      console.log("✅ MODEL FINALIZATION: Page transition complete!");
     },
-    [persistModelPicture]
+    [ensureToken]
   );
 
   useEffect(() => {
@@ -352,7 +306,10 @@ const TryOnComponent: React.FC = () => {
         originalFile: undefined,
         persist: false,
       });
-      void handleModelFinalized(user.modelPictureUrl, undefined, false);
+      void handleModelFinalized(user.modelPictureUrl, {
+        originalFile: undefined,
+        persist: false,
+      });
       // Set the filename for subsequent API calls
       if (user.modelPicture) {
         setModelFileName(user.modelPicture);
@@ -385,12 +342,18 @@ const TryOnComponent: React.FC = () => {
   const handleGenerateModel = useCallback(
     async (file: File) => {
       const token = ensureToken();
+      setOriginalModelFile(file);
       const imageDataUrl = await fileToDataUrl(file);
       const response = await generateModelEnhancement(
         { Images: [imageDataUrl] },
         token
       );
-      return toDataUrl(response.imageBase64, response.mimeType);
+      const displayUrl = toDataUrl(response.imageBase64, response.mimeType);
+      return {
+        displayUrl,
+        presignedUrl: response.imageUrl,
+        fileName: response.fileName,
+      };
     },
     [ensureToken]
   );
@@ -499,46 +462,6 @@ const TryOnComponent: React.FC = () => {
         token,
         API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON
       );
-
-      // Debug: Log response
-      console.log("✅ GEMINI_TRY_ON API Response:", response);
-      console.log("📊 GEMINI_TRY_ON Response Data Types:", {
-        fileName: {
-          type: typeof response.fileName,
-          value: response.fileName,
-          description:
-            "New generated image filename - will be used for next generation",
-        },
-        imageBase64: {
-          type: typeof response.imageBase64,
-          isBase64:
-            response.imageBase64?.startsWith("data:") ||
-            response.imageBase64?.startsWith("/9j")
-              ? "Yes"
-              : "No",
-          length: response.imageBase64?.length,
-        },
-        imageUrl: {
-          type: typeof response.imageUrl,
-          isPresignedUrl:
-            response.imageUrl?.includes("presign") ||
-            response.imageUrl?.includes("X-Amz")
-              ? "Yes"
-              : "No",
-        },
-      });
-
-      // Update modelFileName with the newly generated image filename
-      // This allows the next generation to use this newly generated image as the base model
-      if (response.fileName) {
-        console.log(
-          "🔄 GEMINI_TRY_ON: Updating modelFileName from:",
-          modelFileName,
-          "to:",
-          response.fileName
-        );
-        setModelFileName(response.fileName);
-      }
 
       const renderedImage = response.imageBase64
         ? toDataUrl(response.imageBase64, response.mimeType)
@@ -692,8 +615,8 @@ const TryOnComponent: React.FC = () => {
       {!modelImageUrl ? (
         <div className="flex h-full items-center justify-center bg-base-100 p-4">
           <StartScreen
-            onModelFinalized={(modelUrl) => {
-              void handleModelFinalized(modelUrl, undefined, true);
+            onModelFinalized={(modelUrl, options) => {
+              void handleModelFinalized(modelUrl, options);
             }}
             onGenerateModel={handleGenerateModel}
             isAuthenticated={!!isAuthenticated}

@@ -29,6 +29,8 @@ export interface TryOnResponse {
 export interface GeminiImageResponse {
   imageBase64: string;
   mimeType?: string;
+  imageUrl?: string;
+  fileName?: string;
 }
 
 export interface ModelPictureRequest {

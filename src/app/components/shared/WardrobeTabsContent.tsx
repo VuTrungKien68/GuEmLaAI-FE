@@ -206,9 +206,9 @@ export default function WardrobeTabsContent({
     });
 
   return (
-    <div className="w-full overflow-hidden">
+    <div className="w-full h-full flex flex-col overflow-hidden">
       {/* Tabs */}
-      <div className="flex items-center justify-between border-b border-base-300 mb-4">
+      <div className="flex items-center justify-between border-b border-base-300 mb-4 flex-shrink-0">
         <div className="flex space-x-1 flex-shrink-0">
           <button
             onClick={() => setActiveTab("Items")}
@@ -245,7 +245,7 @@ export default function WardrobeTabsContent({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col gap-3 mb-4">
+      <div className="flex flex-col gap-3 mb-4 flex-shrink-0">
         <div className="flex items-center space-x-2 flex-shrink-0 overflow-x-auto whitespace-nowrap">
           <Button
             variant={filterType === "all" ? "primary" : "secondary"}
@@ -286,7 +286,7 @@ export default function WardrobeTabsContent({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="text-base-content/60">Loading...</div>

@@ -38,7 +38,7 @@ export default function CreditPacksPage() {
       <Header />
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-auto relative">
+      <div className="flex-1 relative">
         {/* Responsive Navigation */}
         <ResponsiveNavigation />
 

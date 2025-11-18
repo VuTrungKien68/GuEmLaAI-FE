@@ -95,7 +95,7 @@ const Header: React.FC<HeaderProps> = ({
 
         // Get the backend URL for SignalR hub
         let backendUrl =
-          process.env.NEXT_PUBLIC_BACKEND_URL || "https://localhost:7016";
+          process.env.NEXT_PUBLIC_BACKEND_URL!;
 
         // Convert HTTPS to WSS (WebSocket Secure)
         backendUrl = backendUrl

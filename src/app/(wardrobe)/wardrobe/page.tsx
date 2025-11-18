@@ -877,7 +877,7 @@ export default function WardrobePage() {
       {/* Main Content Area with Sidebar */}
       <div className="flex flex-1 overflow-hidden">
         <NavigationSidebar />
-        <main className="flex-1 overflow-auto bg-base-100">
+        <main className="flex-1 bg-base-100">
           <ResponsiveNavigation />
           <Container maxWidth="xl" className="py-4 sm:py-6 lg:py-8">
             {/* Mobile Menu Button & Page Header */}

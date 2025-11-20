@@ -8,6 +8,7 @@ import { UploadCloudIcon } from "./icons";
 import { getFriendlyErrorMessage } from "./utils/errors";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
+import { useCountdownToMidnight } from "../../../hooks/useCountdownToMidnight";
 
 interface StartScreenProps {
   onModelFinalized: (
@@ -33,6 +34,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
   isAuthenticated,
 }) => {
   const router = useRouter();
+  const countdown = useCountdownToMidnight();
   const [userImageUrl, setUserImageUrl] = useState<string | null>(null);
   const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(
     null
@@ -153,7 +155,12 @@ const StartScreen: React.FC<StartScreenProps> = ({
                     className="btn btn-lg w-full bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content font-semibold group rounded-full"
                   >
                     <UploadCloudIcon className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-                    Upload Photo
+                    <span className="flex items-center gap-2">
+                      Upload Photo
+                      <span className="text-xs opacity-75">
+                        {countdown.formattedString}
+                      </span>
+                    </span>
                   </label>
                   <input
                     id="image-upload-start"

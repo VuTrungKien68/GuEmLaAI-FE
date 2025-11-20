@@ -171,6 +171,36 @@ const Header: React.FC<HeaderProps> = ({
           }
         );
 
+        // Listen for image generation count updates (real-time from backend)
+        newConnection.on(
+          "ReceiveImageGenerationCountUpdate",
+          (data: { count: number; timestamp: string; type: string }) => {
+            console.log(
+              "📊 ReceiveImageGenerationCountUpdate received from backend:",
+              data
+            );
+            // Broadcast event so TryOnComponent and other components can listen
+            window.dispatchEvent(
+              new CustomEvent("imageGenerationCountUpdated", { detail: data })
+            );
+          }
+        );
+
+        // Listen for model picture count updates (real-time from backend)
+        newConnection.on(
+          "ReceiveModelPictureCountUpdate",
+          (data: { count: number; timestamp: string; type: string }) => {
+            console.log(
+              "📊 ReceiveModelPictureCountUpdate received from backend:",
+              data
+            );
+            // Broadcast event so TryOnComponent and other components can listen
+            window.dispatchEvent(
+              new CustomEvent("modelPictureCountUpdated", { detail: data })
+            );
+          }
+        );
+
         // Start connection with timeout
         const connectionTimeout = new Promise((_, reject) =>
           setTimeout(

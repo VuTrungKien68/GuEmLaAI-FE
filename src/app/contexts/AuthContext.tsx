@@ -44,7 +44,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       try {
         const userData = JSON.parse(storedUser);
         setUser(userData);
-        console.log("✅ Valid token found, user logged in");
+        console.log("✅ Valid token found, user logged in", {
+          todayImageGeneratedCount: userData.todayImageGeneratedCount,
+          todayModelPictureCreatedCount: userData.todayModelPictureCreatedCount,
+        });
 
         // Fetch complete user profile from backend to get profilePictureUrl and other data
         // This ensures the profile image is available immediately on page load
@@ -73,6 +76,67 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => clearInterval(intervalId);
   }, [user]);
 
+  // Listen for real-time count updates from SignalR (broadcasted by Header.tsx)
+  useEffect(() => {
+    const handleImageGenerationCountUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const data = customEvent.detail;
+      console.log("🔄 AuthContext received imageGenerationCountUpdated:", data);
+
+      // Update user state with count from backend
+      if (user) {
+        const updatedUser = {
+          ...user,
+          todayImageGeneratedCount: data.count || 0,
+        };
+        setUser(updatedUser);
+
+        // Also update localStorage
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        console.log("💾 Updated todayImageGeneratedCount in localStorage");
+      }
+    };
+
+    const handleModelPictureCountUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const data = customEvent.detail;
+      console.log("🔄 AuthContext received modelPictureCountUpdated:", data);
+
+      // Update user state with count from backend
+      if (user) {
+        const updatedUser = {
+          ...user,
+          todayModelPictureCreatedCount: data.count || 0,
+        };
+        setUser(updatedUser);
+
+        // Also update localStorage
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        console.log("💾 Updated todayModelPictureCreatedCount in localStorage");
+      }
+    };
+
+    window.addEventListener(
+      "imageGenerationCountUpdated",
+      handleImageGenerationCountUpdate
+    );
+    window.addEventListener(
+      "modelPictureCountUpdated",
+      handleModelPictureCountUpdate
+    );
+
+    return () => {
+      window.removeEventListener(
+        "imageGenerationCountUpdated",
+        handleImageGenerationCountUpdate
+      );
+      window.removeEventListener(
+        "modelPictureCountUpdated",
+        handleModelPictureCountUpdate
+      );
+    };
+  }, [user]);
+
   /**
    * Fetch complete user profile from backend and update localStorage
    * This ensures avatar, bio, and other profile data are available immediately
@@ -91,6 +155,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           hasModelPictureUrl: !!fullProfile.modelPictureUrl,
           hasDisplayName: !!fullProfile.displayName,
           hasProfilePicture: !!fullProfile.profilePictureUrl,
+          todayImageGeneratedCount: fullProfile.todayImageGeneratedCount,
+          todayModelPictureCreatedCount:
+            fullProfile.todayModelPictureCreatedCount,
         }
       );
 
@@ -102,18 +169,29 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         modelPicture: fullProfile.modelPicture || storedUser.modelPicture,
         modelPictureUrl:
           fullProfile.modelPictureUrl || storedUser.modelPictureUrl,
+        todayModelPictureCreatedCount:
+          fullProfile.todayModelPictureCreatedCount || 0,
+        todayImageGeneratedCount: fullProfile.todayImageGeneratedCount || 0,
         // Keep other existing fields
       };
 
       // Update localStorage with complete profile data
       localStorage.setItem("user", JSON.stringify(updatedUser));
-      console.log("💾 USER PROFILE FETCH: Profile saved to localStorage");
+      console.log("💾 USER PROFILE FETCH: Profile saved to localStorage", {
+        todayImageGeneratedCount: updatedUser.todayImageGeneratedCount,
+        todayModelPictureCreatedCount:
+          updatedUser.todayModelPictureCreatedCount,
+      });
 
       // Update React state to trigger re-render in Header and other components
       setUser(updatedUser);
       console.log(
-        "✅ USER PROFILE FETCH: React state updated, components will re-render"
+        "✅ USER PROFILE FETCH: React state updated, components will re-render with counts"
       );
+      console.log("📊 Loaded daily counts from backend:", {
+        tryOnCount: updatedUser.todayImageGeneratedCount,
+        modelCount: updatedUser.todayModelPictureCreatedCount,
+      });
 
       console.log("✅ User profile fetched and updated in localStorage");
     } catch (error) {

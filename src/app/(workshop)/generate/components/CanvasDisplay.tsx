@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcwIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Spinner from "./Spinner";
+import { useAuth } from "../../../contexts/AuthContext";
 
 interface CanvasDisplayProps {
   displayImageUrl: string | null;
@@ -28,7 +29,26 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   availablePoseKeys,
   showPoseMenu = false,
 }) => {
+  const { user } = useAuth();
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+
+  const modelCountMaxed = (user?.todayModelPictureCreatedCount || 0) >= 1;
+
+  const handleStartOverClick = () => {
+    if (modelCountMaxed) {
+      // Show confirmation modal if limit is reached
+      setShowConfirmModal(true);
+    } else {
+      // Proceed directly if limit not reached
+      onStartOver();
+    }
+  };
+
+  const handleConfirmStartOver = () => {
+    setShowConfirmModal(false);
+    onStartOver();
+  };
 
   const handlePreviousPose = () => {
     if (isLoading || availablePoseKeys.length <= 1) return;
@@ -80,12 +100,75 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   return (
     <div className="group relative flex h-full w-full items-center justify-center p-2 sm:p-4">
       <button
-        onClick={onStartOver}
+        onClick={handleStartOverClick}
         className="absolute left-4 top-4 z-30 flex items-center rounded-lg border border-gray-300/80 bg-white/60 px-4 py-2 text-sm font-semibold text-gray-700 transition-all duration-200 hover:bg-white hover:border-gray-400"
       >
         <RotateCcwIcon className="mr-2 h-4 w-4" />
         Start Over
       </button>
+
+      {/* Confirmation Modal */}
+      <AnimatePresence>
+        {showConfirmModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowConfirmModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="rounded-lg bg-white p-6 shadow-xl max-w-md mx-4"
+            >
+              <div className="flex items-start gap-3 mb-4">
+                <div className="flex-shrink-0">
+                  <svg
+                    className="h-6 w-6 text-red-600"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8.485 2.495c.674-1.254 2.35-1.254 3.025 0l7.894 14.748c.674 1.254-.206 2.757-1.513 2.757H1.604c-1.307 0-2.187-1.503-1.513-2.757L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0V5.75A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    Daily Limit Reached
+                  </h3>
+                  <p className="mt-2 text-sm text-gray-600">
+                    You have used all your daily model generation attempts
+                    (1/1). Starting over will not generate a new model. You can
+                    create a new model after midnight (UTC+7).
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => setShowConfirmModal(false)}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirmStartOver}
+                  className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors"
+                >
+                  Continue Anyway
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="relative flex h-full w-full items-center justify-center">
         {displayImageUrl ? (

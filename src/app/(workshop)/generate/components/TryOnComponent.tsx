@@ -9,10 +9,12 @@ import WardrobeTabsContent from "../../../components/shared/WardrobeTabsContent"
 import OutfitStack from "./OutfitStack";
 import Footer from "./Footer";
 import Spinner from "./Spinner";
+import ApiUsageTooltip from "./ApiUsageTooltip";
 import { ChevronDownIcon, ChevronUpIcon } from "./icons";
 import { WardrobeItem, OutfitLayer } from "./types";
 import { getFriendlyErrorMessage } from "./utils/errors";
 import { useAuth } from "../../../contexts/AuthContext";
+import { useCountdownToMidnight } from "../../../hooks/useCountdownToMidnight";
 import {
   geminiTryOn,
   generateModelEnhancement,
@@ -31,6 +33,11 @@ const POSE_INSTRUCTIONS: string[] = [
   "Walking towards camera",
   "Leaning against a wall",
 ];
+
+const DAILY_LIMITS = {
+  TRY_ON_IMAGES: 40,
+  MODEL_PICTURES: 40,
+};
 
 const useMediaQuery = (query: string): boolean => {
   const getMatches = () => {
@@ -95,8 +102,63 @@ const getAccessToken = (): string | null => {
   return localStorage.getItem("accessToken");
 };
 
+/**
+ * Helper function to check if user can generate try-on images
+ * Tier 1: Optimistic check (frontend)
+ * Returns { canGenerate, remaining, message }
+ */
+const canGenerateTryOn = (
+  user: any
+): { canGenerate: boolean; remaining: number; message: string } => {
+  const used = user?.todayImageGeneratedCount || 0;
+  const limit = DAILY_LIMITS.TRY_ON_IMAGES;
+  const remaining = Math.max(0, limit - used);
+
+  if (used >= limit) {
+    return {
+      canGenerate: false,
+      remaining: 0,
+      message: `Daily try-on limit reached (${limit}/${limit}). Try again tomorrow!`,
+    };
+  }
+
+  return {
+    canGenerate: true,
+    remaining,
+    message: `${remaining} of ${limit} attempts remaining`,
+  };
+};
+
+/**
+ * Helper function to check if user can generate model pictures
+ * Tier 1: Optimistic check (frontend)
+ * Returns { canGenerate, remaining, message }
+ */
+const canGenerateModel = (
+  user: any
+): { canGenerate: boolean; remaining: number; message: string } => {
+  const used = user?.todayModelPictureCreatedCount || 0;
+  const limit = DAILY_LIMITS.MODEL_PICTURES;
+  const remaining = Math.max(0, limit - used);
+
+  if (used >= limit) {
+    return {
+      canGenerate: false,
+      remaining: 0,
+      message: `Daily model limit reached (${limit}/${limit}). Try again tomorrow!`,
+    };
+  }
+
+  return {
+    canGenerate: true,
+    remaining,
+    message: `${remaining} of ${limit} attempts remaining`,
+  };
+};
+
 const TryOnComponent: React.FC = () => {
   const { user, setUser, isAuthenticated } = useAuth();
+  const countdown = useCountdownToMidnight();
 
   const [modelImageUrl, setModelImageUrl] = useState<string | null>(null);
   const [modelFileName, setModelFileName] = useState<string | null>(null);
@@ -111,9 +173,6 @@ const TryOnComponent: React.FC = () => {
   const [allowAutoLoad, setAllowAutoLoad] = useState(true);
   const [pendingGarments, setPendingGarments] = useState<Item[]>([]);
   const [selectedOutfit, setSelectedOutfit] = useState<Outfit | null>(null);
-  const [sidebarTab, setSidebarTab] = useState<"stack" | "wardrobe">(
-    "wardrobe"
-  );
 
   const isMobile = useMediaQuery("(max-width: 767px)");
 
@@ -147,42 +206,6 @@ const TryOnComponent: React.FC = () => {
     }
     return token;
   }, []);
-
-  // const persistModelPicture = useCallback(
-  //   async (fileName: string) => {
-  //     try {
-  //       console.log(
-  //         "💾 MODEL_PICTURE: Updating user profile with model filename..."
-  //       );
-  //       console.log("📊 MODEL_PICTURE DATA:", {
-  //         fileName,
-  //         type: typeof fileName,
-  //       });
-
-  //       // Update user profile in context and localStorage with the filename from API response
-  //       if (user) {
-  //         const updatedUser = {
-  //           ...user,
-  //           modelPicture: fileName,
-  //         };
-  //         setUser(updatedUser);
-  //         if (typeof window !== "undefined") {
-  //           localStorage.setItem("user", JSON.stringify(updatedUser));
-  //         }
-  //         console.log(
-  //           "✅ MODEL_PICTURE: User profile updated with filename:",
-  //           fileName
-  //         );
-  //       }
-  //     } catch (err) {
-  //       const errorMessage =
-  //         err instanceof Error ? err.message : "Failed to update model picture";
-  //       console.error("❌ MODEL_PICTURE: Error -", errorMessage);
-  //       throw err;
-  //     }
-  //   },
-  //   [user, setUser]
-  // );
 
   const handleModelFinalized = useCallback(
     async (
@@ -342,20 +365,78 @@ const TryOnComponent: React.FC = () => {
   const handleGenerateModel = useCallback(
     async (file: File) => {
       const token = ensureToken();
+
+      // ═══════════════════════════════════════════════════════════════════
+      // TIER 1: LIMIT CHECK (Frontend optimistic check)
+      // ═══════════════════════════════════════════════════════════════════
+      const limitCheck = canGenerateModel(user);
+      if (!limitCheck.canGenerate) {
+        throw new Error(limitCheck.message);
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // TIER 1: OPTIMISTIC UPDATE (Update frontend immediately)
+      // ═══════════════════════════════════════════════════════════════════
+      console.log("📤 OPTIMISTIC UPDATE: Incrementing model count...");
+      if (user) {
+        const updatedUser = {
+          ...user,
+          todayModelPictureCreatedCount:
+            (user.todayModelPictureCreatedCount || 0) + 1,
+        };
+        setUser(updatedUser);
+        console.log(
+          `✓ Optimistic model count updated to ${
+            (user?.todayModelPictureCreatedCount || 0) + 1
+          }/1`
+        );
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 2: API REQUEST
+      // ═══════════════════════════════════════════════════════════════════
       setOriginalModelFile(file);
       const imageDataUrl = await fileToDataUrl(file);
-      const response = await generateModelEnhancement(
-        { Images: [imageDataUrl] },
-        token
-      );
-      const displayUrl = toDataUrl(response.imageBase64, response.mimeType);
-      return {
-        displayUrl,
-        presignedUrl: response.imageUrl,
-        fileName: response.fileName,
-      };
+
+      try {
+        const response = await generateModelEnhancement(
+          { Images: [imageDataUrl] },
+          token
+        );
+        const displayUrl = toDataUrl(response.imageBase64, response.mimeType);
+        console.log("✅ API_CALL: GEMINI_MODEL_ENHANCE succeeded");
+
+        // ═══════════════════════════════════════════════════════════════════
+        // TIER 2: SERVER CONFIRMATION (Backend confirms via SignalR)
+        // SignalR event "ApiCountsUpdated" will arrive and reconcile counts
+        // ═══════════════════════════════════════════════════════════════════
+
+        return {
+          displayUrl,
+          presignedUrl: response.imageUrl,
+          fileName: response.fileName,
+        };
+      } catch (err) {
+        // ═══════════════════════════════════════════════════════════════════
+        // TIER 1: ERROR REVERT (Revert optimistic update on failure)
+        // ═══════════════════════════════════════════════════════════════════
+        console.log(
+          "⚠️ API FAILED: Reverting optimistic model count update..."
+        );
+        if (user) {
+          const revertedUser = {
+            ...user,
+            todayModelPictureCreatedCount: Math.max(
+              0,
+              (user.todayModelPictureCreatedCount || 1) - 1
+            ),
+          };
+          setUser(revertedUser);
+        }
+        throw err;
+      }
     },
-    [ensureToken]
+    [ensureToken, user, setUser]
   );
 
   // Handle item selection from wardrobe - toggle selection instead of immediate generation
@@ -403,6 +484,15 @@ const TryOnComponent: React.FC = () => {
     )
       return;
 
+    // ═══════════════════════════════════════════════════════════════════
+    // TIER 1: LIMIT CHECK (Frontend optimistic check)
+    // ═══════════════════════════════════════════════════════════════════
+    const limitCheck = canGenerateTryOn(user);
+    if (!limitCheck.canGenerate) {
+      setError(limitCheck.message);
+      return;
+    }
+
     setError(null);
     setIsLoading(true);
 
@@ -424,6 +514,20 @@ const TryOnComponent: React.FC = () => {
         throw new Error(
           "Model picture not loaded. Please create a model first."
         );
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // TIER 1: OPTIMISTIC UPDATE (Update frontend immediately)
+      // ═══════════════════════════════════════════════════════════════════
+      console.log("📤 OPTIMISTIC UPDATE: Incrementing try-on count...");
+      if (user) {
+        const updatedUser = {
+          ...user,
+          todayImageGeneratedCount: (user.todayImageGeneratedCount || 0) + 1,
+        };
+        setUser(updatedUser);
+        const optimisticCount = (user?.todayImageGeneratedCount || 0) + 1;
+        console.log(`✓ Optimistic count updated to ${optimisticCount}/5`);
       }
 
       // Prepare all filenames: [modelFileName, garment1_filename, garment2_filename, ...] OR [modelFileName, outfit_filename]
@@ -454,6 +558,9 @@ const TryOnComponent: React.FC = () => {
       console.log("   - Total Images:", allFileNames.length);
       console.log("   - All Filenames:", allFileNames);
 
+      // ═══════════════════════════════════════════════════════════════════
+      // PHASE 2: API REQUEST (Continues in background)
+      // ═══════════════════════════════════════════════════════════════════
       // Send all filenames in a single API call
       const response = await geminiTryOn(
         {
@@ -462,6 +569,12 @@ const TryOnComponent: React.FC = () => {
         token,
         API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON
       );
+
+      console.log("✅ API_CALL: GEMINI_TRY_ON succeeded");
+      // ═══════════════════════════════════════════════════════════════════
+      // TIER 2: SERVER CONFIRMATION (Backend confirms via SignalR)
+      // SignalR event "ApiCountsUpdated" will arrive and reconcile counts
+      // ═══════════════════════════════════════════════════════════════════
 
       const renderedImage = response.imageBase64
         ? toDataUrl(response.imageBase64, response.mimeType)
@@ -508,7 +621,23 @@ const TryOnComponent: React.FC = () => {
       // Clear pending garments after successful generation
       setPendingGarments([]);
     } catch (err) {
-      console.error("Error applying garment:", err);
+      console.error("❌ Error applying garment:", err);
+
+      // ═══════════════════════════════════════════════════════════════════
+      // TIER 1: ERROR REVERT (Revert optimistic update on failure)
+      // ═══════════════════════════════════════════════════════════════════
+      console.log("⚠️ API FAILED: Reverting optimistic count update...");
+      if (user) {
+        const revertedUser = {
+          ...user,
+          todayImageGeneratedCount: Math.max(
+            0,
+            (user.todayImageGeneratedCount || 1) - 1
+          ),
+        };
+        setUser(revertedUser);
+      }
+
       const errorMessage =
         err instanceof Error ? err.message : "Failed to apply garments";
       setError(getFriendlyErrorMessage(err, errorMessage));
@@ -523,6 +652,9 @@ const TryOnComponent: React.FC = () => {
     currentOutfitIndex,
     currentPoseIndex,
     ensureToken,
+    user,
+    selectedOutfit,
+    modelFileName,
   ]);
 
   const handleRemoveGarment = (index: number) => {
@@ -682,7 +814,7 @@ const TryOnComponent: React.FC = () => {
                   </div>
                 )}
 
-                {/* Generate Button - Always Visible */}
+                {/* Generate Button */}
                 <div className="mb-4 flex-shrink-0">
                   <button
                     onClick={handleGenerate}
@@ -721,78 +853,163 @@ const TryOnComponent: React.FC = () => {
                         Generating...
                       </span>
                     ) : selectedOutfit ? (
-                      `Generate Outfit`
+                      <span className="flex items-center justify-center gap-2">
+                        {`Generate Outfit`}
+                        <span className="text-xs opacity-75">
+                          {countdown.formattedString}
+                        </span>
+                      </span>
                     ) : (
-                      `Generate${
-                        pendingGarments.length > 0
-                          ? ` (${pendingGarments.length} item${
-                              pendingGarments.length > 1 ? "s" : ""
-                            })`
-                          : ""
-                      }`
-                    )}
-                  </button>
-                </div>
-
-                {/* Mobile: Tabs */}
-                <div className="md:hidden flex gap-2 mb-4 border-b border-base-300 flex-shrink-0 relative z-20">
-                  <button
-                    onClick={() => setSidebarTab("stack")}
-                    className={`px-4 py-2 font-medium transition-colors relative z-20 ${
-                      sidebarTab === "stack"
-                        ? "text-accent border-b-2 border-accent"
-                        : "text-base-content/60 hover:text-base-content"
-                    }`}
-                  >
-                    Outfit Stack
-                    {(outfitHistory.length > 1 ||
-                      pendingGarments.length > 0 ||
-                      selectedOutfit) && (
-                      <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-accent rounded-full">
-                        {outfitHistory.length -
-                          1 +
-                          pendingGarments.length +
-                          (selectedOutfit ? 1 : 0)}
+                      <span className="flex items-center justify-center gap-2">
+                        {`Generate${
+                          pendingGarments.length > 0
+                            ? ` (${pendingGarments.length} item${
+                                pendingGarments.length > 1 ? "s" : ""
+                              })`
+                            : ""
+                        }`}
+                        <span className="text-xs opacity-75">
+                          {countdown.formattedString}
+                        </span>
                       </span>
                     )}
                   </button>
-                  <button
-                    onClick={() => setSidebarTab("wardrobe")}
-                    className={`px-4 py-2 font-medium transition-colors relative z-20 ${
-                      sidebarTab === "wardrobe"
-                        ? "text-accent border-b-2 border-accent"
-                        : "text-base-content/60 hover:text-base-content"
-                    }`}
-                  >
-                    Wardrobe
-                  </button>
                 </div>
 
-                {/* Mobile: Tab Content (one at a time) */}
-                <div className="md:hidden flex-1 overflow-hidden flex flex-col">
-                  {sidebarTab === "stack" ? (
-                    <div className="overflow-y-auto flex-1">
-                      <OutfitStack
-                        outfitHistory={activeOutfitLayers}
-                        onRemoveGarment={handleRemoveGarment}
-                        onResetOutfit={handleResetOutfit}
-                        pendingGarments={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                        onRemovePendingGarment={handleRemovePendingGarment}
-                        onRemoveOutfit={() => setSelectedOutfit(null)}
+                {/* API Usage Stats - Card Style */}
+                <div className="mb-4 flex-shrink-0 grid grid-cols-2 gap-3">
+                  {/* Try-On Usage */}
+                  <div
+                    className={`rounded-lg p-3 border transition-all ${
+                      (user?.todayImageGeneratedCount || 0) >= 5
+                        ? "bg-red-500/20 border-red-500/50"
+                        : "bg-base-300/50 border-base-300"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-base-content/70">
+                        Try-On
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${
+                          (user?.todayImageGeneratedCount || 0) >= 5
+                            ? "text-red-500"
+                            : "text-accent"
+                        }`}
+                      >
+                        {user?.todayImageGeneratedCount || 0}/5
+                      </span>
+                    </div>
+                    <div className="w-full bg-base-200 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${
+                          (user?.todayImageGeneratedCount || 0) >= 5
+                            ? "bg-gradient-to-r from-red-500 to-red-400"
+                            : "bg-gradient-to-r from-accent to-accent/70"
+                        }`}
+                        style={{
+                          width: `${Math.min(
+                            ((user?.todayImageGeneratedCount || 0) / 5) * 100,
+                            100
+                          )}%`,
+                        }}
                       />
                     </div>
-                  ) : (
-                    <WardrobeTabsContent
-                      userId={user?.id}
-                      onItemSelect={handleItemSelect}
-                      onOutfitSelect={handleOutfitSelect}
-                      showUploadButton={true}
-                      compactMode={true}
-                      selectedItems={pendingGarments}
-                      selectedOutfit={selectedOutfit}
-                    />
-                  )}
+                  </div>
+
+                  {/* Model Usage */}
+                  <div
+                    className={`rounded-lg p-3 border transition-all ${
+                      (user?.todayModelPictureCreatedCount || 0) >= 1
+                        ? "bg-red-500/20 border-red-500/50"
+                        : "bg-base-300/50 border-base-300"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-base-content/70">
+                        Model
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${
+                          (user?.todayModelPictureCreatedCount || 0) >= 1
+                            ? "text-red-500"
+                            : "text-accent"
+                        }`}
+                      >
+                        {user?.todayModelPictureCreatedCount || 0}/1
+                      </span>
+                    </div>
+                    <div className="w-full bg-base-200 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${
+                          (user?.todayModelPictureCreatedCount || 0) >= 1
+                            ? "bg-gradient-to-r from-red-500 to-red-400"
+                            : "bg-gradient-to-r from-accent to-accent/70"
+                        }`}
+                        style={{
+                          width: `${Math.min(
+                            ((user?.todayModelPictureCreatedCount || 0) / 1) *
+                              100,
+                            100
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mobile: Outfit Stack and Wardrobe Side-by-Side */}
+                <div className="md:hidden flex-1 overflow-hidden flex flex-col">
+                  <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
+                    {" "}
+                    {/* Outfit Stack and Wardrobe Grid */}
+                    <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
+                      {/* Outfit Stack - Left Column */}
+                      <div className="flex flex-col overflow-hidden border-r border-base-300 pr-2">
+                        <h3 className="text-xs font-semibold text-base-content mb-2 flex items-center justify-between">
+                          <span>Outfit Stack</span>
+                          {(outfitHistory.length > 1 ||
+                            pendingGarments.length > 0 ||
+                            selectedOutfit) && (
+                            <span className="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-accent rounded-full">
+                              {outfitHistory.length -
+                                1 +
+                                pendingGarments.length +
+                                (selectedOutfit ? 1 : 0)}
+                            </span>
+                          )}
+                        </h3>
+                        <div className="overflow-y-auto flex-1 pr-1">
+                          <OutfitStack
+                            outfitHistory={activeOutfitLayers}
+                            onRemoveGarment={handleRemoveGarment}
+                            onResetOutfit={handleResetOutfit}
+                            pendingGarments={pendingGarments}
+                            selectedOutfit={selectedOutfit}
+                            onRemovePendingGarment={handleRemovePendingGarment}
+                            onRemoveOutfit={() => setSelectedOutfit(null)}
+                          />
+                        </div>
+                      </div>
+                      {/* Wardrobe - Right Column */}
+                      <div className="flex flex-col overflow-hidden">
+                        <h3 className="text-xs font-semibold text-base-content mb-2">
+                          Wardrobe
+                        </h3>
+                        <div className="overflow-y-auto flex-1">
+                          <WardrobeTabsContent
+                            userId={user?.id}
+                            onItemSelect={handleItemSelect}
+                            onOutfitSelect={handleOutfitSelect}
+                            showUploadButton={false}
+                            compactMode={true}
+                            selectedItems={pendingGarments}
+                            selectedOutfit={selectedOutfit}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Desktop: Split View (both visible) */}

@@ -21,6 +21,8 @@ export interface UserProfile {
   updatedAt?: string;
   availableToken?: number;
   referralCode?: string;
+  todayModelPictureCreatedCount?: number;
+  todayImageGeneratedCount?: number;
 }
 
 /**

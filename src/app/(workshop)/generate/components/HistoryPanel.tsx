@@ -1,6 +1,6 @@
 /**
  * HistoryPanel Component
- * 
+ *
  * Displays user's generation history with generated images
  */
 
@@ -11,7 +11,7 @@ import { HistoryBoardImage } from "../../../types/board";
 interface HistoryPanelProps {
   historyImages: HistoryBoardImage[];
   isLoading: boolean;
-  onImageClick?: (imageUrl: string) => void;
+  onImageClick?: (image: HistoryBoardImage) => void;
   onRefresh?: () => void;
 }
 
@@ -61,7 +61,8 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
             Generation History
           </h3>
           <p className="text-sm text-base-content/60 mt-1">
-            {historyImages.length} {historyImages.length === 1 ? "image" : "images"} generated
+            {historyImages.length}{" "}
+            {historyImages.length === 1 ? "image" : "images"} generated
           </p>
         </div>
         {onRefresh && (
@@ -97,7 +98,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2, delay: index * 0.05 }}
             className="relative group cursor-pointer"
-            onClick={() => onImageClick?.(image.url)}
+            onClick={() => onImageClick?.(image)}
           >
             <div className="aspect-square rounded-lg overflow-hidden bg-base-200 shadow-md hover:shadow-xl transition-shadow">
               <img
@@ -107,7 +108,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
                 loading="lazy"
               />
             </div>
-            
+
             {/* Overlay on hover */}
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center">
               <svg

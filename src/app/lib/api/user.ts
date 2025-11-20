@@ -84,7 +84,7 @@ export const updateUserProfile = async (
   }
 ): Promise<UserProfile> => {
   const formData = new FormData();
-  
+
   // Only append fields that are provided
   // Backend expects: DisplayName, Bio, Height, Weight, ProfileImage
   if (profileData.displayName !== undefined) {

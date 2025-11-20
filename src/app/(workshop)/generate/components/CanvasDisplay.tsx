@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcwIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Spinner from "./Spinner";
 import { useAuth } from "../../../contexts/AuthContext";
+import { HistoryBoardImage, ItemTemplate } from "../../../types/board";
 
 interface CanvasDisplayProps {
   displayImageUrl: string | null;
@@ -17,6 +18,8 @@ interface CanvasDisplayProps {
   availablePoseKeys: string[];
   showPoseMenu?: boolean; // Show pose menu only when generated images exist
   modelLimitPerDay?: number; // Daily model generation limit
+  associatedItems?: ItemTemplate[]; // Associated items for the selected history image
+  isLoadingItems?: boolean; // Loading state for associated items
 }
 
 const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
@@ -28,8 +31,9 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   poseInstructions,
   currentPoseIndex,
   availablePoseKeys,
-  showPoseMenu = false,
   modelLimitPerDay = 1,
+  associatedItems = [],
+  isLoadingItems = false,
 }) => {
   const { user } = useAuth();
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false);
@@ -37,6 +41,9 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
 
   const modelCountMaxed =
     (user?.todayModelPictureCreatedCount || 0) >= modelLimitPerDay;
+
+  // Use selected history image if available, otherwise use display image URL
+  const imageToDisplay = displayImageUrl;
 
   const handleStartOverClick = () => {
     if (modelCountMaxed) {
@@ -110,6 +117,50 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         Start Over
       </button>
 
+      {/* Associated Items Thumbnail Gallery */}
+      {associatedItems && associatedItems.length > 0 && (
+        <div className="absolute right-4 top-4 z-30 max-h-[calc(100vh-10rem)] overflow-y-auto rounded-lg border border-gray-200/60 bg-white/80 p-3 backdrop-blur-sm">
+          <div className="flex flex-col gap-2">
+            {isLoadingItems && (
+              <div className="text-xs text-gray-500 text-center py-2">
+                Loading items...
+              </div>
+            )}
+            {!isLoadingItems && (
+              <>
+                <p className="text-xs font-semibold text-gray-700 mb-1">
+                  Items Used
+                </p>
+                <div className="grid grid-cols-2 gap-2 max-w-[200px]">
+                  {associatedItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col items-center group cursor-pointer"
+                      title={item.name}
+                    >
+                      <div className="relative w-14 h-14 rounded border border-gray-200 overflow-hidden bg-gray-100 hover:border-gray-400 transition-colors">
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src =
+                              item.imagePreview;
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs text-gray-600 mt-1 text-center truncate max-w-[60px] group-hover:text-gray-900">
+                        {item.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Confirmation Modal */}
       <AnimatePresence>
         {showConfirmModal && (
@@ -175,10 +226,10 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
       </AnimatePresence>
 
       <div className="relative flex h-full w-full items-center justify-center">
-        {displayImageUrl ? (
+        {imageToDisplay ? (
           <img
-            key={displayImageUrl}
-            src={displayImageUrl}
+            key={imageToDisplay}
+            src={imageToDisplay}
             alt="Virtual try-on result"
             className="max-h-[calc(100vh-12rem)] max-w-[90vw] rounded-lg object-contain transition-opacity duration-500"
           />
@@ -211,62 +262,60 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         </AnimatePresence>
       </div>
 
-      {displayImageUrl && !isLoading && showPoseMenu && (
-        <div
-          className="absolute bottom-6 left-1/2 z-30 -translate-x-1/2 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-          onMouseEnter={() => setIsPoseMenuOpen(true)}
-          onMouseLeave={() => setIsPoseMenuOpen(false)}
-        >
-          <AnimatePresence>
-            {isPoseMenuOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="absolute bottom-full mb-3 w-56 sm:w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200/80 bg-white/80 p-2 backdrop-blur-lg"
-              >
-                <div className="grid grid-cols-2 gap-2">
-                  {poseInstructions.map((pose, index) => (
-                    <button
-                      key={pose}
-                      onClick={() => onSelectPose(index)}
-                      disabled={isLoading || index === currentPoseIndex}
-                      className="w-full rounded-md p-2 text-left text-sm font-medium text-gray-800 transition hover:bg-gray-200/70 disabled:cursor-not-allowed disabled:bg-gray-200/70 disabled:font-bold disabled:opacity-50"
-                    >
-                      {pose}
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <div className="flex items-center gap-1 sm:gap-2 rounded-lg border border-gray-300/50 bg-white/60 p-1.5 sm:p-2 backdrop-blur-md max-w-[calc(100vw-2rem)]">
-            <button
-              onClick={handlePreviousPose}
-              className="rounded-lg p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
-              disabled={isLoading}
-              aria-label="Previous pose"
+      <div
+        className="absolute bottom-6 left-1/2 z-30 -translate-x-1/2 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        onMouseEnter={() => setIsPoseMenuOpen(true)}
+        onMouseLeave={() => setIsPoseMenuOpen(false)}
+      >
+        <AnimatePresence>
+          {isPoseMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.95 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="absolute bottom-full mb-3 w-56 sm:w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200/80 bg-white/80 p-2 backdrop-blur-lg"
             >
-              <ChevronLeftIcon className="h-5 w-5 text-gray-800" />
-            </button>
-            <span
-              className="w-32 sm:w-40 md:w-48 truncate text-center text-xs sm:text-sm font-semibold text-gray-800 max-w-full"
-              title={poseInstructions[currentPoseIndex]}
-            >
-              {poseInstructions[currentPoseIndex]}
-            </span>
-            <button
-              onClick={handleNextPose}
-              className="rounded-lg p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
-              disabled={isLoading}
-              aria-label="Next pose"
-            >
-              <ChevronRightIcon className="h-5 w-5 text-gray-800" />
-            </button>
-          </div>
+              <div className="grid grid-cols-2 gap-2">
+                {poseInstructions.map((pose, index) => (
+                  <button
+                    key={pose}
+                    onClick={() => onSelectPose(index)}
+                    disabled={isLoading || index === currentPoseIndex}
+                    className="w-full rounded-md p-2 text-left text-sm font-medium text-gray-800 transition hover:bg-gray-200/70 disabled:cursor-not-allowed disabled:bg-gray-200/70 disabled:font-bold disabled:opacity-50"
+                  >
+                    {pose}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="flex items-center gap-1 sm:gap-2 rounded-lg border border-gray-300/50 bg-white/60 p-1.5 sm:p-2 backdrop-blur-md max-w-[calc(100vw-2rem)]">
+          <button
+            onClick={handlePreviousPose}
+            className="rounded-lg p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
+            disabled={isLoading}
+            aria-label="Previous pose"
+          >
+            <ChevronLeftIcon className="h-5 w-5 text-gray-800" />
+          </button>
+          <span
+            className="w-32 sm:w-40 md:w-48 truncate text-center text-xs sm:text-sm font-semibold text-gray-800 max-w-full"
+            title={poseInstructions[currentPoseIndex]}
+          >
+            {poseInstructions[currentPoseIndex]}
+          </span>
+          <button
+            onClick={handleNextPose}
+            className="rounded-lg p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
+            disabled={isLoading}
+            aria-label="Next pose"
+          >
+            <ChevronRightIcon className="h-5 w-5 text-gray-800" />
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 };

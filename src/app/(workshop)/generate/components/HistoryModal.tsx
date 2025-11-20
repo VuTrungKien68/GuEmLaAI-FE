@@ -1,6 +1,6 @@
 /**
  * HistoryModal Component
- * 
+ *
  * Modal for displaying generation history
  */
 
@@ -15,7 +15,7 @@ interface HistoryModalProps {
   historyImages: HistoryBoardImage[];
   isLoading: boolean;
   onRefresh: () => void;
-  onImageClick: (imageUrl: string) => void;
+  onImageClick: (image: HistoryBoardImage) => void;
 }
 
 const HistoryModal: React.FC<HistoryModalProps> = ({

@@ -19,11 +19,14 @@ import {
   generateModelEnhancement,
   requestPoseVariation,
 } from "../../../lib/api/workshop";
-import { getHistoryBoardImages } from "../../../lib/api/board";
+import {
+  getHistoryBoardImages,
+  getHistoryBoardImageInfo,
+} from "../../../lib/api/board";
 import API from "../../../lib/api";
 import { Item, Outfit } from "../../../types";
 import { getModelUser, ModelUserResponse } from "../../../lib/api/user";
-import { HistoryBoardImage } from "../../../types/board";
+import { HistoryBoardImage, ItemTemplate } from "../../../types/board";
 
 const POSE_INSTRUCTIONS: string[] = [
   "Full frontal view, hands on hips",
@@ -185,6 +188,10 @@ const TryOnComponent: React.FC = () => {
   const [historyImages, setHistoryImages] = useState<HistoryBoardImage[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
+  const [selectedHistoryImage, setSelectedHistoryImage] =
+    useState<HistoryBoardImage | null>(null);
+  const [associatedItems, setAssociatedItems] = useState<ItemTemplate[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
 
   const isMobile = useMediaQuery("(max-width: 767px)");
 
@@ -329,6 +336,54 @@ const TryOnComponent: React.FC = () => {
     }
   }, [user?.id, ensureToken]);
 
+  const fetchAssociatedItems = useCallback(
+    async (boardId: number, historyImageUrl: string) => {
+      try {
+        setIsLoadingItems(true);
+        const token = ensureToken();
+        const response = await getHistoryBoardImageInfo(boardId, token);
+
+        // Set associated items from the response
+        setAssociatedItems(response.itemsTemplate);
+        console.log("✅ Associated items loaded:", response.itemsTemplate);
+
+        // Extract the generated image filename from the presigned URL
+        // The presigned URL contains query parameters, so we extract just the filename
+        const generatedImageFileName = response.url
+          .split("/")
+          .pop()
+          ?.split("?")[0];
+
+        if (generatedImageFileName) {
+          setModelFileName(generatedImageFileName);
+          console.log(
+            "📝 Model filename updated from history image:",
+            generatedImageFileName
+          );
+        }
+
+        // Update the outfit history to display the selected history image
+        setOutfitHistory([
+          {
+            garment: null,
+            poseImages: {
+              [POSE_INSTRUCTIONS[0]]: historyImageUrl,
+            },
+          },
+        ]);
+        setCurrentOutfitIndex(0);
+        setCurrentPoseIndex(0);
+        console.log("📋 Outfit history updated with selected history image");
+      } catch (err) {
+        console.error("Failed to fetch associated items:", err);
+        setAssociatedItems([]);
+      } finally {
+        setIsLoadingItems(false);
+      }
+    },
+    [ensureToken]
+  );
+
   // Auto-load history on mount when user is available
   useEffect(() => {
     if (user?.id && historyImages.length === 0 && !isLoadingHistory) {
@@ -439,17 +494,11 @@ const TryOnComponent: React.FC = () => {
     async (file: File) => {
       const token = ensureToken();
 
-      // ═══════════════════════════════════════════════════════════════════
-      // TIER 1: LIMIT CHECK (Frontend optimistic check)
-      // ═══════════════════════════════════════════════════════════════════
       const limitCheck = canGenerateModel(modelUserData);
       if (!limitCheck.canGenerate) {
         throw new Error(limitCheck.message);
       }
 
-      // ═══════════════════════════════════════════════════════════════════
-      // TIER 1: OPTIMISTIC UPDATE (Update frontend immediately)
-      // ═══════════════════════════════════════════════════════════════════
       console.log("📤 OPTIMISTIC UPDATE: Incrementing model count...");
       if (modelUserData) {
         const updatedModelUserData = {
@@ -464,10 +513,6 @@ const TryOnComponent: React.FC = () => {
           }/1`
         );
       }
-
-      // ═══════════════════════════════════════════════════════════════════
-      // PHASE 2: API REQUEST
-      // ═══════════════════════════════════════════════════════════════════
       setOriginalModelFile(file);
       const imageDataUrl = await fileToDataUrl(file);
 
@@ -476,23 +521,18 @@ const TryOnComponent: React.FC = () => {
           { Images: [imageDataUrl] },
           token
         );
-        const displayUrl = toDataUrl(response.imageBase64, response.mimeType);
-        console.log("✅ API_CALL: GEMINI_MODEL_ENHANCE succeeded");
-
-        // ═══════════════════════════════════════════════════════════════════
-        // TIER 2: SERVER CONFIRMATION (Backend confirms via SignalR)
-        // SignalR event "ApiCountsUpdated" will arrive and reconcile counts
-        // ═══════════════════════════════════════════════════════════════════
+        console.log("✅ API_CALL: GEMINI_MODEL_ENHANCE succeeded", {
+          fileName: response.fileName,
+          imageUrl: response.imageUrl?.substring(0, 80) + "...",
+        });
 
         return {
-          displayUrl,
+          displayUrl: response.imageUrl,
           presignedUrl: response.imageUrl,
           fileName: response.fileName,
         };
       } catch (err) {
-        // ═══════════════════════════════════════════════════════════════════
-        // TIER 1: ERROR REVERT (Revert optimistic update on failure)
-        // ═══════════════════════════════════════════════════════════════════
+        
         console.log(
           "⚠️ API FAILED: Reverting optimistic model count update..."
         );
@@ -512,7 +552,6 @@ const TryOnComponent: React.FC = () => {
     [ensureToken, modelUserData]
   );
 
-  // Handle item selection from wardrobe - toggle selection instead of immediate generation
   const handleItemSelect = useCallback((item: Item) => {
     if (!item.imageUrl) {
       setError(
@@ -589,9 +628,6 @@ const TryOnComponent: React.FC = () => {
         );
       }
 
-      // ═══════════════════════════════════════════════════════════════════
-      // TIER 1: OPTIMISTIC UPDATE (Update frontend immediately)
-      // ═══════════════════════════════════════════════════════════════════
       console.log("📤 OPTIMISTIC UPDATE: Incrementing try-on count...");
       if (modelUserData) {
         const updatedModelUserData = {
@@ -633,9 +669,6 @@ const TryOnComponent: React.FC = () => {
       console.log("   - Total Images:", allFileNames.length);
       console.log("   - All Filenames:", allFileNames);
 
-      // ═══════════════════════════════════════════════════════════════════
-      // PHASE 2: API REQUEST (Continues in background)
-      // ═══════════════════════════════════════════════════════════════════
       // Send all filenames in a single API call
       const response = await geminiTryOn(
         {
@@ -645,9 +678,22 @@ const TryOnComponent: React.FC = () => {
         API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON
       );
 
-      const renderedImage = response.imageBase64
-        ? toDataUrl(response.imageBase64, response.mimeType)
-        : await imageUrlToDataUrl(response.imageUrl);
+      console.log("✅ API_CALL: GEMINI_TRY_ON succeeded", {
+        fileName: response.fileName,
+        imageUrl: response.imageUrl?.substring(0, 80) + "...",
+      });
+
+      // Update modelFileName with the generated image filename for subsequent pose variation calls
+      if (response.fileName) {
+        setModelFileName(response.fileName);
+        console.log(
+          "📝 Model filename updated for pose variations:",
+          response.fileName
+        );
+      }
+
+      // Use the presigned URL directly from the response
+      const renderedImage = response.imageUrl;
 
       // Create layers - either for outfit or individual items
       const newLayers: OutfitLayer[] = selectedOutfit
@@ -692,9 +738,6 @@ const TryOnComponent: React.FC = () => {
     } catch (err) {
       console.error("❌ Error applying garment:", err);
 
-      // ═══════════════════════════════════════════════════════════════════
-      // TIER 1: ERROR REVERT (Revert optimistic update on failure)
-      // ═══════════════════════════════════════════════════════════════════
       console.log("⚠️ API FAILED: Reverting optimistic count update...");
       if (modelUserData) {
         const revertedModelUserData = {
@@ -773,35 +816,45 @@ const TryOnComponent: React.FC = () => {
 
       try {
         const token = ensureToken();
+        // Extract filename from the base image if it's a presigned URL, otherwise use modelFileName
+        const imageFileName =
+          baseImage.includes("/") || baseImage.includes("?")
+            ? baseImage.split("/").pop()?.split("?")[0] ||
+              modelFileName ||
+              baseImage
+            : baseImage;
 
         // Debug: Log request structure and data
         console.log("🔍 POSE_VARIATION API Request Debug:");
         console.log("📍 Endpoint:", API.ENDPOINTS.WORKSHOP.POSE_VARIATION);
         console.log("📦 Request Payload:", {
-          Images: [baseImage.substring(0, 100) + "..."],
+          Images: [imageFileName],
           PoseInstruction: poseInstruction,
         });
         console.log("📋 Request Details:");
         console.log("   - Pose Instruction:", poseInstruction);
-        console.log("   - Base Image Type:", typeof baseImage);
+        console.log("   - Image Filename:", imageFileName);
+        console.log("   - Model Filename:", modelFileName);
 
         const response = await requestPoseVariation(
           {
-            Images: [baseImage],
+            Images: [imageFileName],
             PoseInstruction: poseInstruction,
           },
           token
         );
 
-        console.log("✅ API_CALL: POSE_VARIATION succeeded");
+        console.log("✅ API_CALL: POSE_VARIATION succeeded", {
+          fileName: response.fileName,
+          imageUrl: response.imageUrl?.substring(0, 80) + "...",
+        });
 
-        const poseImage = toDataUrl(response.imageBase64, response.mimeType);
         setOutfitHistory((prev) => {
           const updated = [...prev];
           const layer = { ...updated[currentOutfitIndex] };
           layer.poseImages = {
             ...layer.poseImages,
-            [poseInstruction]: poseImage,
+            [poseInstruction]: response.imageUrl,
           };
           updated[currentOutfitIndex] = layer;
           return updated;
@@ -820,6 +873,7 @@ const TryOnComponent: React.FC = () => {
       currentOutfitIndex,
       isLoading,
       ensureToken,
+      modelFileName,
     ]
   );
 
@@ -856,6 +910,8 @@ const TryOnComponent: React.FC = () => {
                 poseInstructions={POSE_INSTRUCTIONS}
                 currentPoseIndex={currentPoseIndex}
                 availablePoseKeys={availablePoseKeys}
+                associatedItems={associatedItems}
+                isLoadingItems={isLoadingItems}
               />
             </div>
 
@@ -887,7 +943,11 @@ const TryOnComponent: React.FC = () => {
             historyImages={historyImages}
             isLoading={isLoadingHistory}
             onRefresh={fetchHistory}
-            onImageClick={(imageUrl) => setEnlargedImage(imageUrl)}
+            onImageClick={(image) => {
+              setSelectedHistoryImage(image);
+              setShowHistoryModal(false);
+              fetchAssociatedItems(image.id, image.url);
+            }}
           />
 
           <EnlargedImageModal

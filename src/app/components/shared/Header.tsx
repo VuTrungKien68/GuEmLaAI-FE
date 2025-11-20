@@ -24,6 +24,7 @@ import * as signalR from "@microsoft/signalr";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import ThemeToggle from "../ThemeToggle";
+import UsageStatsTab from "./UsageStatsTab";
 import { API_ENDPOINTS } from "../../lib/api/config";
 
 interface HeaderProps {
@@ -458,9 +459,9 @@ const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="bg-base-200 border-b border-base-300 px-4 sm:px-6 py-3 sm:py-4 sticky top-0 z-40">
-      <div className="flex items-center justify-between max-w-full">
+      <div className="flex items-center justify-between max-w-full gap-4">
         {/* Logo Section */}
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-4 flex-shrink-0">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-gradient-to-r from-accent to-error rounded-lg flex items-center justify-center">
               <span className="text-accent-content font-bold text-sm">AI</span>
@@ -470,6 +471,13 @@ const Header: React.FC<HeaderProps> = ({
             </span>
           </div>
         </div>
+
+        {/* Usage Stats Tab - Only show when user is logged in */}
+        {user && (
+          <div className="flex-1 min-w-0 flex justify-center">
+            <UsageStatsTab />
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="flex items-center space-x-2 sm:space-x-4">

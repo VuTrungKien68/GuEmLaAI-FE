@@ -338,7 +338,7 @@ export default function ReferralPage() {
       {/* Main Content Area with Sidebar */}
       <div className="flex flex-1 overflow-hidden">
         <NavigationSidebar />
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1">
           <ResponsiveNavigation />
           <div className="py-4 sm:py-6 lg:py-8 px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto">

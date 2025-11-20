@@ -92,11 +92,7 @@ const Header: React.FC<HeaderProps> = ({
         }
 
         console.log("🔌 Initializing SignalR connection...");
-        let backendUrl =
-          process.env.NEXT_PUBLIC_BACKEND_URL || "https://nocatch.duckdns.org";
-
-        console.log("🌐 Backend URL:", backendUrl);
-        console.log("📍 Frontend URL:", process.env.NEXT_PUBLIC_FRONTEND_URL);
+        let backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
 
         // Convert HTTPS to WSS (WebSocket Secure)
         const wsUrl = new URL(backendUrl);

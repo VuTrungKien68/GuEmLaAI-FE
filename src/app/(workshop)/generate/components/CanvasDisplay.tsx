@@ -101,7 +101,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   };
 
   return (
-    <div className="group relative flex h-full w-full items-center justify-center p-2 sm:p-4">
+    <div className="group relative flex h-full w-full max-w-full items-center justify-center overflow-hidden">
       <button
         onClick={handleStartOverClick}
         className="absolute left-4 top-4 z-30 flex items-center rounded-lg border border-gray-300/80 bg-white/60 px-4 py-2 text-sm font-semibold text-gray-700 transition-all duration-200 hover:bg-white hover:border-gray-400"
@@ -180,7 +180,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             key={displayImageUrl}
             src={displayImageUrl}
             alt="Virtual try-on result"
-            className="max-h-[60vh] max-w-[70vw] rounded-lg object-contain transition-opacity duration-500 sm:max-h-[65vh] sm:max-w-[60vw] lg:max-h-[70vh] lg:max-w-[520px]"
+            className="max-h-[calc(100vh-12rem)] max-w-[90vw] rounded-lg object-contain transition-opacity duration-500"
           />
         ) : (
           <div className="flex h-[300px] w-[220px] flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-100 sm:h-[340px] sm:w-[260px] lg:h-[380px] lg:w-[300px]">
@@ -224,7 +224,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
-                className="absolute bottom-full mb-3 w-64 rounded-lg border border-gray-200/80 bg-white/80 p-2 backdrop-blur-lg"
+                className="absolute bottom-full mb-3 w-56 sm:w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200/80 bg-white/80 p-2 backdrop-blur-lg"
               >
                 <div className="grid grid-cols-2 gap-2">
                   {poseInstructions.map((pose, index) => (
@@ -241,7 +241,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               </motion.div>
             )}
           </AnimatePresence>
-          <div className="flex items-center gap-2 rounded-lg border border-gray-300/50 bg-white/60 p-2 backdrop-blur-md">
+          <div className="flex items-center gap-1 sm:gap-2 rounded-lg border border-gray-300/50 bg-white/60 p-1.5 sm:p-2 backdrop-blur-md max-w-[calc(100vw-2rem)]">
             <button
               onClick={handlePreviousPose}
               className="rounded-lg p-2 transition hover:bg-white/80 active:scale-90 disabled:opacity-50"
@@ -251,7 +251,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               <ChevronLeftIcon className="h-5 w-5 text-gray-800" />
             </button>
             <span
-              className="w-48 truncate text-center text-sm font-semibold text-gray-800"
+              className="w-32 sm:w-40 md:w-48 truncate text-center text-xs sm:text-sm font-semibold text-gray-800 max-w-full"
               title={poseInstructions[currentPoseIndex]}
             >
               {poseInstructions[currentPoseIndex]}

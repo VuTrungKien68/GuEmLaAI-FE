@@ -5,11 +5,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import ResponsiveNavigation from "../../../components/ResponsiveNavigation";
 import StartScreen from "./StartScreen";
 import CanvasDisplay from "./CanvasDisplay";
-import WardrobeTabsContent from "../../../components/shared/WardrobeTabsContent";
-import OutfitStack from "./OutfitStack";
-import Footer from "./Footer";
-import Spinner from "./Spinner";
-import ApiUsageTooltip from "./ApiUsageTooltip";
+import WardrobeSidebar from "./WardrobeSidebar";
+import HistoryModal from "./HistoryModal";
+import EnlargedImageModal from "./EnlargedImageModal";
+import LoadingOverlay from "./LoadingOverlay";
 import { ChevronDownIcon, ChevronUpIcon } from "./icons";
 import { WardrobeItem, OutfitLayer } from "./types";
 import { getFriendlyErrorMessage } from "./utils/errors";
@@ -19,11 +18,12 @@ import {
   geminiTryOn,
   generateModelEnhancement,
   requestPoseVariation,
-  saveModelPicture,
 } from "../../../lib/api/workshop";
+import { getHistoryBoardImages } from "../../../lib/api/board";
 import API from "../../../lib/api";
 import { Item, Outfit } from "../../../types";
 import { getModelUser, ModelUserResponse } from "../../../lib/api/user";
+import { HistoryBoardImage } from "../../../types/board";
 
 const POSE_INSTRUCTIONS: string[] = [
   "Full frontal view, hands on hips",
@@ -178,6 +178,13 @@ const TryOnComponent: React.FC = () => {
   );
   const [isLoadingModelUser, setIsLoadingModelUser] = useState(true);
   const [isRestarting, setIsRestarting] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<"stack" | "wardrobe">(
+    "wardrobe"
+  );
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [historyImages, setHistoryImages] = useState<HistoryBoardImage[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
 
   const isMobile = useMediaQuery("(max-width: 767px)");
 
@@ -307,7 +314,28 @@ const TryOnComponent: React.FC = () => {
     [ensureToken]
   );
 
-  // Fetch model user data from API when component mounts
+  const fetchHistory = useCallback(async () => {
+    if (!user?.id) return;
+
+    setIsLoadingHistory(true);
+    try {
+      const token = ensureToken();
+      const images = await getHistoryBoardImages(user.id, token, 60);
+      setHistoryImages(images);
+    } catch (err) {
+      console.error("Failed to fetch history:", err);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [user?.id, ensureToken]);
+
+  // Auto-load history on mount when user is available
+  useEffect(() => {
+    if (user?.id && historyImages.length === 0 && !isLoadingHistory) {
+      fetchHistory();
+    }
+  }, [user?.id]); // Only depend on user?.id to avoid unnecessary re-fetches
+
   useEffect(() => {
     const fetchModelUserData = async () => {
       try {
@@ -617,12 +645,6 @@ const TryOnComponent: React.FC = () => {
         API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON
       );
 
-      console.log("✅ API_CALL: GEMINI_TRY_ON succeeded");
-      // ═══════════════════════════════════════════════════════════════════
-      // TIER 2: SERVER CONFIRMATION (Backend confirms via SignalR)
-      // SignalR event "ApiCountsUpdated" will arrive and reconcile counts
-      // ═══════════════════════════════════════════════════════════════════
-
       const renderedImage = response.imageBase64
         ? toDataUrl(response.imageBase64, response.mimeType)
         : await imageUrlToDataUrl(response.imageUrl);
@@ -802,12 +824,14 @@ const TryOnComponent: React.FC = () => {
   );
 
   return (
-    <main className="bg-base-100 text-base-content h-full">
+    <main className="flex flex-col h-full overflow-hidden bg-base-100 text-base-content">
       {/* Responsive Navigation */}
-      <ResponsiveNavigation />
+      <div className="flex-shrink-0">
+        <ResponsiveNavigation />
+      </div>
 
       {!modelImageUrl ? (
-        <div className="flex h-full items-center justify-center bg-base-100 p-4">
+        <div className="flex-1 flex items-center justify-center bg-base-100 p-4 overflow-auto min-h-0">
           <StartScreen
             onModelFinalized={(modelUrl, options) => {
               setIsRestarting(false); // Reset the restarting flag once model is finalized
@@ -832,332 +856,51 @@ const TryOnComponent: React.FC = () => {
                 poseInstructions={POSE_INSTRUCTIONS}
                 currentPoseIndex={currentPoseIndex}
                 availablePoseKeys={availablePoseKeys}
-                showPoseMenu={outfitHistory.length > 1}
-                modelLimitPerDay={DAILY_LIMITS.MODEL_PICTURES}
               />
             </div>
-            <aside
-              className={`md:relative md:flex-shrink-0 md:border-l md:border-base-300 ${
-                isSheetCollapsed
-                  ? "translate-y-[calc(100%-2rem)] md:translate-y-0"
-                  : "translate-y-0"
-              } absolute bottom-0 right-0 h-auto w-full overflow-hidden border-t border-base-300 bg-base-200/90 backdrop-blur-md transition-transform duration-500 ease-in-out md:h-full md:w-2/5 md:max-w-2xl md:border-t-0`}
-              style={{ transitionProperty: "transform" }}
-            >
-              <button
-                onClick={() => setIsSheetCollapsed((prev) => !prev)}
-                className="flex h-8 w-full items-center justify-center bg-base-300/50 md:hidden hover:bg-base-300 transition-colors relative z-10"
-                aria-label={
-                  isSheetCollapsed ? "Expand panel" : "Collapse panel"
-                }
-              >
-                {isSheetCollapsed ? (
-                  <ChevronUpIcon className="h-6 w-6 text-base-content/60" />
-                ) : (
-                  <ChevronDownIcon className="h-6 w-6 text-base-content/60" />
-                )}
-              </button>
-              <div className="flex h-full flex-col p-4 pb-12 md:p-5">
-                {error && (
-                  <div className="alert alert-error mb-4" role="alert">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="stroke-current shrink-0 h-6 w-6"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <div>
-                      <div className="font-bold">Something went wrong</div>
-                      <div className="text-sm">{error}</div>
-                    </div>
-                  </div>
-                )}
 
-                {/* Generate Button */}
-                <div className="mb-4 flex-shrink-0">
-                  <button
-                    onClick={handleGenerate}
-                    disabled={
-                      isLoading ||
-                      (pendingGarments.length === 0 && !selectedOutfit)
-                    }
-                    className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all ${
-                      pendingGarments.length === 0 && !selectedOutfit
-                        ? "bg-base-300 cursor-not-allowed opacity-50"
-                        : "bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 shadow-md hover:shadow-lg transform hover:scale-105"
-                    }`}
-                  >
-                    {isLoading ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <svg
-                          className="animate-spin h-5 w-5"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        Generating...
-                      </span>
-                    ) : selectedOutfit ? (
-                      `Generate Outfit`
-                    ) : (
-                      `Generate${
-                        pendingGarments.length > 0
-                          ? ` (${pendingGarments.length} item${
-                              pendingGarments.length > 1 ? "s" : ""
-                            })`
-                          : ""
-                      }`
-                    )}
-                  </button>
-                </div>
-
-                {/* API Usage Stats - Card Style */}
-                <div className="mb-4 flex-shrink-0 grid grid-cols-2 gap-3">
-                  {/* Try-On Usage */}
-                  <div
-                    className={`rounded-lg p-3 border transition-all ${
-                      (user?.todayImageGeneratedCount || 0) >=
-                      DAILY_LIMITS.TRY_ON_IMAGES
-                        ? "bg-red-500/20 border-red-500/50"
-                        : "bg-base-300/50 border-base-300"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <span className="text-xs font-semibold text-base-content/70">
-                          Try-On
-                        </span>
-                        <div className="text-xs text-base-content/60 mt-1">
-                          Reset: {countdown.formattedString}
-                        </div>
-                      </div>
-                      <span
-                        className={`text-sm font-bold ${
-                          (modelUserData?.todayImageGeneratedCount || 0) >=
-                          DAILY_LIMITS.TRY_ON_IMAGES
-                            ? "text-red-500"
-                            : "text-accent"
-                        }`}
-                      >
-                        {modelUserData?.todayImageGeneratedCount || 0}/
-                        {DAILY_LIMITS.TRY_ON_IMAGES}
-                      </span>
-                    </div>
-                    <div className="w-full bg-base-200 rounded-full h-1.5 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          (modelUserData?.todayImageGeneratedCount || 0) >= 5
-                            ? "bg-gradient-to-r from-red-500 to-red-400"
-                            : "bg-gradient-to-r from-accent to-accent/70"
-                        }`}
-                        style={{
-                          width: `${Math.min(
-                            ((modelUserData?.todayImageGeneratedCount || 0) /
-                              DAILY_LIMITS.TRY_ON_IMAGES) *
-                              100,
-                            100
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Model Usage */}
-                  <div
-                    className={`rounded-lg p-3 border transition-all ${
-                      (modelUserData?.todayModelPictureCreatedCount || 0) >=
-                      DAILY_LIMITS.MODEL_PICTURES
-                        ? "bg-red-500/20 border-red-500/50"
-                        : "bg-base-300/50 border-base-300"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold text-base-content/70">
-                        Model
-                      </span>
-                      <span
-                        className={`text-sm font-bold ${
-                          (modelUserData?.todayModelPictureCreatedCount || 0) >=
-                          DAILY_LIMITS.MODEL_PICTURES
-                            ? "text-red-500"
-                            : "text-accent"
-                        }`}
-                      >
-                        {modelUserData?.todayModelPictureCreatedCount || 0}/
-                        {DAILY_LIMITS.MODEL_PICTURES}
-                      </span>
-                    </div>
-                    <div className="w-full bg-base-200 rounded-full h-1.5 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          (modelUserData?.todayModelPictureCreatedCount || 0) >=
-                          DAILY_LIMITS.MODEL_PICTURES
-                            ? "bg-gradient-to-r from-red-500 to-red-400"
-                            : "bg-gradient-to-r from-accent to-accent/70"
-                        }`}
-                        style={{
-                          width: `${Math.min(
-                            ((modelUserData?.todayModelPictureCreatedCount ||
-                              0) /
-                              DAILY_LIMITS.MODEL_PICTURES) *
-                              100,
-                            100
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Mobile: Outfit Stack and Wardrobe Side-by-Side */}
-                <div className="md:hidden flex-1 overflow-hidden flex flex-col">
-                  <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
-                    {" "}
-                    {/* Outfit Stack and Wardrobe Grid */}
-                    <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
-                      {/* Outfit Stack - Left Column */}
-                      <div className="flex flex-col overflow-hidden border-r border-base-300 pr-2">
-                        <h3 className="text-xs font-semibold text-base-content mb-2 flex items-center justify-between">
-                          <span>Outfit Stack</span>
-                          {(outfitHistory.length > 1 ||
-                            pendingGarments.length > 0 ||
-                            selectedOutfit) && (
-                            <span className="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-accent rounded-full">
-                              {outfitHistory.length -
-                                1 +
-                                pendingGarments.length +
-                                (selectedOutfit ? 1 : 0)}
-                            </span>
-                          )}
-                        </h3>
-                        <div className="overflow-y-auto flex-1 pr-1">
-                          <OutfitStack
-                            outfitHistory={activeOutfitLayers}
-                            onRemoveGarment={handleRemoveGarment}
-                            onResetOutfit={handleResetOutfit}
-                            pendingGarments={pendingGarments}
-                            selectedOutfit={selectedOutfit}
-                            onRemovePendingGarment={handleRemovePendingGarment}
-                            onRemoveOutfit={() => setSelectedOutfit(null)}
-                          />
-                        </div>
-                      </div>
-                      {/* Wardrobe - Right Column */}
-                      <div className="flex flex-col overflow-hidden">
-                        <h3 className="text-xs font-semibold text-base-content mb-2">
-                          Wardrobe
-                        </h3>
-                        <div className="overflow-y-auto flex-1">
-                          <WardrobeTabsContent
-                            userId={user?.id}
-                            onItemSelect={handleItemSelect}
-                            onOutfitSelect={handleOutfitSelect}
-                            showUploadButton={false}
-                            compactMode={true}
-                            selectedItems={pendingGarments}
-                            selectedOutfit={selectedOutfit}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Desktop: Split View (both visible) */}
-                <div className="hidden md:flex flex-1 overflow-hidden gap-4">
-                  {/* Outfit Stack Section */}
-                  <div className="flex-1 flex flex-col overflow-hidden border-r border-base-300 pr-4">
-                    <h3 className="text-lg font-semibold text-base-content mb-3 flex items-center justify-between">
-                      <span>Outfit Stack</span>
-                      {(outfitHistory.length > 1 ||
-                        pendingGarments.length > 0 ||
-                        selectedOutfit) && (
-                        <span className="inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-accent rounded-full">
-                          {outfitHistory.length -
-                            1 +
-                            pendingGarments.length +
-                            (selectedOutfit ? 1 : 0)}
-                        </span>
-                      )}
-                    </h3>
-                    <div className="overflow-y-auto flex-1">
-                      <OutfitStack
-                        outfitHistory={activeOutfitLayers}
-                        onRemoveGarment={handleRemoveGarment}
-                        onResetOutfit={handleResetOutfit}
-                        pendingGarments={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                        onRemovePendingGarment={handleRemovePendingGarment}
-                        onRemoveOutfit={() => setSelectedOutfit(null)}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Wardrobe Section */}
-                  <div className="flex-1 flex flex-col overflow-hidden">
-                    <h3 className="text-lg font-semibold text-base-content mb-3">
-                      Wardrobe
-                    </h3>
-                    <div className="flex-1 overflow-hidden flex flex-col">
-                      <WardrobeTabsContent
-                        userId={user?.id}
-                        onItemSelect={handleItemSelect}
-                        onOutfitSelect={handleOutfitSelect}
-                        showUploadButton={true}
-                        compactMode={true}
-                        selectedItems={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </aside>
+            <WardrobeSidebar
+              isCollapsed={isSheetCollapsed}
+              onToggleCollapse={() => setIsSheetCollapsed((prev) => !prev)}
+              error={error}
+              isLoading={isLoading}
+              pendingGarments={pendingGarments}
+              selectedOutfit={selectedOutfit}
+              onGenerate={handleGenerate}
+              sidebarTab={sidebarTab}
+              onTabChange={setSidebarTab}
+              outfitHistory={activeOutfitLayers}
+              onRemoveGarment={handleRemoveGarment}
+              onResetOutfit={handleResetOutfit}
+              onRemovePendingGarment={handleRemovePendingGarment}
+              onRemoveOutfit={() => setSelectedOutfit(null)}
+              userId={user?.id}
+              onItemSelect={handleItemSelect}
+              onOutfitSelect={handleOutfitSelect}
+              onOpenHistory={() => setShowHistoryModal(true)}
+            />
           </main>
-          <AnimatePresence>
-            {isLoading && isMobile && (
-              <motion.div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-base-100/80 backdrop-blur-md"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <div className="flex flex-col items-center">
-                  <Spinner />
-                  {loadingMessage && (
-                    <p className="mt-4 px-4 text-center text-lg text-base-content font-medium">
-                      {loadingMessage}
-                    </p>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+
+          <HistoryModal
+            isOpen={showHistoryModal}
+            onClose={() => setShowHistoryModal(false)}
+            historyImages={historyImages}
+            isLoading={isLoadingHistory}
+            onRefresh={fetchHistory}
+            onImageClick={(imageUrl) => setEnlargedImage(imageUrl)}
+          />
+
+          <EnlargedImageModal
+            imageUrl={enlargedImage}
+            onClose={() => setEnlargedImage(null)}
+          />
+
+          <LoadingOverlay
+            isVisible={isLoading && isMobile}
+            message={loadingMessage}
+          />
         </div>
       )}
-
-      <Footer isOnDressingScreen={!!modelImageUrl} />
     </main>
   );
 };

@@ -26,6 +26,17 @@ export interface UserProfile {
 }
 
 /**
+ * Model User Response - Lightweight version of UserProfile
+ * Contains only essential model and count data
+ */
+export interface ModelUserResponse {
+  modelPicture?: string;
+  modelPictureUrl?: string;
+  todayModelPictureCreatedCount: number;
+  todayImageGeneratedCount: number;
+}
+
+/**
  * Get user's profile information
  */
 export const getUserProfile = async (token: string): Promise<UserProfile> => {
@@ -36,6 +47,23 @@ export const getUserProfile = async (token: string): Promise<UserProfile> => {
 
   if (!response.ok) {
     throw new Error('Failed to fetch user profile');
+  }
+
+  return response.json();
+};
+
+/**
+ * Get model user data - lightweight endpoint for try-on page
+ * Returns only model picture URL, filename, and daily counts
+ */
+export const getModelUser = async (token: string): Promise<ModelUserResponse> => {
+  const response = await fetch(API_ENDPOINTS.USER.GET_MODEL_USER, {
+    method: 'GET',
+    headers: getAuthHeaders(token),
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch model user data');
   }
 
   return response.json();

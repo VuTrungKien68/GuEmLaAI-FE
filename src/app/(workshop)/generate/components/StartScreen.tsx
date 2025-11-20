@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compare } from "./ui/Compare";
 import Spinner from "./Spinner";
@@ -9,6 +9,7 @@ import { getFriendlyErrorMessage } from "./utils/errors";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { useCountdownToMidnight } from "../../../hooks/useCountdownToMidnight";
+import { ModelUserResponse } from "../../../lib/api/user";
 
 interface StartScreenProps {
   onModelFinalized: (
@@ -26,12 +27,16 @@ interface StartScreenProps {
     fileName?: string;
   }>;
   isAuthenticated: boolean;
+  modelUserData?: ModelUserResponse | null;
+  isRestarting?: boolean; // Flag to indicate user clicked "Start Over" and wants to upload new model
 }
 
 const StartScreen: React.FC<StartScreenProps> = ({
   onModelFinalized,
   onGenerateModel,
   isAuthenticated,
+  modelUserData,
+  isRestarting = false,
 }) => {
   const router = useRouter();
   const countdown = useCountdownToMidnight();
@@ -46,6 +51,34 @@ const StartScreen: React.FC<StartScreenProps> = ({
     null
   );
   const [modelFileName, setModelFileName] = useState<string | null>(null);
+
+  // Check if user already has a model picture and skip to try-on page
+  // BUT: Skip this if user intentionally clicked "Start Over"
+  useEffect(() => {
+    if (modelUserData?.modelPictureUrl && isAuthenticated && !isRestarting) {
+      console.log(
+        "🔄 START_SCREEN: User already has a model picture, skipping to try-on..."
+      );
+      console.log("📊 Model User Data:", {
+        hasModelPicture: !!modelUserData.modelPicture,
+        hasModelPictureUrl: !!modelUserData.modelPictureUrl,
+        todayImageGeneratedCount: modelUserData.todayImageGeneratedCount,
+        todayModelPictureCreatedCount:
+          modelUserData.todayModelPictureCreatedCount,
+      });
+      // Automatically proceed to try-on page with existing model
+      void onModelFinalized(modelUserData.modelPictureUrl, {
+        originalFile: undefined,
+        persist: false,
+        fileName: modelUserData.modelPicture,
+      });
+    }
+  }, [
+    modelUserData?.modelPictureUrl,
+    isAuthenticated,
+    onModelFinalized,
+    isRestarting,
+  ]);
 
   const handleFileSelect = useCallback(
     async (file: File) => {

@@ -88,6 +88,7 @@ export const API_ENDPOINTS = {
     UPDATE_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
     GET_REFERRAL_INFO: `${API_BASE_URLS.BACKEND}/api/Referral/referral-info`,
     APPLY_REFERRAL: `${API_BASE_URLS.BACKEND}/api/Referral/apply-referral`,
+    GET_MODEL_USER: `${API_BASE_URLS.BACKEND}/api/UserProfile/loadModelPicture`,
   },
 
   CREDIT: {

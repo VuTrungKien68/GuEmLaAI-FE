@@ -137,11 +137,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, [user]);
 
-  /**
-   * Fetch complete user profile from backend and update localStorage
-   * This ensures avatar, bio, and other profile data are available immediately
-   * Also fetches fresh presigned URLs for model pictures (expires every 120 seconds)
-   */
   const fetchAndUpdateUserProfile = async (token: string, storedUser: User) => {
     try {
       console.log(

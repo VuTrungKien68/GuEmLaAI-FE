@@ -16,6 +16,7 @@ interface CanvasDisplayProps {
   currentPoseIndex: number;
   availablePoseKeys: string[];
   showPoseMenu?: boolean; // Show pose menu only when generated images exist
+  modelLimitPerDay?: number; // Daily model generation limit
 }
 
 const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
@@ -28,12 +29,14 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   currentPoseIndex,
   availablePoseKeys,
   showPoseMenu = false,
+  modelLimitPerDay = 1,
 }) => {
   const { user } = useAuth();
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-  const modelCountMaxed = (user?.todayModelPictureCreatedCount || 0) >= 1;
+  const modelCountMaxed =
+    (user?.todayModelPictureCreatedCount || 0) >= modelLimitPerDay;
 
   const handleStartOverClick = () => {
     if (modelCountMaxed) {
@@ -144,9 +147,10 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                     Daily Limit Reached
                   </h3>
                   <p className="mt-2 text-sm text-gray-600">
-                    You have used all your daily model generation attempts
-                    (1/1). Starting over will not generate a new model. You can
-                    create a new model after midnight (UTC+7).
+                    You have used all your daily model generation attempts (
+                    {user?.todayModelPictureCreatedCount || 0}/
+                    {modelLimitPerDay}). Starting over will not generate a new
+                    model. You can create a new model after midnight (UTC+7).
                   </p>
                 </div>
               </div>

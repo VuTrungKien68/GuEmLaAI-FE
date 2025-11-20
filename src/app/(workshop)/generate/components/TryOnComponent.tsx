@@ -23,7 +23,7 @@ import {
 } from "../../../lib/api/workshop";
 import API from "../../../lib/api";
 import { Item, Outfit } from "../../../types";
-import { getUserProfile } from "../../../lib/api/user";
+import { getModelUser, ModelUserResponse } from "../../../lib/api/user";
 
 const POSE_INSTRUCTIONS: string[] = [
   "Full frontal view, hands on hips",
@@ -36,7 +36,7 @@ const POSE_INSTRUCTIONS: string[] = [
 
 const DAILY_LIMITS = {
   TRY_ON_IMAGES: 40,
-  MODEL_PICTURES: 40,
+  MODEL_PICTURES: 2,
 };
 
 const useMediaQuery = (query: string): boolean => {
@@ -108,9 +108,9 @@ const getAccessToken = (): string | null => {
  * Returns { canGenerate, remaining, message }
  */
 const canGenerateTryOn = (
-  user: any
+  modelUserData: ModelUserResponse | null
 ): { canGenerate: boolean; remaining: number; message: string } => {
-  const used = user?.todayImageGeneratedCount || 0;
+  const used = modelUserData?.todayImageGeneratedCount || 0;
   const limit = DAILY_LIMITS.TRY_ON_IMAGES;
   const remaining = Math.max(0, limit - used);
 
@@ -135,9 +135,9 @@ const canGenerateTryOn = (
  * Returns { canGenerate, remaining, message }
  */
 const canGenerateModel = (
-  user: any
+  modelUserData: ModelUserResponse | null
 ): { canGenerate: boolean; remaining: number; message: string } => {
-  const used = user?.todayModelPictureCreatedCount || 0;
+  const used = modelUserData?.todayModelPictureCreatedCount || 0;
   const limit = DAILY_LIMITS.MODEL_PICTURES;
   const remaining = Math.max(0, limit - used);
 
@@ -173,6 +173,11 @@ const TryOnComponent: React.FC = () => {
   const [allowAutoLoad, setAllowAutoLoad] = useState(true);
   const [pendingGarments, setPendingGarments] = useState<Item[]>([]);
   const [selectedOutfit, setSelectedOutfit] = useState<Outfit | null>(null);
+  const [modelUserData, setModelUserData] = useState<ModelUserResponse | null>(
+    null
+  );
+  const [isLoadingModelUser, setIsLoadingModelUser] = useState(true);
+  const [isRestarting, setIsRestarting] = useState(false);
 
   const isMobile = useMediaQuery("(max-width: 767px)");
 
@@ -302,25 +307,64 @@ const TryOnComponent: React.FC = () => {
     [ensureToken]
   );
 
+  // Fetch model user data from API when component mounts
   useEffect(() => {
-    if (allowAutoLoad && !modelImageUrl && user?.modelPictureUrl) {
+    const fetchModelUserData = async () => {
+      try {
+        const token = getAccessToken();
+        if (!token) {
+          console.warn("⚠️ GET_MODEL_USER: No access token found");
+          setIsLoadingModelUser(false);
+          return;
+        }
+
+        console.log(
+          "📋 GET_MODEL_USER: Fetching model user data from backend..."
+        );
+        const response = await getModelUser(token);
+        console.log("✅ GET_MODEL_USER: Successfully fetched model user data", {
+          hasModelPicture: !!response.modelPicture,
+          hasModelPictureUrl: !!response.modelPictureUrl,
+          todayImageGeneratedCount: response.todayImageGeneratedCount,
+          todayModelPictureCreatedCount: response.todayModelPictureCreatedCount,
+        });
+
+        setModelUserData(response);
+      } catch (err) {
+        console.error(
+          "❌ GET_MODEL_USER: Error fetching model user data:",
+          err
+        );
+      } finally {
+        setIsLoadingModelUser(false);
+      }
+    };
+
+    if (isLoadingModelUser) {
+      fetchModelUserData();
+    }
+  }, [isLoadingModelUser]);
+
+  // Auto-load saved model picture when modelUserData is available
+  useEffect(() => {
+    if (allowAutoLoad && !modelImageUrl && modelUserData?.modelPictureUrl) {
       console.log(
-        "🔄 MODEL AUTO-LOAD: Detected saved model in user profile, loading..."
+        "🔄 MODEL AUTO-LOAD: Detected saved model in model user data, loading..."
       );
       console.log("📊 MODEL AUTO-LOAD DATA TYPES:", {
         modelPicture: {
-          type: typeof user.modelPicture,
-          value: user.modelPicture,
+          type: typeof modelUserData.modelPicture,
+          value: modelUserData.modelPicture,
           description: "Filename for API requests",
         },
         modelPictureUrl: {
-          type: typeof user.modelPictureUrl,
+          type: typeof modelUserData.modelPictureUrl,
           isPresignedUrl:
-            user.modelPictureUrl?.includes("presign") ||
-            user.modelPictureUrl?.includes("X-Amz")
+            modelUserData.modelPictureUrl?.includes("presign") ||
+            modelUserData.modelPictureUrl?.includes("X-Amz")
               ? "Yes - Presigned URL"
               : "No",
-          preview: user.modelPictureUrl?.substring(0, 80) + "...",
+          preview: modelUserData.modelPictureUrl?.substring(0, 80) + "...",
           description: "Presigned URL for image display",
         },
       });
@@ -329,20 +373,20 @@ const TryOnComponent: React.FC = () => {
         originalFile: undefined,
         persist: false,
       });
-      void handleModelFinalized(user.modelPictureUrl, {
+      void handleModelFinalized(modelUserData.modelPictureUrl, {
         originalFile: undefined,
         persist: false,
       });
       // Set the filename for subsequent API calls
-      if (user.modelPicture) {
-        setModelFileName(user.modelPicture);
+      if (modelUserData.modelPicture) {
+        setModelFileName(modelUserData.modelPicture);
       }
     }
   }, [
     allowAutoLoad,
     modelImageUrl,
-    user?.modelPictureUrl,
-    user?.modelPicture,
+    modelUserData?.modelPictureUrl,
+    modelUserData?.modelPicture,
     handleModelFinalized,
   ]);
 
@@ -360,6 +404,7 @@ const TryOnComponent: React.FC = () => {
     setIsSheetCollapsed(false);
     setPendingGarments([]);
     setSelectedOutfit(null);
+    setIsRestarting(true); // Signal to StartScreen that user wants to upload new model
   };
 
   const handleGenerateModel = useCallback(
@@ -369,7 +414,7 @@ const TryOnComponent: React.FC = () => {
       // ═══════════════════════════════════════════════════════════════════
       // TIER 1: LIMIT CHECK (Frontend optimistic check)
       // ═══════════════════════════════════════════════════════════════════
-      const limitCheck = canGenerateModel(user);
+      const limitCheck = canGenerateModel(modelUserData);
       if (!limitCheck.canGenerate) {
         throw new Error(limitCheck.message);
       }
@@ -378,16 +423,16 @@ const TryOnComponent: React.FC = () => {
       // TIER 1: OPTIMISTIC UPDATE (Update frontend immediately)
       // ═══════════════════════════════════════════════════════════════════
       console.log("📤 OPTIMISTIC UPDATE: Incrementing model count...");
-      if (user) {
-        const updatedUser = {
-          ...user,
+      if (modelUserData) {
+        const updatedModelUserData = {
+          ...modelUserData,
           todayModelPictureCreatedCount:
-            (user.todayModelPictureCreatedCount || 0) + 1,
+            (modelUserData.todayModelPictureCreatedCount || 0) + 1,
         };
-        setUser(updatedUser);
+        setModelUserData(updatedModelUserData);
         console.log(
           `✓ Optimistic model count updated to ${
-            (user?.todayModelPictureCreatedCount || 0) + 1
+            (modelUserData?.todayModelPictureCreatedCount || 0) + 1
           }/1`
         );
       }
@@ -423,20 +468,20 @@ const TryOnComponent: React.FC = () => {
         console.log(
           "⚠️ API FAILED: Reverting optimistic model count update..."
         );
-        if (user) {
-          const revertedUser = {
-            ...user,
+        if (modelUserData) {
+          const revertedModelUserData = {
+            ...modelUserData,
             todayModelPictureCreatedCount: Math.max(
               0,
-              (user.todayModelPictureCreatedCount || 1) - 1
+              (modelUserData.todayModelPictureCreatedCount || 1) - 1
             ),
           };
-          setUser(revertedUser);
+          setModelUserData(revertedModelUserData);
         }
         throw err;
       }
     },
-    [ensureToken, user, setUser]
+    [ensureToken, modelUserData]
   );
 
   // Handle item selection from wardrobe - toggle selection instead of immediate generation
@@ -487,7 +532,7 @@ const TryOnComponent: React.FC = () => {
     // ═══════════════════════════════════════════════════════════════════
     // TIER 1: LIMIT CHECK (Frontend optimistic check)
     // ═══════════════════════════════════════════════════════════════════
-    const limitCheck = canGenerateTryOn(user);
+    const limitCheck = canGenerateTryOn(modelUserData);
     if (!limitCheck.canGenerate) {
       setError(limitCheck.message);
       return;
@@ -520,14 +565,16 @@ const TryOnComponent: React.FC = () => {
       // TIER 1: OPTIMISTIC UPDATE (Update frontend immediately)
       // ═══════════════════════════════════════════════════════════════════
       console.log("📤 OPTIMISTIC UPDATE: Incrementing try-on count...");
-      if (user) {
-        const updatedUser = {
-          ...user,
-          todayImageGeneratedCount: (user.todayImageGeneratedCount || 0) + 1,
+      if (modelUserData) {
+        const updatedModelUserData = {
+          ...modelUserData,
+          todayImageGeneratedCount:
+            (modelUserData.todayImageGeneratedCount || 0) + 1,
         };
-        setUser(updatedUser);
-        const optimisticCount = (user?.todayImageGeneratedCount || 0) + 1;
-        console.log(`✓ Optimistic count updated to ${optimisticCount}/5`);
+        setModelUserData(updatedModelUserData);
+        const optimisticCount =
+          (modelUserData?.todayImageGeneratedCount || 0) + 1;
+        console.log(`✓ Optimistic count updated to ${optimisticCount}/40`);
       }
 
       // Prepare all filenames: [modelFileName, garment1_filename, garment2_filename, ...] OR [modelFileName, outfit_filename]
@@ -627,15 +674,15 @@ const TryOnComponent: React.FC = () => {
       // TIER 1: ERROR REVERT (Revert optimistic update on failure)
       // ═══════════════════════════════════════════════════════════════════
       console.log("⚠️ API FAILED: Reverting optimistic count update...");
-      if (user) {
-        const revertedUser = {
-          ...user,
+      if (modelUserData) {
+        const revertedModelUserData = {
+          ...modelUserData,
           todayImageGeneratedCount: Math.max(
             0,
-            (user.todayImageGeneratedCount || 1) - 1
+            (modelUserData.todayImageGeneratedCount || 1) - 1
           ),
         };
-        setUser(revertedUser);
+        setModelUserData(revertedModelUserData);
       }
 
       const errorMessage =
@@ -652,7 +699,7 @@ const TryOnComponent: React.FC = () => {
     currentOutfitIndex,
     currentPoseIndex,
     ensureToken,
-    user,
+    modelUserData,
     selectedOutfit,
     modelFileName,
   ]);
@@ -704,6 +751,18 @@ const TryOnComponent: React.FC = () => {
 
       try {
         const token = ensureToken();
+
+        // Debug: Log request structure and data
+        console.log("🔍 POSE_VARIATION API Request Debug:");
+        console.log("📍 Endpoint:", API.ENDPOINTS.WORKSHOP.POSE_VARIATION);
+        console.log("📦 Request Payload:", {
+          Images: [baseImage.substring(0, 100) + "..."],
+          PoseInstruction: poseInstruction,
+        });
+        console.log("📋 Request Details:");
+        console.log("   - Pose Instruction:", poseInstruction);
+        console.log("   - Base Image Type:", typeof baseImage);
+
         const response = await requestPoseVariation(
           {
             Images: [baseImage],
@@ -711,6 +770,9 @@ const TryOnComponent: React.FC = () => {
           },
           token
         );
+
+        console.log("✅ API_CALL: POSE_VARIATION succeeded");
+
         const poseImage = toDataUrl(response.imageBase64, response.mimeType);
         setOutfitHistory((prev) => {
           const updated = [...prev];
@@ -748,10 +810,13 @@ const TryOnComponent: React.FC = () => {
         <div className="flex h-full items-center justify-center bg-base-100 p-4">
           <StartScreen
             onModelFinalized={(modelUrl, options) => {
+              setIsRestarting(false); // Reset the restarting flag once model is finalized
               void handleModelFinalized(modelUrl, options);
             }}
             onGenerateModel={handleGenerateModel}
             isAuthenticated={!!isAuthenticated}
+            modelUserData={modelUserData}
+            isRestarting={isRestarting}
           />
         </div>
       ) : (
@@ -768,6 +833,7 @@ const TryOnComponent: React.FC = () => {
                 currentPoseIndex={currentPoseIndex}
                 availablePoseKeys={availablePoseKeys}
                 showPoseMenu={outfitHistory.length > 1}
+                modelLimitPerDay={DAILY_LIMITS.MODEL_PICTURES}
               />
             </div>
             <aside
@@ -853,25 +919,15 @@ const TryOnComponent: React.FC = () => {
                         Generating...
                       </span>
                     ) : selectedOutfit ? (
-                      <span className="flex items-center justify-center gap-2">
-                        {`Generate Outfit`}
-                        <span className="text-xs opacity-75">
-                          {countdown.formattedString}
-                        </span>
-                      </span>
+                      `Generate Outfit`
                     ) : (
-                      <span className="flex items-center justify-center gap-2">
-                        {`Generate${
-                          pendingGarments.length > 0
-                            ? ` (${pendingGarments.length} item${
-                                pendingGarments.length > 1 ? "s" : ""
-                              })`
-                            : ""
-                        }`}
-                        <span className="text-xs opacity-75">
-                          {countdown.formattedString}
-                        </span>
-                      </span>
+                      `Generate${
+                        pendingGarments.length > 0
+                          ? ` (${pendingGarments.length} item${
+                              pendingGarments.length > 1 ? "s" : ""
+                            })`
+                          : ""
+                      }`
                     )}
                   </button>
                 </div>
@@ -881,35 +937,45 @@ const TryOnComponent: React.FC = () => {
                   {/* Try-On Usage */}
                   <div
                     className={`rounded-lg p-3 border transition-all ${
-                      (user?.todayImageGeneratedCount || 0) >= 5
+                      (user?.todayImageGeneratedCount || 0) >=
+                      DAILY_LIMITS.TRY_ON_IMAGES
                         ? "bg-red-500/20 border-red-500/50"
                         : "bg-base-300/50 border-base-300"
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold text-base-content/70">
-                        Try-On
-                      </span>
+                    <div className="flex items-start justify-between mb-2">
+                      <div>
+                        <span className="text-xs font-semibold text-base-content/70">
+                          Try-On
+                        </span>
+                        <div className="text-xs text-base-content/60 mt-1">
+                          Reset: {countdown.formattedString}
+                        </div>
+                      </div>
                       <span
                         className={`text-sm font-bold ${
-                          (user?.todayImageGeneratedCount || 0) >= 5
+                          (modelUserData?.todayImageGeneratedCount || 0) >=
+                          DAILY_LIMITS.TRY_ON_IMAGES
                             ? "text-red-500"
                             : "text-accent"
                         }`}
                       >
-                        {user?.todayImageGeneratedCount || 0}/5
+                        {modelUserData?.todayImageGeneratedCount || 0}/
+                        {DAILY_LIMITS.TRY_ON_IMAGES}
                       </span>
                     </div>
                     <div className="w-full bg-base-200 rounded-full h-1.5 overflow-hidden">
                       <div
                         className={`h-full transition-all duration-300 ${
-                          (user?.todayImageGeneratedCount || 0) >= 5
+                          (modelUserData?.todayImageGeneratedCount || 0) >= 5
                             ? "bg-gradient-to-r from-red-500 to-red-400"
                             : "bg-gradient-to-r from-accent to-accent/70"
                         }`}
                         style={{
                           width: `${Math.min(
-                            ((user?.todayImageGeneratedCount || 0) / 5) * 100,
+                            ((modelUserData?.todayImageGeneratedCount || 0) /
+                              DAILY_LIMITS.TRY_ON_IMAGES) *
+                              100,
                             100
                           )}%`,
                         }}
@@ -920,7 +986,8 @@ const TryOnComponent: React.FC = () => {
                   {/* Model Usage */}
                   <div
                     className={`rounded-lg p-3 border transition-all ${
-                      (user?.todayModelPictureCreatedCount || 0) >= 1
+                      (modelUserData?.todayModelPictureCreatedCount || 0) >=
+                      DAILY_LIMITS.MODEL_PICTURES
                         ? "bg-red-500/20 border-red-500/50"
                         : "bg-base-300/50 border-base-300"
                     }`}
@@ -931,24 +998,29 @@ const TryOnComponent: React.FC = () => {
                       </span>
                       <span
                         className={`text-sm font-bold ${
-                          (user?.todayModelPictureCreatedCount || 0) >= 1
+                          (modelUserData?.todayModelPictureCreatedCount || 0) >=
+                          DAILY_LIMITS.MODEL_PICTURES
                             ? "text-red-500"
                             : "text-accent"
                         }`}
                       >
-                        {user?.todayModelPictureCreatedCount || 0}/1
+                        {modelUserData?.todayModelPictureCreatedCount || 0}/
+                        {DAILY_LIMITS.MODEL_PICTURES}
                       </span>
                     </div>
                     <div className="w-full bg-base-200 rounded-full h-1.5 overflow-hidden">
                       <div
                         className={`h-full transition-all duration-300 ${
-                          (user?.todayModelPictureCreatedCount || 0) >= 1
+                          (modelUserData?.todayModelPictureCreatedCount || 0) >=
+                          DAILY_LIMITS.MODEL_PICTURES
                             ? "bg-gradient-to-r from-red-500 to-red-400"
                             : "bg-gradient-to-r from-accent to-accent/70"
                         }`}
                         style={{
                           width: `${Math.min(
-                            ((user?.todayModelPictureCreatedCount || 0) / 1) *
+                            ((modelUserData?.todayModelPictureCreatedCount ||
+                              0) /
+                              DAILY_LIMITS.MODEL_PICTURES) *
                               100,
                             100
                           )}%`,

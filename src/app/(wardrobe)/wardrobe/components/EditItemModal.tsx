@@ -121,13 +121,29 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
   // Initialize category based on subcategory and auto-expand it
   useEffect(() => {
+    // item.categoryName is actually the category_code (e.g., "bottom_Bodycon skirt")
+    const categoryCode = item.categoryName;
+    
+    // Find the category that contains this category_code
     const category = CATEGORY_DATA.find((cat) =>
-      cat.subcategories.some((sub) => sub.name === item.categoryName)
+      cat.subcategories.some((sub) => sub.category_code === categoryCode)
     );
+    
     if (category) {
       setSelectedCategory(category.name);
       // Auto-expand the category that contains the current subcategory
       setExpandedCategories([category.name]);
+      
+      // Find and set the Vietnamese name for the current category
+      const subcategory = category.subcategories.find(
+        (sub) => sub.category_code === categoryCode
+      );
+      if (subcategory) {
+        const vietnameseName = getCategoryVietnameseName(categoryCode);
+        setSelectedSubCategoryVn(vietnameseName);
+        setSelectedSubCategory(subcategory.name);
+        setSelectedCategoryCode(categoryCode);
+      }
     }
   }, [item.categoryName]);
 
@@ -187,25 +203,12 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
   // Initialize Vietnamese category name on modal open
   useEffect(() => {
-    if (isOpen && item) {
-      // Find the Vietnamese name for the current item's category
-      const categoryData = flattenCategoryData();
-      const flatItems = categoryData.flatMap((cat) => cat.subcategories);
-      const matchingItem = flatItems.find(
-        (flatItem) => flatItem.name === selectedSubCategory
-      );
-
-      if (matchingItem && matchingItem.category_code) {
-        const vietnameseName = getCategoryVietnameseName(
-          matchingItem.category_code
-        );
-        setSelectedSubCategoryVn(vietnameseName);
-        if (!itemName || itemName === item.categoryName) {
-          setItemName(vietnameseName);
-        }
-      }
+    if (isOpen && item && selectedCategoryCode) {
+      // Re-ensure the Vietnamese name is set when modal opens
+      const vietnameseName = getCategoryVietnameseName(selectedCategoryCode);
+      setSelectedSubCategoryVn(vietnameseName);
     }
-  }, [isOpen, item, selectedSubCategory]);
+  }, [isOpen, selectedCategoryCode]);
 
   // Color handlers
   const toggleColorSelection = (color: string) => {

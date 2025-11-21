@@ -3,6 +3,7 @@
  * 
  * Helper functions for JWT token validation and expiration checking
  */
+import { API_ENDPOINTS } from "./api/config";
 
 interface JWTPayload {
   exp?: number; // Expiration time (seconds since epoch)
@@ -107,6 +108,7 @@ export const clearAuthData = (): void => {
   localStorage.removeItem('user');
   localStorage.removeItem('accessToken');
   localStorage.removeItem('authToken');
+  localStorage.removeItem('refreshToken');
   console.log('🔓 Authentication data cleared from localStorage');
 };
 
@@ -129,4 +131,76 @@ export const getValidToken = (): string | null => {
   }
 
   return token;
+};
+
+/**
+ * Save auth tokens and user data to localStorage
+ */
+export const persistAuthData = ({
+  user,
+  accessToken,
+  refreshToken,
+}: {
+  user?: any;
+  accessToken?: string;
+  refreshToken?: string;
+}) => {
+  if (user) {
+    localStorage.setItem('user', JSON.stringify(user));
+  }
+  if (accessToken) {
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('authToken', accessToken);
+  }
+  if (refreshToken) {
+    localStorage.setItem('refreshToken', refreshToken);
+  }
+};
+
+/**
+ * Attempt to refresh the access token using a stored refresh token
+ */
+export const refreshAccessToken = async (): Promise<string | null> => {
+  const refreshToken = localStorage.getItem('refreshToken');
+  if (!refreshToken) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(API_ENDPOINTS.AUTH.REFRESH, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!response.ok) {
+      clearAuthData();
+      return null;
+    }
+
+    const data = await response.json();
+    const newAccessToken =
+      data.accessToken || data.token || data.access_token || null;
+    const newRefreshToken =
+      data.refreshToken || data.refresh_token || refreshToken;
+
+    if (!newAccessToken) {
+      clearAuthData();
+      return null;
+    }
+
+    persistAuthData({
+      user: data.user,
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    });
+
+    return newAccessToken;
+  } catch (error) {
+    console.error('Failed to refresh token:', error);
+    clearAuthData();
+    return null;
+  }
 };

@@ -491,10 +491,18 @@ const TryOnComponent: React.FC = () => {
       console.log("   - Total Images:", allFileNames.length);
       console.log("   - All Filenames:", allFileNames);
 
+      const clothingItemIdsPayload =
+        !selectedOutfit && pendingGarments.length > 0
+          ? pendingGarments.map((item) => item.id)
+          : undefined;
+
       // Send all filenames in a single API call
       const response = await geminiTryOn(
         {
           Images: allFileNames,
+          ...(clothingItemIdsPayload && clothingItemIdsPayload.length
+            ? { clothingItemIds: clothingItemIdsPayload }
+            : {}),
         },
         token,
         API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON

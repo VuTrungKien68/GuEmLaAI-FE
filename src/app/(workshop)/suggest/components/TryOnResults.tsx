@@ -1,20 +1,26 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, X, Copy } from "lucide-react";
+import { Sparkles, X, Copy, Save } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 function OutfitDetailModal({
     isOpen,
     onClose,
     imageUrl,
     outfitItems,
+    outfitItemIds,
 }: {
     isOpen: boolean;
     onClose: () => void;
     imageUrl: string;
     outfitItems: string[];
+    outfitItemIds: number[];
 }) {
+    const [isSaving, setIsSaving] = useState(false);
+    const router = useRouter();
+
     useEffect(() => {
         const handleEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
         window.addEventListener("keydown", handleEsc);
@@ -27,6 +33,41 @@ function OutfitDetailModal({
             alert("Copied outfit image URLs to clipboard!");
         } catch (err) {
             console.error("Failed to copy:", err);
+        }
+    };
+
+    // Send outfit data to the wardrobe builder and open its Save modal
+    const handleSaveOutfit = () => {
+        if (isSaving) return;
+
+        try {
+            setIsSaving(true);
+
+            if (!outfitItems || outfitItems.length === 0) {
+                throw new Error("No outfit items available to save.");
+            }
+
+            const payload = {
+                itemIds: outfitItemIds || [],
+                itemImageUrls: outfitItems,
+                previewImageUrl: imageUrl,
+                createdAt: Date.now(),
+            };
+
+            localStorage.setItem(
+                "pendingOutfitFromSuggest",
+                JSON.stringify(payload)
+            );
+
+            router.push("/wardrobe/outfit?suggest=1");
+        } catch (error) {
+            console.error("Failed to stage outfit for saving:", error);
+            alert(
+                error instanceof Error
+                    ? error.message
+                    : "Cannot open the save flow right now. Please try again."
+            );
+            setIsSaving(false);
         }
     };
 
@@ -108,6 +149,14 @@ function OutfitDetailModal({
                             >
                                 <X size={20} className="text-gray-700" />
                             </button>
+                            <button
+                                onClick={handleSaveOutfit}
+                                disabled={isSaving}
+                                className="absolute bottom-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-full shadow-lg hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                            >
+                                <Save size={18} />
+                                {isSaving ? "Saving..." : "Save to outfits"}
+                            </button>
                         </div>
                     </motion.div>
                 </motion.div>
@@ -122,6 +171,7 @@ export function TryOnResults({
     statusLabel,
     generatedImage,
     outfitDetails,
+    outfitItemIds,
     handleRegenerate,
 }: {
     isLoading: boolean;
@@ -129,6 +179,7 @@ export function TryOnResults({
     statusLabel: string;
     generatedImage: string[] | null;
     outfitDetails?: string[][];
+    outfitItemIds?: number[][];
     handleRegenerate: () => void;
 }) {
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -164,7 +215,7 @@ export function TryOnResults({
                                 key={index}
                                 src={imgUrl}
                                 alt={`Generated try-on result ${index + 1}`}
-                                className="rounded-xl shadow-lg w-80 h-80 object-cover cursor-pointer hover:scale-105 transition-transform"
+                                className="rounded-xl shadow-lg w-80 max-h-[32rem] object-contain cursor-pointer hover:scale-105 transition-transform bg-white"
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 transition={{ duration: 0.5 }}
@@ -186,6 +237,7 @@ export function TryOnResults({
                             onClose={() => setSelectedIndex(null)}
                             imageUrl={generatedImage[selectedIndex]}
                             outfitItems={outfitDetails?.[selectedIndex] || []}
+                            outfitItemIds={outfitItemIds?.[selectedIndex] || []}
                         />
                     )}
                 </>

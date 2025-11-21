@@ -3,7 +3,7 @@
 import { Header } from "../../components";
 import NavigationSidebar from "../../components/NavigationSidebar";
 import ResponsiveNavigation from "../../components/ResponsiveNavigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Plus,
   SlidersHorizontal,
@@ -216,6 +216,7 @@ export default function WardrobePage() {
   const [itemsTotalPages, setItemsTotalPages] = useState(1);
   const [itemsTotalItems, setItemsTotalItems] = useState(0);
   const [itemsPageSize] = useState(12);
+  const fetchedItemIdsRef = useRef<Set<number>>(new Set());
   // Pagination states for Outfits
   const [outfitsPageNumber, setOutfitsPageNumber] = useState(1);
   const [outfitsTotalPages, setOutfitsTotalPages] = useState(1);
@@ -481,6 +482,63 @@ export default function WardrobePage() {
   useEffect(() => {
     fetchItems();
   }, [user?.id]);
+
+  // Ensure selected outfits display all referenced items, even if they are outside the current paginated list
+  useEffect(() => {
+    if (!selectedOutfit?.itemIds || selectedOutfit.itemIds.length === 0) return;
+    if (!user?.id) return;
+
+    const missingIds = selectedOutfit.itemIds
+      .map((id: string | number) => parseInt(id.toString()))
+      .filter((id) => !Number.isNaN(id))
+      .filter((id) => !items.some((item) => item.id === id))
+      .filter((id) => !fetchedItemIdsRef.current.has(id));
+
+    if (missingIds.length === 0) return;
+
+    (async () => {
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) return;
+
+        const newlyFetched: Item[] = [];
+
+        for (const id of missingIds) {
+          try {
+            const response = await fetch(API_ENDPOINTS.ITEM.GET_ITEM(id), {
+              headers: getAuthHeaders(token),
+            });
+
+            if (!response.ok) {
+              console.warn(`Failed to fetch item ${id}: ${response.status}`);
+              continue;
+            }
+
+            const data = await response.json();
+            newlyFetched.push(data);
+            fetchedItemIdsRef.current.add(id);
+          } catch (err) {
+            console.error(`Error fetching item ${id}:`, err);
+          }
+        }
+
+        if (newlyFetched.length > 0) {
+          setItems((prev) => {
+            const existingIds = new Set(prev.map((item) => item.id));
+            const merged = [...prev];
+            newlyFetched.forEach((item) => {
+              if (!existingIds.has(item.id)) {
+                merged.push(item);
+              }
+            });
+            return merged;
+          });
+        }
+      } catch (err) {
+        console.error("Error hydrating outfit items:", err);
+      }
+    })();
+  }, [selectedOutfit, items, user?.id]);
 
   // Fetch user's outfits
   const fetchOutfits = async (pageNumber: number = 1) => {
@@ -1733,7 +1791,15 @@ export default function WardrobePage() {
                             d="M20 7l-8-4-8 4m0 0l8 4m-8-4v10l8 4m0-10l8 4m-8-4v10"
                           />
                         </svg>
-                        Items in Outfit ({selectedOutfit.itemIds.length})
+                        {(() => {
+                          const matchedCount = selectedOutfit.itemIds.filter(
+                            (itemId: string | number) =>
+                              items.some(
+                                (item) => item.id === parseInt(itemId.toString())
+                              )
+                          ).length;
+                          return `Items in Outfit (${matchedCount})`;
+                        })()}
                       </h3>
 
                       {/* Items Grid */}
@@ -1745,7 +1811,16 @@ export default function WardrobePage() {
                               (item) => item.id === parseInt(itemId.toString())
                             );
 
-                            if (!matchedItem) return null;
+                            if (!matchedItem) {
+                              return (
+                                <div
+                                  key={itemId}
+                                  className="p-3 rounded-lg border border-dashed border-base-300 text-xs text-base-content/60 flex items-center justify-center text-center"
+                                >
+                                  Missing item #{itemId}
+                                </div>
+                              );
+                            }
 
                             return (
                               <div

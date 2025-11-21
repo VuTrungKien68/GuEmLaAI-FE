@@ -39,7 +39,7 @@ const POSE_INSTRUCTIONS: string[] = [
 
 const DAILY_LIMITS = {
   TRY_ON_IMAGES: 40,
-  MODEL_PICTURES: 2,
+  MODEL_PICTURES: 40,
 };
 
 const useMediaQuery = (query: string): boolean => {

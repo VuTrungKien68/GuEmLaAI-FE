@@ -24,8 +24,8 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
   onRemovePendingGarment,
   onRemoveOutfit,
 }) => {
-  // Limit pending garments to maximum 2 items
-  const maxPendingGarments = 2;
+  // Limit pending garments to maximum 3 items
+  const maxPendingGarments = 3;
   const limitedPendingGarments = pendingGarments.slice(0, maxPendingGarments);
   const canAddMoreGarments = pendingGarments.length < maxPendingGarments && !selectedOutfit;
 

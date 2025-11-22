@@ -46,6 +46,10 @@ const DAILY_LIMITS = {
   MODEL_PICTURES: 40,
 };
 
+// Minimum layers needed to save: base model (1) + at least 1 garment = 2 total
+const MIN_LAYERS_TO_SAVE = 2;
+const MAX_PENDING_GARMENTS = 3;
+
 const useMediaQuery = (query: string): boolean => {
   const getMatches = () => {
     if (typeof window === "undefined") return false;
@@ -204,6 +208,7 @@ const TryOnComponent: React.FC = () => {
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
   const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
   const [isSavingOutfit, setIsSavingOutfit] = useState(false);
+  const [lastSavedOutfitIndex, setLastSavedOutfitIndex] = useState<number>(-1);
   const isMobile = useMediaQuery("(max-width: 767px)");
 
   const activeOutfitLayers = useMemo(
@@ -228,6 +233,25 @@ const TryOnComponent: React.FC = () => {
     const currentLayer = outfitHistory[currentOutfitIndex];
     return currentLayer ? Object.keys(currentLayer.poseImages) : [];
   }, [outfitHistory, currentOutfitIndex]);
+
+  // Check if outfit has unsaved changes (new items added after last save)
+  const hasUnsavedChanges = useMemo(() => {
+    // If no saved state yet, check if we have a generated outfit
+    if (lastSavedOutfitIndex === -1) {
+      return activeOutfitLayers.length < MIN_LAYERS_TO_SAVE; // Need at least base model + 1 garment
+    }
+    // If there are pending garments selected but not yet generated, that's unsaved
+    if (pendingGarments.length > 0 || selectedOutfit) {
+      return true;
+    }
+    // If current index is greater than last saved, we have new unsaved items
+    return currentOutfitIndex > lastSavedOutfitIndex;
+  }, [currentOutfitIndex, lastSavedOutfitIndex, activeOutfitLayers.length, pendingGarments, selectedOutfit]);
+
+  const canSaveOutfit = useMemo(() => {
+    // Can save if we have a generated outfit with no unsaved changes
+    return activeOutfitLayers.length >= MIN_LAYERS_TO_SAVE && !hasUnsavedChanges;
+  }, [activeOutfitLayers.length, hasUnsavedChanges]);
 
   const ensureToken = useCallback(() => {
     const token = getAccessToken();
@@ -909,7 +933,9 @@ const TryOnComponent: React.FC = () => {
     setOutfitComment("");
     setOutfitIsFavorite(false);
     setSelectedSeasons([]);
-  }, []);
+    // Mark the current outfit state as saved
+    setLastSavedOutfitIndex(currentOutfitIndex);
+  }, [currentOutfitIndex]);
 
   const toggleSeason = useCallback((season: string) => {
     setSelectedSeasons((prev) =>
@@ -920,7 +946,8 @@ const TryOnComponent: React.FC = () => {
   }, []);
 
   const handleSaveOutfit = useCallback(async () => {
-    if (!currentHistoryBoardId) {
+    // Check if we have an outfit to save (at least 2 layers: base model + 1 garment)
+    if (activeOutfitLayers.length < 2) {
       setError("No try-on result to save. Please generate an outfit first.");
       return;
     }
@@ -931,13 +958,30 @@ const TryOnComponent: React.FC = () => {
     try {
       const token = ensureToken();
 
+      // Collect all clothing item IDs from associated items
+      const clothingItemIds = associatedItems.map((item) => item.id);
+
+      // Use currentHistoryBoardId if available, otherwise generate a temporary one
+      // The backend should return this, but we create a fallback if it doesn't
+      const historyBoardId = currentHistoryBoardId || Math.floor(Date.now() / 1000);
+
+      console.log("📤 SAVE OUTFIT: Preparing to save outfit with:", {
+        HistoryBoardId: historyBoardId,
+        Name: outfitName || "Unnamed Outfit",
+        ClothingItemIds: clothingItemIds,
+        Seasons: selectedSeasons,
+        IsFavorite: outfitIsFavorite,
+        ActiveOutfitLayers: activeOutfitLayers.length,
+      });
+
       const response = await saveTryOnAsOutfit(
         {
-          HistoryBoardId: currentHistoryBoardId,
+          HistoryBoardId: historyBoardId,
           Name: outfitName || undefined,
           Comment: outfitComment || undefined,
           Seasons: selectedSeasons.length > 0 ? selectedSeasons : undefined,
           IsFavorite: outfitIsFavorite,
+          ClothingItemIds: clothingItemIds.length > 0 ? clothingItemIds : undefined,
         },
         token
       );
@@ -960,6 +1004,8 @@ const TryOnComponent: React.FC = () => {
     outfitComment,
     selectedSeasons,
     outfitIsFavorite,
+    associatedItems,
+    activeOutfitLayers,
     ensureToken,
     handleCloseSaveModal,
   ]);
@@ -1018,9 +1064,9 @@ const TryOnComponent: React.FC = () => {
               pendingGarments={pendingGarments}
               selectedOutfit={selectedOutfit}
               onGenerate={handleGenerate}
-              onSaveOutfit={handleOpenSaveModal}  // ADD THIS
-              canSaveOutfit={currentHistoryBoardId !== null && activeOutfitLayers.length >= 3}
-              sidebarTab={sidebarTab}
+              onSaveOutfit={handleOpenSaveModal}
+              canSaveOutfit={canSaveOutfit}
+              sidebarTab='wardrobe'
               onTabChange={setSidebarTab}
               outfitHistory={activeOutfitLayers}
               onRemoveGarment={handleRemoveGarment}

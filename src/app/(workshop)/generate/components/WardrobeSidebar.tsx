@@ -142,18 +142,21 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
             )}
           </button>
         </div>
-        {/* Save Outfit Button - Shows when outfit is ready */}
-        {canSaveOutfit && (
-          <div className="mb-4 flex-shrink-0">
-            <button
-              onClick={onSaveOutfit}
-              disabled={isLoading}
-              className="w-full py-3 px-4 rounded-lg font-semibold text-white bg-gradient-to-r from-success to-info hover:from-success/80 hover:to-info/80 shadow-md hover:shadow-lg transform hover:scale-105 transition-all"
-            >
-              💾 Save this Outfit
-            </button>
-          </div>
-        )}
+        {/* Save Outfit Button - Always visible, enabled when outfit is ready */}
+        <div className="mb-4 flex-shrink-0">
+          <button
+            onClick={onSaveOutfit}
+            disabled={isLoading || !canSaveOutfit}
+            title={!canSaveOutfit ? "Generate an outfit with at least 3 items first" : "Save your outfit"}
+            className={`w-full py-3 px-4 rounded-lg font-semibold text-white shadow-md hover:shadow-lg transform transition-all ${
+              canSaveOutfit
+                ? "bg-gradient-to-r from-success to-info hover:from-success/80 hover:to-info/80 hover:scale-105 cursor-pointer"
+                : "bg-base-300 text-base-content/50 cursor-not-allowed"
+            }`}
+          >
+            💾 Save this Outfit
+          </button>
+        </div>
 
         {/* Mobile: Tab Header */}
         <div className="md:hidden flex gap-2 mb-4 border-b border-base-300 flex-shrink-0 relative z-20">

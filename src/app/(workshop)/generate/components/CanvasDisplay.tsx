@@ -4,8 +4,11 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcwIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Spinner from "./Spinner";
+import OutfitStack from "./OutfitStack";
 import { useAuth } from "../../../contexts/AuthContext";
 import { HistoryBoardImage, ItemTemplate } from "../../../types/board";
+import { Item, Outfit } from "../../../types";
+import { OutfitLayer } from "./types";
 
 interface CanvasDisplayProps {
   displayImageUrl: string | null;
@@ -20,6 +23,15 @@ interface CanvasDisplayProps {
   modelLimitPerDay?: number; // Daily model generation limit
   associatedItems?: ItemTemplate[]; // Associated items for the selected history image
   isLoadingItems?: boolean; // Loading state for associated items
+  onOpenHistory: () => void; // Open generation history
+  // OutfitStack props
+  outfitHistory: OutfitLayer[];
+  onRemoveGarment: (index: number) => void;
+  onResetOutfit: () => void;
+  pendingGarments?: Item[];
+  selectedOutfit?: Outfit | null;
+  onRemovePendingGarment?: (itemId: number) => void;
+  onRemoveOutfit?: () => void;
 }
 
 const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
@@ -31,9 +43,17 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   poseInstructions,
   currentPoseIndex,
   availablePoseKeys,
-  modelLimitPerDay = 1,
+  modelLimitPerDay = 2,
   associatedItems = [],
   isLoadingItems = false,
+  onOpenHistory,
+  outfitHistory,
+  onRemoveGarment,
+  onResetOutfit,
+  pendingGarments = [],
+  selectedOutfit = null,
+  onRemovePendingGarment,
+  onRemoveOutfit,
 }) => {
   const { user } = useAuth();
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false);
@@ -108,14 +128,50 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   };
 
   return (
-    <div className="group relative flex h-full w-full max-w-full items-center justify-center overflow-hidden">
-      <button
-        onClick={handleStartOverClick}
-        className="absolute left-4 top-4 z-30 flex items-center rounded-lg border border-gray-300/80 bg-white/60 px-4 py-2 text-sm font-semibold text-gray-700 transition-all duration-200 hover:bg-white hover:border-gray-400"
-      >
-        <RotateCcwIcon className="mr-2 h-4 w-4" />
-        Start Over
-      </button>
+    <div className="group relative flex h-full w-full max-w-full flex-col items-center justify-center overflow-hidden">
+      {/* Outfit Stack Section */}
+      <div className="w-full flex-shrink-0 border-b border-base-300 bg-base-100 p-4">
+        <OutfitStack
+          outfitHistory={outfitHistory}
+          onRemoveGarment={onRemoveGarment}
+          onResetOutfit={onResetOutfit}
+          pendingGarments={pendingGarments}
+          selectedOutfit={selectedOutfit}
+          onRemovePendingGarment={onRemovePendingGarment}
+          onRemoveOutfit={onRemoveOutfit}
+        />
+      </div>
+
+      <div className="group relative flex h-full w-full max-w-full items-center justify-center overflow-hidden">
+      <div className="absolute left-4 top-4 z-30 flex items-center gap-2">
+        <button
+          onClick={handleStartOverClick}
+          className="flex items-center rounded-lg border border-gray-300/80 bg-white/60 px-4 py-2 text-sm font-semibold text-gray-700 transition-all duration-200 hover:bg-white hover:border-gray-400"
+        >
+          <RotateCcwIcon className="mr-2 h-4 w-4" />
+          Start Over
+        </button>
+        <button
+          onClick={onOpenHistory}
+          className="btn btn-circle btn-accent shadow-lg"
+          title="View Generation History"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+        </button>
+      </div>
 
       {/* Associated Items Thumbnail Gallery */}
       {associatedItems && associatedItems.length > 0 && (
@@ -231,7 +287,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             key={imageToDisplay}
             src={imageToDisplay}
             alt="Virtual try-on result"
-            className="max-h-[calc(100vh-12rem)] max-w-[90vw] rounded-lg object-contain transition-opacity duration-500"
+            className="max-h-[calc(100vh-8rem)] max-w-[95vw] rounded-lg object-contain transition-opacity duration-500"
           />
         ) : (
           <div className="flex h-[300px] w-[220px] flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-100 sm:h-[340px] sm:w-[260px] lg:h-[380px] lg:w-[300px]">
@@ -315,6 +371,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             <ChevronRightIcon className="h-5 w-5 text-gray-800" />
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -46,7 +46,7 @@ export default function WardrobeTabsContent({
   const [itemsPageNumber, setItemsPageNumber] = useState(1);
   const [itemsTotalPages, setItemsTotalPages] = useState(1);
   const [itemsTotalItems, setItemsTotalItems] = useState(0);
-  const [itemsPageSize] = useState(12);
+  const [itemsPageSize] = useState(24);
 
   // Pagination states for Outfits
   const [outfitsPageNumber, setOutfitsPageNumber] = useState(1);
@@ -312,9 +312,9 @@ export default function WardrobeTabsContent({
                       cols={{
                         default: 2,
                         sm: 2,
-                        md: 2,
-                        lg: compactMode ? 2 : 3,
-                        xl: compactMode ? 2 : 3,
+                        md: 3,
+                        lg: compactMode ? 4 : 4,
+                        xl: compactMode ? 4 : 4,
                       }}
                       gap={3}
                     >

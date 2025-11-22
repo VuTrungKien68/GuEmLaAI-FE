@@ -912,6 +912,14 @@ const TryOnComponent: React.FC = () => {
                 availablePoseKeys={availablePoseKeys}
                 associatedItems={associatedItems}
                 isLoadingItems={isLoadingItems}
+                onOpenHistory={() => setShowHistoryModal(true)}
+                outfitHistory={activeOutfitLayers}
+                onRemoveGarment={handleRemoveGarment}
+                onResetOutfit={handleResetOutfit}
+                pendingGarments={pendingGarments}
+                selectedOutfit={selectedOutfit}
+                onRemovePendingGarment={handleRemovePendingGarment}
+                onRemoveOutfit={() => setSelectedOutfit(null)}
               />
             </div>
 
@@ -923,13 +931,8 @@ const TryOnComponent: React.FC = () => {
               pendingGarments={pendingGarments}
               selectedOutfit={selectedOutfit}
               onGenerate={handleGenerate}
-              sidebarTab={sidebarTab}
-              onTabChange={setSidebarTab}
-              outfitHistory={activeOutfitLayers}
-              onRemoveGarment={handleRemoveGarment}
-              onResetOutfit={handleResetOutfit}
-              onRemovePendingGarment={handleRemovePendingGarment}
-              onRemoveOutfit={() => setSelectedOutfit(null)}
+              sidebarTab="wardrobe"
+              onTabChange={() => {}}
               userId={user?.id}
               onItemSelect={handleItemSelect}
               onOutfitSelect={handleOutfitSelect}

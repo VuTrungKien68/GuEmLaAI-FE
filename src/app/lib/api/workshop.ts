@@ -24,6 +24,7 @@ export interface TryOnResponse {
   fileName: string;
   imageBase64?: string;
   mimeType?: string;
+  historyBoardId?: number;
 }
 
 export interface GeminiImageResponse {
@@ -42,6 +43,20 @@ export interface ModelPictureResponse {
   imageUrl: string;
   imageBase64: string;
   mimeType?: string;
+}
+
+// Add these interfaces
+export interface SaveTryOnOutfitRequest {
+  HistoryBoardId: number;
+  Name?: string;
+  Comment?: string;
+  Seasons?: string[];
+  IsFavorite?: boolean;
+}
+
+export interface SaveTryOnOutfitResponse {
+  outfitId: number;
+  message: string;
 }
 
 /**
@@ -154,6 +169,25 @@ const postWorkshop = async <TResponse>(
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.message || errorData.error || 'Try-on failed');
+  }
+
+  return response.json();
+};
+
+// Add this function
+export const saveTryOnAsOutfit = async (
+  data: SaveTryOnOutfitRequest,
+  token: string
+): Promise<SaveTryOnOutfitResponse> => {
+  const response = await fetch(API_ENDPOINTS.OUTFIT.SAVE_FROM_TRYON, {
+    method: 'POST',
+    headers: getAuthHeaders(token),
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to save outfit from try-on');
   }
 
   return response.json();

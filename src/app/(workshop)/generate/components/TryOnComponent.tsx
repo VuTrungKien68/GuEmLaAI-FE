@@ -1,5 +1,8 @@
 "use client";
 
+import { X } from "lucide-react";
+import itemData from "@/../public/item.json";
+import { saveTryOnAsOutfit } from "../../../lib/api/workshop";
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import ResponsiveNavigation from "../../../components/ResponsiveNavigation";
@@ -28,6 +31,7 @@ import { Item, Outfit } from "../../../types";
 import { getModelUser, ModelUserResponse } from "../../../lib/api/user";
 import { HistoryBoardImage, ItemTemplate } from "../../../types/board";
 
+const SEASON_DATA = itemData.seasons;
 const POSE_INSTRUCTIONS: string[] = [
   "Full frontal view, hands on hips",
   "Slightly turned, 3/4 view",

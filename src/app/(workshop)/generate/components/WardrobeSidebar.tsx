@@ -19,6 +19,8 @@ interface WardrobeSidebarProps {
   pendingGarments: Item[];
   selectedOutfit: Outfit | null;
   onGenerate: () => void;
+  onSaveOutfit: () => void;
+  canSaveOutfit: boolean;
   sidebarTab: "stack" | "wardrobe";
   onTabChange: (tab: "stack" | "wardrobe") => void;
   outfitHistory: OutfitLayer[];
@@ -40,6 +42,8 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
   pendingGarments,
   selectedOutfit,
   onGenerate,
+  onSaveOutfit,
+  canSaveOutfit,
   sidebarTab,
   onTabChange,
   outfitHistory,
@@ -54,13 +58,11 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
 }) => {
   return (
     <aside
-      className={`md:relative md:flex-shrink-0 md:border-l md:border-base-300 ${
-        isCollapsed
-          ? "translate-y-[calc(100%-2rem)] md:translate-y-0"
-          : "translate-y-0"
-      } absolute bottom-0 right-0 w-full border-t border-base-300 bg-base-200/90 backdrop-blur-md transition-transform duration-500 ease-in-out ${
-        isCollapsed ? "h-auto" : "h-[calc(100vh-4rem)]"
-      } md:h-full md:w-2/5 md:max-w-2xl md:border-t-0 md:min-h-0`}
+      className={`md:relative md:flex-shrink-0 md:border-l md:border-base-300 ${isCollapsed
+        ? "translate-y-[calc(100%-2rem)] md:translate-y-0"
+        : "translate-y-0"
+        } absolute bottom-0 right-0 w-full border-t border-base-300 bg-base-200/90 backdrop-blur-md transition-transform duration-500 ease-in-out ${isCollapsed ? "h-auto" : "h-[calc(100vh-4rem)]"
+        } md:h-full md:w-2/5 md:max-w-2xl md:border-t-0 md:min-h-0`}
     >
       <button
         onClick={onToggleCollapse}
@@ -73,7 +75,7 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
           <ChevronDownIcon className="h-6 w-6 text-base-content/60" />
         )}
       </button>
-      
+
       <div className="flex flex-col h-full min-h-0 overflow-hidden p-4 pb-12 md:p-5">
         {error && (
           <div className="alert alert-error mb-4" role="alert">
@@ -104,11 +106,10 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
             disabled={
               isLoading || (pendingGarments.length === 0 && !selectedOutfit)
             }
-            className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all ${
-              pendingGarments.length === 0 && !selectedOutfit
-                ? "bg-base-300 cursor-not-allowed opacity-50"
-                : "bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 shadow-md hover:shadow-lg transform hover:scale-105"
-            }`}
+            className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all ${pendingGarments.length === 0 && !selectedOutfit
+              ? "bg-base-300 cursor-not-allowed opacity-50"
+              : "bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 shadow-md hover:shadow-lg transform hover:scale-105"
+              }`}
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
@@ -137,46 +138,54 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
             ) : selectedOutfit ? (
               `Generate Outfit`
             ) : (
-              `Generate${
-                pendingGarments.length > 0
-                  ? ` (${pendingGarments.length} item${
-                      pendingGarments.length > 1 ? "s" : ""
-                    })`
-                  : ""
+              `Generate${pendingGarments.length > 0
+                ? ` (${pendingGarments.length} item${pendingGarments.length > 1 ? "s" : ""
+                })`
+                : ""
               }`
             )}
           </button>
         </div>
+        {/* Save Outfit Button - Shows when outfit is ready */}
+        {canSaveOutfit && (
+          <div className="mb-4 flex-shrink-0">
+            <button
+              onClick={onSaveOutfit}
+              disabled={isLoading}
+              className="w-full py-3 px-4 rounded-lg font-semibold text-white bg-gradient-to-r from-success to-info hover:from-success/80 hover:to-info/80 shadow-md hover:shadow-lg transform hover:scale-105 transition-all"
+            >
+              💾 Save this Outfit
+            </button>
+          </div>
+        )}
 
         {/* Mobile: Tabs */}
         <div className="md:hidden flex gap-2 mb-4 border-b border-base-300 flex-shrink-0 relative z-20">
           <button
             onClick={() => onTabChange("stack")}
-            className={`px-4 py-2 font-medium transition-colors relative z-20 ${
-              sidebarTab === "stack"
-                ? "text-accent border-b-2 border-accent"
-                : "text-base-content/60 hover:text-base-content"
-            }`}
+            className={`px-4 py-2 font-medium transition-colors relative z-20 ${sidebarTab === "stack"
+              ? "text-accent border-b-2 border-accent"
+              : "text-base-content/60 hover:text-base-content"
+              }`}
           >
             Outfit Stack
             {(outfitHistory.length > 1 ||
               pendingGarments.length > 0 ||
               selectedOutfit) && (
-              <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-accent rounded-full">
-                {outfitHistory.length -
-                  1 +
-                  pendingGarments.length +
-                  (selectedOutfit ? 1 : 0)}
-              </span>
-            )}
+                <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-accent rounded-full">
+                  {outfitHistory.length -
+                    1 +
+                    pendingGarments.length +
+                    (selectedOutfit ? 1 : 0)}
+                </span>
+              )}
           </button>
           <button
             onClick={() => onTabChange("wardrobe")}
-            className={`px-4 py-2 font-medium transition-colors relative z-20 ${
-              sidebarTab === "wardrobe"
-                ? "text-accent border-b-2 border-accent"
-                : "text-base-content/60 hover:text-base-content"
-            }`}
+            className={`px-4 py-2 font-medium transition-colors relative z-20 ${sidebarTab === "wardrobe"
+              ? "text-accent border-b-2 border-accent"
+              : "text-base-content/60 hover:text-base-content"
+              }`}
           >
             Wardrobe
           </button>
@@ -220,13 +229,13 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
               {(outfitHistory.length > 1 ||
                 pendingGarments.length > 0 ||
                 selectedOutfit) && (
-                <span className="inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-accent rounded-full">
-                  {outfitHistory.length -
-                    1 +
-                    pendingGarments.length +
-                    (selectedOutfit ? 1 : 0)}
-                </span>
-              )}
+                  <span className="inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-accent rounded-full">
+                    {outfitHistory.length -
+                      1 +
+                      pendingGarments.length +
+                      (selectedOutfit ? 1 : 0)}
+                  </span>
+                )}
             </h3>
             <div className="flex-1 min-h-0 overflow-y-auto">
               <OutfitStack

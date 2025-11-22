@@ -60,7 +60,8 @@ export const API_ENDPOINTS = {
     GET_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
     GET_OUTFIT_IMAGE: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${itemId}/image`,
     UPDATE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/update/${outfitId}`,
-    DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`
+    DELETE_OUTFIT: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Outfit/${outfitId}`,
+    SAVE_FROM_TRYON: `${API_BASE_URLS.BACKEND}/api/Outfit/save-from-tryon`,
   },
 
   COLLECTION: {

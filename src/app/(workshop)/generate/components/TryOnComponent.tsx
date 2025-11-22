@@ -1,5 +1,8 @@
 "use client";
 
+import { X } from "lucide-react";
+import itemData from "@/../public/item.json";
+import { saveTryOnAsOutfit } from "../../../lib/api/workshop";
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import ResponsiveNavigation from "../../../components/ResponsiveNavigation";
@@ -28,6 +31,7 @@ import { Item, Outfit } from "../../../types";
 import { getModelUser, ModelUserResponse } from "../../../lib/api/user";
 import { HistoryBoardImage, ItemTemplate } from "../../../types/board";
 
+const SEASON_DATA = itemData.seasons;
 const POSE_INSTRUCTIONS: string[] = [
   "Full frontal view, hands on hips",
   "Slightly turned, 3/4 view",
@@ -192,7 +196,14 @@ const TryOnComponent: React.FC = () => {
     useState<HistoryBoardImage | null>(null);
   const [associatedItems, setAssociatedItems] = useState<ItemTemplate[]>([]);
   const [isLoadingItems, setIsLoadingItems] = useState(false);
-
+  const [currentHistoryBoardId, setCurrentHistoryBoardId] = useState<number | null>(null);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [outfitName, setOutfitName] = useState("");
+  const [outfitComment, setOutfitComment] = useState("");
+  const [outfitIsFavorite, setOutfitIsFavorite] = useState(false);
+  const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
+  const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
+  const [isSavingOutfit, setIsSavingOutfit] = useState(false);
   const isMobile = useMediaQuery("(max-width: 767px)");
 
   const activeOutfitLayers = useMemo(
@@ -444,7 +455,7 @@ const TryOnComponent: React.FC = () => {
           type: typeof modelUserData.modelPictureUrl,
           isPresignedUrl:
             modelUserData.modelPictureUrl?.includes("presign") ||
-            modelUserData.modelPictureUrl?.includes("X-Amz")
+              modelUserData.modelPictureUrl?.includes("X-Amz")
               ? "Yes - Presigned URL"
               : "No",
           preview: modelUserData.modelPictureUrl?.substring(0, 80) + "...",
@@ -508,8 +519,7 @@ const TryOnComponent: React.FC = () => {
         };
         setModelUserData(updatedModelUserData);
         console.log(
-          `✓ Optimistic model count updated to ${
-            (modelUserData?.todayModelPictureCreatedCount || 0) + 1
+          `✓ Optimistic model count updated to ${(modelUserData?.todayModelPictureCreatedCount || 0) + 1
           }/1`
         );
       }
@@ -532,7 +542,7 @@ const TryOnComponent: React.FC = () => {
           fileName: response.fileName,
         };
       } catch (err) {
-        
+
         console.log(
           "⚠️ API FAILED: Reverting optimistic model count update..."
         );
@@ -612,9 +622,8 @@ const TryOnComponent: React.FC = () => {
     setLoadingMessage(
       selectedOutfit
         ? `Generating outfit: ${selectedOutfit.name || "Outfit"}...`
-        : `Generating outfit with ${pendingGarments.length} item${
-            pendingGarments.length > 1 ? "s" : ""
-          }...`
+        : `Generating outfit with ${pendingGarments.length} item${pendingGarments.length > 1 ? "s" : ""
+        }...`
     );
 
     try {
@@ -646,8 +655,8 @@ const TryOnComponent: React.FC = () => {
       const garmentFileNames = selectedOutfit
         ? [selectedOutfit.imageUrl?.split("/").pop()?.split("?")[0] || ""]
         : pendingGarments.map(
-            (item) => item.imageUrl?.split("/").pop()?.split("?")[0] || ""
-          );
+          (item) => item.imageUrl?.split("/").pop()?.split("?")[0] || ""
+        );
 
       // Validate that filenames were extracted
       if (garmentFileNames.some((name) => !name)) {
@@ -689,8 +698,13 @@ const TryOnComponent: React.FC = () => {
       console.log("✅ API_CALL: GEMINI_TRY_ON succeeded", {
         fileName: response.fileName,
         imageUrl: response.imageUrl?.substring(0, 80) + "...",
+        historyBoardId: response.historyBoardId,
       });
 
+      if (response.historyBoardId) {
+        setCurrentHistoryBoardId(response.historyBoardId);
+        console.log("📝 HistoryBoardId captured:", response.historyBoardId);
+      }
       // Update modelFileName with the generated image filename for subsequent pose variation calls
       if (response.fileName) {
         setModelFileName(response.fileName);
@@ -706,32 +720,32 @@ const TryOnComponent: React.FC = () => {
       // Create layers - either for outfit or individual items
       const newLayers: OutfitLayer[] = selectedOutfit
         ? [
-            {
-              garment: {
-                id: `outfit-${selectedOutfit.id}`,
-                name: selectedOutfit.name || "Outfit",
-                url: selectedOutfit.imageUrl!,
-              },
-              poseImages: { [currentPoseInstruction]: renderedImage },
+          {
+            garment: {
+              id: `outfit-${selectedOutfit.id}`,
+              name: selectedOutfit.name || "Outfit",
+              url: selectedOutfit.imageUrl!,
             },
-          ]
+            poseImages: { [currentPoseInstruction]: renderedImage },
+          },
+        ]
         : pendingGarments.map((item, index) => {
-            const garmentInfo: WardrobeItem = {
-              id: `item-${item.id}`,
-              name: item.categoryName || `Item #${item.id}`,
-              url: item.imageUrl!,
-            };
+          const garmentInfo: WardrobeItem = {
+            id: `item-${item.id}`,
+            name: item.categoryName || `Item #${item.id}`,
+            url: item.imageUrl!,
+          };
 
-            // Only the last layer has the final rendered image
-            // Intermediate layers will have empty poseImages as they're not individually rendered
-            return {
-              garment: garmentInfo,
-              poseImages:
-                index === pendingGarments.length - 1
-                  ? { [currentPoseInstruction]: renderedImage }
-                  : {},
-            };
-          });
+          // Only the last layer has the final rendered image
+          // Intermediate layers will have empty poseImages as they're not individually rendered
+          return {
+            garment: garmentInfo,
+            poseImages:
+              index === pendingGarments.length - 1
+                ? { [currentPoseInstruction]: renderedImage }
+                : {},
+          };
+        });
 
       setOutfitHistory((prev) => {
         const trimmed = prev.slice(0, currentOutfitIndex + 1);
@@ -828,8 +842,8 @@ const TryOnComponent: React.FC = () => {
         const imageFileName =
           baseImage.includes("/") || baseImage.includes("?")
             ? baseImage.split("/").pop()?.split("?")[0] ||
-              modelFileName ||
-              baseImage
+            modelFileName ||
+            baseImage
             : baseImage;
 
         // Debug: Log request structure and data
@@ -885,6 +899,71 @@ const TryOnComponent: React.FC = () => {
     ]
   );
 
+  const handleOpenSaveModal = useCallback(() => {
+    setShowSaveModal(true);
+  }, []);
+
+  const handleCloseSaveModal = useCallback(() => {
+    setShowSaveModal(false);
+    setOutfitName("");
+    setOutfitComment("");
+    setOutfitIsFavorite(false);
+    setSelectedSeasons([]);
+  }, []);
+
+  const toggleSeason = useCallback((season: string) => {
+    setSelectedSeasons((prev) =>
+      prev.includes(season)
+        ? prev.filter((s) => s !== season)
+        : [...prev, season]
+    );
+  }, []);
+
+  const handleSaveOutfit = useCallback(async () => {
+    if (!currentHistoryBoardId) {
+      setError("No try-on result to save. Please generate an outfit first.");
+      return;
+    }
+
+    setIsSavingOutfit(true);
+    setError(null);
+
+    try {
+      const token = ensureToken();
+
+      const response = await saveTryOnAsOutfit(
+        {
+          HistoryBoardId: currentHistoryBoardId,
+          Name: outfitName || undefined,
+          Comment: outfitComment || undefined,
+          Seasons: selectedSeasons.length > 0 ? selectedSeasons : undefined,
+          IsFavorite: outfitIsFavorite,
+        },
+        token
+      );
+
+      console.log("✅ Outfit saved successfully:", response);
+      handleCloseSaveModal();
+
+      // Show success message (you can add a toast notification here)
+      alert(`Outfit saved successfully! (ID: ${response.outfitId})`);
+    } catch (err) {
+      console.error("❌ Error saving outfit:", err);
+      const errorMessage = err instanceof Error ? err.message : "Failed to save outfit";
+      setError(errorMessage);
+    } finally {
+      setIsSavingOutfit(false);
+    }
+  }, [
+    currentHistoryBoardId,
+    outfitName,
+    outfitComment,
+    selectedSeasons,
+    outfitIsFavorite,
+    ensureToken,
+    handleCloseSaveModal,
+  ]);
+
   return (
     <main className="flex flex-col h-full overflow-hidden bg-base-100 text-base-content">
       {/* Responsive Navigation */}
@@ -939,8 +1018,15 @@ const TryOnComponent: React.FC = () => {
               pendingGarments={pendingGarments}
               selectedOutfit={selectedOutfit}
               onGenerate={handleGenerate}
-              sidebarTab="wardrobe"
-              onTabChange={() => {}}
+              onSaveOutfit={handleOpenSaveModal}  // ADD THIS
+              canSaveOutfit={currentHistoryBoardId !== null && activeOutfitLayers.length >= 3}
+              sidebarTab={sidebarTab}
+              onTabChange={setSidebarTab}
+              outfitHistory={activeOutfitLayers}
+              onRemoveGarment={handleRemoveGarment}
+              onResetOutfit={handleResetOutfit}
+              onRemovePendingGarment={handleRemovePendingGarment}
+              onRemoveOutfit={() => setSelectedOutfit(null)}
               userId={user?.id}
               onItemSelect={handleItemSelect}
               onOutfitSelect={handleOutfitSelect}
@@ -965,7 +1051,213 @@ const TryOnComponent: React.FC = () => {
             imageUrl={enlargedImage}
             onClose={() => setEnlargedImage(null)}
           />
+          {/* Save Outfit Modal */}
+          {showSaveModal && (
+            <div className="modal modal-open">
+              <div className="modal-box max-w-2xl">
+                <h3 className="font-bold text-lg mb-4">Save Outfit</h3>
 
+                {/* Outfit Name */}
+                <div className="form-control mb-4">
+                  <label className="label">
+                    <span className="label-text">Outfit Name (Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Enter outfit name..."
+                    className="input input-bordered w-full"
+                    value={outfitName}
+                    onChange={(e) => setOutfitName(e.target.value)}
+                  />
+                </div>
+
+                {/* Comment */}
+                <div className="form-control mb-4">
+                  <label className="label">
+                    <span className="label-text">Comment (Optional)</span>
+                  </label>
+                  <textarea
+                    placeholder="Add a comment about this outfit..."
+                    className="textarea textarea-bordered w-full h-24"
+                    value={outfitComment}
+                    onChange={(e) => setOutfitComment(e.target.value)}
+                  />
+                </div>
+
+                {/* Seasons Multi-Select Dropdown */}
+<div className="form-control mb-4">
+  <label className="label">
+    <span className="label-text font-semibold">Seasons (Optional)</span>
+  </label>
+
+  {/* Selected Seasons Tags */}
+  {selectedSeasons.length > 0 && (
+    <div className="flex flex-wrap gap-2 mb-3">
+      {selectedSeasons.map((season) => (
+        <span
+          key={season}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 text-sm font-semibold rounded-full border-2 border-green-200"
+        >
+          {season}
+          <button
+            type="button"
+            onClick={() => toggleSeason(season)}
+            className="hover:bg-green-200 rounded-full p-0.5 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </span>
+      ))}
+    </div>
+  )}
+
+  <div className="relative">
+    <button
+      type="button"
+      onClick={() => setSeasonDropdownOpen(!seasonDropdownOpen)}
+      className="w-full px-4 py-3 text-left border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 flex justify-between items-center transition-all bg-base-100 border-base-300 hover:border-base-content/30"
+    >
+      <span className="font-medium">
+        {selectedSeasons.length > 0
+          ? `${selectedSeasons.length} season(s) selected`
+          : "Select seasons"}
+      </span>
+      <svg
+        className={`w-5 h-5 transition-transform ${
+          seasonDropdownOpen ? "rotate-180" : ""
+        } text-base-content/60`}
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M19 9l-7 7-7-7"
+        />
+      </svg>
+    </button>
+
+    {seasonDropdownOpen && (
+      <div className="absolute z-50 w-full mt-2 bg-base-100 border-2 border-base-300 rounded-xl shadow-2xl overflow-hidden">
+        <div className="max-h-64 overflow-y-auto">
+          {SEASON_DATA.map((season) => (
+            <button
+              key={season}
+              type="button"
+              onClick={() => toggleSeason(season)}
+              className={`w-full px-4 py-3 text-left transition-all flex items-center justify-between border-b border-base-300 last:border-b-0 ${
+                selectedSeasons.includes(season)
+                  ? "bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 font-semibold"
+                  : "hover:bg-base-200"
+              }`}
+            >
+              <span>{season}</span>
+              {selectedSeasons.includes(season) && (
+                <svg
+                  className="w-5 h-5 text-green-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</div>
+
+                {/* Favorite Checkbox */}
+                <div className="form-control mb-6">
+                  <label className="label cursor-pointer justify-start">
+                    <input
+                      type="checkbox"
+                      className="checkbox checkbox-accent mr-3"
+                      checked={outfitIsFavorite}
+                      onChange={(e) => setOutfitIsFavorite(e.target.checked)}
+                    />
+                    <span className="label-text">Add to Favorites</span>
+                  </label>
+                </div>
+
+                {/* Error Display */}
+                {error && (
+                  <div className="alert alert-error mb-4">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="stroke-current shrink-0 h-6 w-6"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                {/* Modal Actions */}
+                <div className="modal-action">
+                  <button
+                    className="btn"
+                    onClick={handleCloseSaveModal}
+                    disabled={isSavingOutfit}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn btn-accent"
+                    onClick={handleSaveOutfit}
+                    disabled={isSavingOutfit}
+                  >
+                    {isSavingOutfit ? (
+                      <span className="flex items-center gap-2">
+                        <svg
+                          className="animate-spin h-5 w-5"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          ></path>
+                        </svg>
+                        Saving...
+                      </span>
+                    ) : (
+                      "Save Outfit"
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           <LoadingOverlay
             isVisible={isLoading && isMobile}
             message={loadingMessage}

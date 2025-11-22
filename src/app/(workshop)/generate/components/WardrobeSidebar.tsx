@@ -18,8 +18,15 @@ interface WardrobeSidebarProps {
   pendingGarments: Item[];
   selectedOutfit: Outfit | null;
   onGenerate: () => void;
-  sidebarTab: "wardrobe";
-  onTabChange: (tab: "wardrobe") => void;
+  onSaveOutfit: () => void;
+  canSaveOutfit: boolean;
+  sidebarTab: "stack" | "wardrobe";
+  onTabChange: (tab: "stack" | "wardrobe") => void;
+  outfitHistory: OutfitLayer[];
+  onRemoveGarment: (index: number) => void;
+  onResetOutfit: () => void;
+  onRemovePendingGarment: (itemId: number) => void;
+  onRemoveOutfit: () => void;
   userId: number | undefined;
   onItemSelect: (item: Item) => void;
   onOutfitSelect: (outfit: Outfit) => void;
@@ -34,6 +41,8 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
   pendingGarments,
   selectedOutfit,
   onGenerate,
+  onSaveOutfit,
+  canSaveOutfit,
   sidebarTab,
   onTabChange,
   userId,
@@ -62,7 +71,7 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
           <ChevronDownIcon className="h-6 w-6 text-base-content/60" />
         )}
       </button>
-      
+
       <div className="flex flex-col h-full min-h-0 overflow-hidden p-4 pb-12 md:p-5">
         {error && (
           <div className="alert alert-error mb-4" role="alert">
@@ -93,11 +102,10 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
             disabled={
               isLoading || (pendingGarments.length === 0 && !selectedOutfit)
             }
-            className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all ${
-              pendingGarments.length === 0 && !selectedOutfit
-                ? "bg-base-300 cursor-not-allowed opacity-50"
-                : "bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 shadow-md hover:shadow-lg transform hover:scale-105"
-            }`}
+            className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all ${pendingGarments.length === 0 && !selectedOutfit
+              ? "bg-base-300 cursor-not-allowed opacity-50"
+              : "bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 shadow-md hover:shadow-lg transform hover:scale-105"
+              }`}
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
@@ -126,16 +134,26 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
             ) : selectedOutfit ? (
               `Generate Outfit`
             ) : (
-              `Generate${
-                pendingGarments.length > 0
-                  ? ` (${pendingGarments.length} item${
-                      pendingGarments.length > 1 ? "s" : ""
-                    })`
-                  : ""
+              `Generate${pendingGarments.length > 0
+                ? ` (${pendingGarments.length} item${pendingGarments.length > 1 ? "s" : ""
+                })`
+                : ""
               }`
             )}
           </button>
         </div>
+        {/* Save Outfit Button - Shows when outfit is ready */}
+        {canSaveOutfit && (
+          <div className="mb-4 flex-shrink-0">
+            <button
+              onClick={onSaveOutfit}
+              disabled={isLoading}
+              className="w-full py-3 px-4 rounded-lg font-semibold text-white bg-gradient-to-r from-success to-info hover:from-success/80 hover:to-info/80 shadow-md hover:shadow-lg transform hover:scale-105 transition-all"
+            >
+              💾 Save this Outfit
+            </button>
+          </div>
+        )}
 
         {/* Mobile: Tab Header */}
         <div className="md:hidden flex gap-2 mb-4 border-b border-base-300 flex-shrink-0 relative z-20">

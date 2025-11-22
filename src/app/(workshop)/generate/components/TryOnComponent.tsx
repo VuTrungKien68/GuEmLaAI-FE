@@ -1069,52 +1069,99 @@ const TryOnComponent: React.FC = () => {
                 </div>
 
                 {/* Seasons Multi-Select Dropdown */}
-                <div className="form-control mb-4">
-                  <label className="label">
-                    <span className="label-text">Seasons (Optional)</span>
-                  </label>
-                  <div className="dropdown dropdown-bottom w-full">
-                    <button
-                      type="button"
-                      tabIndex={0}
-                      className="btn btn-outline w-full justify-between"
-                      onClick={() => setSeasonDropdownOpen(!seasonDropdownOpen)}
-                    >
-                      <span>
-                        {selectedSeasons.length > 0
-                          ? selectedSeasons.join(", ")
-                          : "Select seasons..."}
-                      </span>
-                      <svg
-                        className="fill-current h-4 w-4"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 20 20"
-                      >
-                        <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-                      </svg>
-                    </button>
-                    {seasonDropdownOpen && (
-                      <ul
-                        tabIndex={0}
-                        className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-full mt-2 z-[1]"
-                      >
-                        {SEASON_DATA.map((season) => (
-                          <li key={season}>
-                            <label className="label cursor-pointer justify-start">
-                              <input
-                                type="checkbox"
-                                className="checkbox checkbox-sm mr-2"
-                                checked={selectedSeasons.includes(season)}
-                                onChange={() => toggleSeason(season)}
-                              />
-                              <span>{season}</span>
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
+<div className="form-control mb-4">
+  <label className="label">
+    <span className="label-text font-semibold">Seasons (Optional)</span>
+  </label>
+
+  {/* Selected Seasons Tags */}
+  {selectedSeasons.length > 0 && (
+    <div className="flex flex-wrap gap-2 mb-3">
+      {selectedSeasons.map((season) => (
+        <span
+          key={season}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 text-sm font-semibold rounded-full border-2 border-green-200"
+        >
+          {season}
+          <button
+            type="button"
+            onClick={() => toggleSeason(season)}
+            className="hover:bg-green-200 rounded-full p-0.5 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </span>
+      ))}
+    </div>
+  )}
+
+  <div className="relative">
+    <button
+      type="button"
+      onClick={() => setSeasonDropdownOpen(!seasonDropdownOpen)}
+      className="w-full px-4 py-3 text-left border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 flex justify-between items-center transition-all bg-base-100 border-base-300 hover:border-base-content/30"
+    >
+      <span className="font-medium">
+        {selectedSeasons.length > 0
+          ? `${selectedSeasons.length} season(s) selected`
+          : "Select seasons"}
+      </span>
+      <svg
+        className={`w-5 h-5 transition-transform ${
+          seasonDropdownOpen ? "rotate-180" : ""
+        } text-base-content/60`}
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M19 9l-7 7-7-7"
+        />
+      </svg>
+    </button>
+
+    {seasonDropdownOpen && (
+      <div className="absolute z-50 w-full mt-2 bg-base-100 border-2 border-base-300 rounded-xl shadow-2xl overflow-hidden">
+        <div className="max-h-64 overflow-y-auto">
+          {SEASON_DATA.map((season) => (
+            <button
+              key={season}
+              type="button"
+              onClick={() => toggleSeason(season)}
+              className={`w-full px-4 py-3 text-left transition-all flex items-center justify-between border-b border-base-300 last:border-b-0 ${
+                selectedSeasons.includes(season)
+                  ? "bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 font-semibold"
+                  : "hover:bg-base-200"
+              }`}
+            >
+              <span>{season}</span>
+              {selectedSeasons.includes(season) && (
+                <svg
+                  className="w-5 h-5 text-green-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</div>
 
                 {/* Favorite Checkbox */}
                 <div className="form-control mb-6">

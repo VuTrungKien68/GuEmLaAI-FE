@@ -30,6 +30,8 @@ export interface TryOnResponse {
 export interface GeminiImageResponse {
   imageBase64: string;
   mimeType?: string;
+  imageUrl?: string;
+  fileName?: string;
 }
 
 export interface ModelPictureRequest {
@@ -83,8 +85,8 @@ export const geminiTryOn = async (
 export const generateModelEnhancement = async (
   data: GeminiTryOnRequest,
   token: string
-): Promise<GeminiImageResponse> => {
-  return postWorkshop<GeminiImageResponse>(
+): Promise<TryOnResponse> => {
+  return postWorkshop<TryOnResponse>(
     API_ENDPOINTS.WORKSHOP.GEMINI_MODEL_ENHANCE,
     token,
     data
@@ -94,8 +96,8 @@ export const generateModelEnhancement = async (
 export const requestPoseVariation = async (
   data: GeminiTryOnRequest, 
   token: string
-): Promise<GeminiImageResponse> => {
-  return postWorkshop<GeminiImageResponse>(
+): Promise<TryOnResponse> => {
+  return postWorkshop<TryOnResponse>(
     API_ENDPOINTS.WORKSHOP.POSE_VARIATION,
     token,
     data

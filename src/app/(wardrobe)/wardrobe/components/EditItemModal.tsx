@@ -16,26 +16,26 @@ interface EditItemModalProps {
 
 // Flatten category data helper (same as in additem page)
 const flattenCategoryData = () => {
-  const categories: Array<{
+  const flattened: {
     name: string;
-    subcategories: string[];
-  }> = [];
+    subcategories: { name: string; category_code: string }[];
+  }[] = [];
+  const categories = itemData.category;
 
-  Object.entries(itemData.category).forEach(([mainCat, subCats]) => {
-    const subcategoryList: string[] = [];
-    Object.values(subCats).forEach((items) => {
-      if (Array.isArray(items)) {
-        subcategoryList.push(...items);
-      }
-    });
-    categories.push({
-      name:
-        mainCat.charAt(0).toUpperCase() + mainCat.slice(1).replace(/_/g, " "),
-      subcategories: subcategoryList,
+  Object.entries(categories).forEach(([mainCategory, items]) => {
+    // Use the main category as is (already in Vietnamese from JSON)
+    const formattedMainCategory = mainCategory;
+
+    // Items is now an array of {name, category_code} objects
+    const subcategories = items as { name: string; category_code: string }[];
+
+    flattened.push({
+      name: formattedMainCategory,
+      subcategories,
     });
   });
 
-  return categories;
+  return flattened;
 };
 
 const CATEGORY_DATA = flattenCategoryData();
@@ -49,6 +49,29 @@ const getColorHex = (colorName: string): string => {
     (c) => c.name.toLowerCase() === colorName.toLowerCase()
   );
   return colorObj?.hex || "#CCCCCC"; // Default gray if not found
+};
+
+// Helper function to get Vietnamese color name
+const getColorDisplayName = (colorName: string): string => {
+  const colorObj = itemData.colors.find(
+    (c) => c.name.toLowerCase() === colorName.toLowerCase()
+  );
+  return colorObj?.name_vn || colorName; // Return Vietnamese name if available, fallback to English
+};
+
+// Helper function to get Vietnamese category/subcategory name
+const getCategoryVietnameseName = (categoryCode: string): string => {
+  // categoryCode format is like "top_Bandeau top"
+  // We need to find the item with this category_code and get its name_vn
+  for (const [mainCat, items] of Object.entries(itemData.category)) {
+    const foundItem = (
+      items as Array<{ name: string; name_vn: string; category_code: string }>
+    ).find((item) => item.category_code === categoryCode);
+    if (foundItem) {
+      return foundItem.name_vn;
+    }
+  }
+  return categoryCode; // Fallback to the code itself
 };
 
 const EditItemModal: React.FC<EditItemModalProps> = ({
@@ -71,6 +94,9 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
   const [selectedSubCategory, setSelectedSubCategory] = useState(
     item.categoryName
   );
+  const [selectedCategoryCode, setSelectedCategoryCode] = useState("");
+  const [selectedSubCategoryVn, setSelectedSubCategoryVn] = useState("");
+  const [itemName, setItemName] = useState(item.comment || "");
   const [selectedSize, setSelectedSize] = useState(item.size);
   const [selectedColors, setSelectedColors] = useState<string[]>(
     item.itemColors || []
@@ -95,13 +121,29 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
   // Initialize category based on subcategory and auto-expand it
   useEffect(() => {
+    // item.categoryName is actually the category_code (e.g., "bottom_Bodycon skirt")
+    const categoryCode = item.categoryName;
+    
+    // Find the category that contains this category_code
     const category = CATEGORY_DATA.find((cat) =>
-      cat.subcategories.includes(item.categoryName)
+      cat.subcategories.some((sub) => sub.category_code === categoryCode)
     );
+    
     if (category) {
       setSelectedCategory(category.name);
       // Auto-expand the category that contains the current subcategory
       setExpandedCategories([category.name]);
+      
+      // Find and set the Vietnamese name for the current category
+      const subcategory = category.subcategories.find(
+        (sub) => sub.category_code === categoryCode
+      );
+      if (subcategory) {
+        const vietnameseName = getCategoryVietnameseName(categoryCode);
+        setSelectedSubCategoryVn(vietnameseName);
+        setSelectedSubCategory(subcategory.name);
+        setSelectedCategoryCode(categoryCode);
+      }
     }
   }, [item.categoryName]);
 
@@ -115,9 +157,17 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
   };
 
   // Handle category selection
-  const handleCategorySelect = (categoryName: string, subcategory: string) => {
+  const handleCategorySelect = (
+    categoryName: string,
+    subcategory: string,
+    categoryCode: string
+  ) => {
     setSelectedCategory(categoryName);
     setSelectedSubCategory(subcategory);
+    setSelectedCategoryCode(categoryCode);
+    const vietnameseName = getCategoryVietnameseName(categoryCode);
+    setItemName(vietnameseName);
+    setSelectedSubCategoryVn(vietnameseName);
     setCategoryDropdownOpen(false);
   };
 
@@ -151,6 +201,15 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
     };
   }, [isOpen, onClose]);
 
+  // Initialize Vietnamese category name on modal open
+  useEffect(() => {
+    if (isOpen && item && selectedCategoryCode) {
+      // Re-ensure the Vietnamese name is set when modal opens
+      const vietnameseName = getCategoryVietnameseName(selectedCategoryCode);
+      setSelectedSubCategoryVn(vietnameseName);
+    }
+  }, [isOpen, selectedCategoryCode]);
+
   // Color handlers
   const toggleColorSelection = (color: string) => {
     setSelectedColors((prev) =>
@@ -182,8 +241,8 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
   // Handle update
   const handleUpdate = async () => {
-    if (!selectedSubCategory || !selectedSize) {
-      alert("Please select category and size");
+    if (!selectedSubCategory || !selectedSize || !itemName.trim()) {
+      alert("Please fill in all required fields (Category, Size, and Name)");
       return;
     }
 
@@ -198,10 +257,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
       // Create FormData for the update request
       const formData = new FormData();
 
-      formData.append("CategoryName", selectedSubCategory);
+      formData.append("CategoryName", selectedCategoryCode);
       formData.append("Size", selectedSize);
       formData.append("IsFavorite", isFavorite.toString());
-      formData.append("Comment", comment);
+      formData.append("ItemName", itemName.trim());
+      formData.append("Comment", itemName.trim());
 
       // Add colors if selected
       if (selectedColors.length > 0) {
@@ -219,12 +279,13 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
       console.log("📦 Updating item:", {
         ItemId: item.id,
-        CategoryName: selectedSubCategory,
+        CategoryName: selectedCategoryCode,
         Size: selectedSize,
+        ItemName: itemName.trim(),
+        Comment: itemName.trim(),
         Colors: selectedColors,
         Seasons: selectedSeasons,
         IsFavorite: isFavorite,
-        Comment: comment,
       });
 
       // Call update API
@@ -412,6 +473,35 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
             </button>
           </div>
 
+          {/* Name Field */}
+          <div>
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
+              Item Name *
+            </label>
+            <input
+              type="text"
+              value={itemName}
+              onChange={(e) => setItemName(e.target.value.trim())}
+              placeholder="Enter item name..."
+              className={`w-full px-4 py-3 rounded-xl border transition-colors ${
+                theme === "dark"
+                  ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              } focus:outline-none`}
+            />
+            <div
+              className={`text-xs mt-1 ${
+                theme === "dark" ? "text-gray-400" : "text-gray-500"
+              }`}
+            >
+              {itemName.length}/100
+            </div>
+          </div>
+
           {/* Category Selection with Expandable Subcategories */}
           <div>
             <label
@@ -441,7 +531,9 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                       : "text-gray-400"
                   }
                 >
-                  {selectedSubCategory || "Select category"}
+                  {selectedSubCategoryVn ||
+                    selectedSubCategory ||
+                    "Select category"}
                 </span>
                 <svg
                   className={`w-5 h-5 transition-transform ${
@@ -508,12 +600,16 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                         {isExpanded &&
                           category.subcategories.map((subcategory) => (
                             <button
-                              key={subcategory}
+                              key={subcategory.category_code}
                               onClick={() =>
-                                handleCategorySelect(category.name, subcategory)
+                                handleCategorySelect(
+                                  category.name,
+                                  subcategory.name,
+                                  subcategory.category_code
+                                )
                               }
                               className={`w-full px-6 py-2.5 text-left transition-colors ${
-                                selectedSubCategory === subcategory
+                                selectedSubCategory === subcategory.name
                                   ? theme === "dark"
                                     ? "bg-blue-900 text-blue-100 font-medium"
                                     : "bg-blue-50 text-blue-600 font-medium"
@@ -522,7 +618,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                                   : "text-gray-700 hover:bg-gray-100"
                               }`}
                             >
-                              {subcategory}
+                              {(subcategory as any).name_vn || subcategory.name}
                             </button>
                           ))}
                       </div>
@@ -638,7 +734,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                                 : undefined,
                           }}
                         />
-                        <span>{color}</span>
+                        <span>{getColorDisplayName(color)}</span>
                       </div>
                       {selectedColors.includes(color) && (
                         <Check size={16} className="text-blue-500" />
@@ -670,7 +766,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                             : undefined,
                       }}
                     />
-                    {color}
+                    {getColorDisplayName(color)}
                     <button
                       onClick={() => removeColor(color)}
                       className={
@@ -765,28 +861,6 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                 ))}
               </div>
             )}
-          </div>
-
-          {/* Comment */}
-          <div>
-            <label
-              className={`block text-sm font-medium mb-2 ${getTextColor(
-                theme === "dark"
-              )}`}
-            >
-              Comment (Optional)
-            </label>
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Add any notes or description..."
-              rows={3}
-              className={`w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none ${
-                theme === "dark"
-                  ? "bg-gray-700 border border-gray-600 text-gray-100 placeholder-gray-400"
-                  : "bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-500"
-              }`}
-            />
           </div>
         </div>
 

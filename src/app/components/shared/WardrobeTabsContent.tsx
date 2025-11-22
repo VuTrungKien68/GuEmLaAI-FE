@@ -46,7 +46,7 @@ export default function WardrobeTabsContent({
   const [itemsPageNumber, setItemsPageNumber] = useState(1);
   const [itemsTotalPages, setItemsTotalPages] = useState(1);
   const [itemsTotalItems, setItemsTotalItems] = useState(0);
-  const [itemsPageSize] = useState(12);
+  const [itemsPageSize] = useState(24);
 
   // Pagination states for Outfits
   const [outfitsPageNumber, setOutfitsPageNumber] = useState(1);
@@ -219,7 +219,7 @@ export default function WardrobeTabsContent({
     <div className="w-full h-full flex flex-col overflow-hidden">
       {/* Tabs */}
       <div className="flex items-center justify-between border-b border-base-300 mb-4 flex-shrink-0">
-        <div className="flex space-x-1 flex-shrink-0 overflow-x-auto">
+        <div className="flex space-x-1 flex-shrink-0">
           <button
             onClick={() => setActiveTab("Items")}
             className={`px-4 py-2 font-medium transition-colors whitespace-nowrap ${
@@ -256,7 +256,7 @@ export default function WardrobeTabsContent({
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col gap-3 mb-4 flex-shrink-0">
-        <div className="flex items-center space-x-2 flex-shrink-0 overflow-x-auto whitespace-nowrap scrollbar-thin">
+        <div className="flex items-center space-x-2 flex-shrink-0 overflow-x-auto whitespace-nowrap">
           <Button
             variant={filterType === "all" ? "primary" : "secondary"}
             size="sm"
@@ -296,7 +296,7 @@ export default function WardrobeTabsContent({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-100">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="text-base-content/60">Loading...</div>
@@ -312,9 +312,9 @@ export default function WardrobeTabsContent({
                       cols={{
                         default: 2,
                         sm: 2,
-                        md: 2,
-                        lg: compactMode ? 2 : 3,
-                        xl: compactMode ? 2 : 3,
+                        md: 3,
+                        lg: compactMode ? 4 : 4,
+                        xl: compactMode ? 4 : 4,
                       }}
                       gap={3}
                     >

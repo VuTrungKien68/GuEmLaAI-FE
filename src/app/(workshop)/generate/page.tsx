@@ -11,9 +11,9 @@ export default function TryOnPage() {
       <Header />
 
       {/* Main Content Area with Sidebar */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1">
         <NavigationSidebar />
-        <main className="flex-1 overflow-auto">
+                <main className="flex-1">
           <TryOnComponent />
         </main>
       </div>

@@ -27,11 +27,8 @@ const flattenCategoryData = () => {
   const categories = itemData.category;
 
   Object.entries(categories).forEach(([mainCategory, items]) => {
-    // Convert main category to title case
-    const formattedMainCategory = mainCategory
-      .split("_")
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(" ");
+    // Use the main category as is (already in Vietnamese from JSON)
+    const formattedMainCategory = mainCategory;
 
     // Items is now an array of {name, category_code} objects
     const subcategories = items as { name: string; category_code: string }[];
@@ -57,6 +54,29 @@ const getColorHex = (colorName: string): string => {
     (c) => c.name.toLowerCase() === colorName.toLowerCase()
   );
   return colorObj?.hex || "#CCCCCC"; // Default gray if not found
+};
+
+// Helper function to get Vietnamese color name
+const getColorDisplayName = (colorName: string): string => {
+  const colorObj = itemData.colors.find(
+    (c) => c.name.toLowerCase() === colorName.toLowerCase()
+  );
+  return colorObj?.name_vn || colorName; // Return Vietnamese name if available, fallback to English
+};
+
+// Helper function to get Vietnamese category/subcategory name
+const getCategoryVietnameseName = (categoryCode: string): string => {
+  // categoryCode format is like "top_Bandeau top"
+  // We need to find the item with this category_code and get its name_vn
+  for (const [mainCat, items] of Object.entries(itemData.category)) {
+    const foundItem = (
+      items as Array<{ name: string; name_vn: string; category_code: string }>
+    ).find((item) => item.category_code === categoryCode);
+    if (foundItem) {
+      return foundItem.name_vn;
+    }
+  }
+  return categoryCode; // Fallback to the code itself
 };
 
 const WebcamDemo = () => {
@@ -108,8 +128,10 @@ const WebcamDemo = () => {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubCategory, setSelectedSubCategory] = useState("");
+  const [selectedSubCategoryVn, setSelectedSubCategoryVn] = useState("");
   const [selectedCategoryCode, setSelectedCategoryCode] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
+  const [itemName, setItemName] = useState("");
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -780,6 +802,10 @@ const WebcamDemo = () => {
     setSelectedCategory(category);
     setSelectedSubCategory(subcategory);
     setSelectedCategoryCode(categoryCode);
+    // Always update item name with Vietnamese name from category code
+    const vietnameseName = getCategoryVietnameseName(categoryCode);
+    setItemName(vietnameseName);
+    setSelectedSubCategoryVn(vietnameseName);
     setCategoryDropdownOpen(false);
   };
 
@@ -817,8 +843,13 @@ const WebcamDemo = () => {
 
   // Handle save to wardrobe
   const handleSaveToWardrobe = async () => {
-    if (!selectedCategory || !selectedSubCategory || !selectedSize) {
-      alert("Please select category and size");
+    if (
+      !selectedCategory ||
+      !selectedSubCategory ||
+      !selectedSize ||
+      !itemName.trim()
+    ) {
+      alert("Please fill in all required fields (Category, Size, and Name)");
       return;
     }
 
@@ -854,6 +885,8 @@ const WebcamDemo = () => {
       formData.append("ImageFile", blob, `segmented-${Date.now()}.png`);
       formData.append("IsFavorite", "false");
       formData.append("Size", selectedSize); // Size as singular string
+      formData.append("ItemName", itemName.trim()); // Add the item name
+      formData.append("Comment", itemName.trim()); // Using Comment field as name holder
 
       // Optional: Colors (as List<string>)
       if (selectedColors.length > 0) {
@@ -869,13 +902,12 @@ const WebcamDemo = () => {
         });
       }
 
-      // Optional: Comment (can be added later if needed)
-      // formData.append("Comment", commentValue);
-
       console.log("📦 Sending item data:", {
         UserId: user.id,
         CategoryName: selectedCategoryCode,
         Size: selectedSize,
+        ItemName: itemName.trim(),
+        Comment: itemName.trim(),
         Colors: selectedColors,
         Seasons: selectedSeasons,
         IsFavorite: false,
@@ -902,6 +934,7 @@ const WebcamDemo = () => {
       setSelectedSubCategory("");
       setSelectedCategoryCode("");
       setSelectedSize("");
+      setItemName("");
       setSelectedColors([]);
       setSelectedSeasons([]);
       setSegmentedOutput(null);
@@ -931,6 +964,7 @@ const WebcamDemo = () => {
     setColorDropdownOpen(false);
     setSeasonDropdownOpen(false);
     setExpandedCategories([]);
+    setItemName("");
   };
 
   // Preload model function
@@ -2025,6 +2059,27 @@ const WebcamDemo = () => {
                               />
                             </div>
 
+                            {/* Name Input Field */}
+                            <div className="mb-4 sm:mb-5">
+                              <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
+                                Name <span className="text-error">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={itemName}
+                                onChange={(e) =>
+                                  setItemName(e.target.value.trim())
+                                }
+                                placeholder="Enter item name..."
+                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-base-content border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-base-100 hover:bg-base-200 transition-colors"
+                              />
+                              {itemName && (
+                                <p className="text-xs sm:text-sm text-base-content/60 mt-1">
+                                  {itemName.length} characters
+                                </p>
+                              )}
+                            </div>
+
                             {/* Category Dropdown */}
                             <div className="mb-4 sm:mb-5">
                               <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
@@ -2041,12 +2096,12 @@ const WebcamDemo = () => {
                                 >
                                   <span
                                     className={
-                                      selectedSubCategory
+                                      selectedSubCategoryVn
                                         ? "text-base-content"
                                         : "text-base-content/50"
                                     }
                                   >
-                                    {selectedSubCategory || "Select category"}
+                                    {selectedSubCategoryVn || "Select category"}
                                   </span>
                                   <svg
                                     className={`w-5 h-5 text-base-content/60 transition-transform ${
@@ -2124,7 +2179,9 @@ const WebcamDemo = () => {
                                                       : "text-base-content"
                                                   }`}
                                                 >
-                                                  {subcategory.name}
+                                                  {(subcategory as any)
+                                                    .name_vn ||
+                                                    subcategory.name}
                                                 </button>
                                               )
                                             )}
@@ -2219,7 +2276,7 @@ const WebcamDemo = () => {
                                               : undefined,
                                         }}
                                       />
-                                      {color}
+                                      {getColorDisplayName(color)}
                                       <button
                                         onClick={() => removeColor(color)}
                                         className="hover:bg-accent/20 rounded-full p-0.5"
@@ -2288,7 +2345,9 @@ const WebcamDemo = () => {
                                                   : undefined,
                                             }}
                                           />
-                                          <span>{color}</span>
+                                          <span>
+                                            {getColorDisplayName(color)}
+                                          </span>
                                         </div>
                                         {selectedColors.includes(color) && (
                                           <svg
@@ -2414,7 +2473,8 @@ const WebcamDemo = () => {
                                 isSaving ||
                                 !selectedCategory ||
                                 !selectedSubCategory ||
-                                !selectedSize
+                                !selectedSize ||
+                                !itemName.trim()
                               }
                               className="w-full py-3 sm:py-3.5 md:py-4 text-base sm:text-lg font-semibold bg-gradient-to-r from-success to-success/80 text-success-content rounded-lg hover:shadow-lg active:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md flex items-center justify-center gap-2"
                             >

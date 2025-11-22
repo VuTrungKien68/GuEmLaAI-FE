@@ -5,23 +5,28 @@ import { AnimatePresence, motion } from "framer-motion";
 import ResponsiveNavigation from "../../../components/ResponsiveNavigation";
 import StartScreen from "./StartScreen";
 import CanvasDisplay from "./CanvasDisplay";
-import WardrobeTabsContent from "../../../components/shared/WardrobeTabsContent";
-import OutfitStack from "./OutfitStack";
-import Footer from "./Footer";
-import Spinner from "./Spinner";
+import WardrobeSidebar from "./WardrobeSidebar";
+import HistoryModal from "./HistoryModal";
+import EnlargedImageModal from "./EnlargedImageModal";
+import LoadingOverlay from "./LoadingOverlay";
 import { ChevronDownIcon, ChevronUpIcon } from "./icons";
 import { WardrobeItem, OutfitLayer } from "./types";
 import { getFriendlyErrorMessage } from "./utils/errors";
 import { useAuth } from "../../../contexts/AuthContext";
+import { useCountdownToMidnight } from "../../../hooks/useCountdownToMidnight";
 import {
   geminiTryOn,
   generateModelEnhancement,
   requestPoseVariation,
-  saveModelPicture,
 } from "../../../lib/api/workshop";
+import {
+  getHistoryBoardImages,
+  getHistoryBoardImageInfo,
+} from "../../../lib/api/board";
 import API from "../../../lib/api";
 import { Item, Outfit } from "../../../types";
-import { getUserProfile } from "../../../lib/api/user";
+import { getModelUser, ModelUserResponse } from "../../../lib/api/user";
+import { HistoryBoardImage, ItemTemplate } from "../../../types/board";
 
 const POSE_INSTRUCTIONS: string[] = [
   "Full frontal view, hands on hips",
@@ -31,6 +36,11 @@ const POSE_INSTRUCTIONS: string[] = [
   "Walking towards camera",
   "Leaning against a wall",
 ];
+
+const DAILY_LIMITS = {
+  TRY_ON_IMAGES: 40,
+  MODEL_PICTURES: 40,
+};
 
 const useMediaQuery = (query: string): boolean => {
   const getMatches = () => {
@@ -95,8 +105,63 @@ const getAccessToken = (): string | null => {
   return localStorage.getItem("accessToken");
 };
 
+/**
+ * Helper function to check if user can generate try-on images
+ * Tier 1: Optimistic check (frontend)
+ * Returns { canGenerate, remaining, message }
+ */
+const canGenerateTryOn = (
+  modelUserData: ModelUserResponse | null
+): { canGenerate: boolean; remaining: number; message: string } => {
+  const used = modelUserData?.todayImageGeneratedCount || 0;
+  const limit = DAILY_LIMITS.TRY_ON_IMAGES;
+  const remaining = Math.max(0, limit - used);
+
+  if (used >= limit) {
+    return {
+      canGenerate: false,
+      remaining: 0,
+      message: `Daily try-on limit reached (${limit}/${limit}). Try again tomorrow!`,
+    };
+  }
+
+  return {
+    canGenerate: true,
+    remaining,
+    message: `${remaining} of ${limit} attempts remaining`,
+  };
+};
+
+/**
+ * Helper function to check if user can generate model pictures
+ * Tier 1: Optimistic check (frontend)
+ * Returns { canGenerate, remaining, message }
+ */
+const canGenerateModel = (
+  modelUserData: ModelUserResponse | null
+): { canGenerate: boolean; remaining: number; message: string } => {
+  const used = modelUserData?.todayModelPictureCreatedCount || 0;
+  const limit = DAILY_LIMITS.MODEL_PICTURES;
+  const remaining = Math.max(0, limit - used);
+
+  if (used >= limit) {
+    return {
+      canGenerate: false,
+      remaining: 0,
+      message: `Daily model limit reached (${limit}/${limit}). Try again tomorrow!`,
+    };
+  }
+
+  return {
+    canGenerate: true,
+    remaining,
+    message: `${remaining} of ${limit} attempts remaining`,
+  };
+};
+
 const TryOnComponent: React.FC = () => {
   const { user, setUser, isAuthenticated } = useAuth();
+  const countdown = useCountdownToMidnight();
 
   const [modelImageUrl, setModelImageUrl] = useState<string | null>(null);
   const [modelFileName, setModelFileName] = useState<string | null>(null);
@@ -111,9 +176,22 @@ const TryOnComponent: React.FC = () => {
   const [allowAutoLoad, setAllowAutoLoad] = useState(true);
   const [pendingGarments, setPendingGarments] = useState<Item[]>([]);
   const [selectedOutfit, setSelectedOutfit] = useState<Outfit | null>(null);
+  const [modelUserData, setModelUserData] = useState<ModelUserResponse | null>(
+    null
+  );
+  const [isLoadingModelUser, setIsLoadingModelUser] = useState(true);
+  const [isRestarting, setIsRestarting] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<"stack" | "wardrobe">(
     "wardrobe"
   );
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [historyImages, setHistoryImages] = useState<HistoryBoardImage[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
+  const [selectedHistoryImage, setSelectedHistoryImage] =
+    useState<HistoryBoardImage | null>(null);
+  const [associatedItems, setAssociatedItems] = useState<ItemTemplate[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
 
   const isMobile = useMediaQuery("(max-width: 767px)");
 
@@ -148,202 +226,228 @@ const TryOnComponent: React.FC = () => {
     return token;
   }, []);
 
-  const persistModelPicture = useCallback(
-    async (imageFile: File) => {
-      try {
-        console.log(
-          "💾 MODEL_PICTURE API: Starting model picture persistence..."
-        );
-        console.log("📊 INPUT DATA TYPE:", {
-          dataType: typeof imageFile,
-          isFile: imageFile instanceof File,
-          fileName: imageFile.name,
-          fileSize: imageFile.size,
-          fileMimeType: imageFile.type,
-        });
-        const token = ensureToken();
-
-        console.log("📍 MODEL_PICTURE API: Sending request to backend...");
-        setError("Saving your model picture...");
-
-        // Send file directly to backend (will be uploaded to Wasabi storage)
-        const response = await saveModelPicture(
-          { ImageBase64: imageFile },
-          token
-        );
-
-        console.log("✅ MODEL_PICTURE API: Success! Response Data Types:", {
-          fileName: {
-            type: typeof response.fileName,
-            value: response.fileName,
-          },
-          imageBase64: {
-            type: typeof response.imageBase64,
-            isBase64:
-              response.imageBase64?.startsWith("data:") ||
-              response.imageBase64?.startsWith("/9j")
-                ? "Yes"
-                : "No",
-            length: response.imageBase64?.length,
-          },
-          imageUrl: {
-            type: typeof response.imageUrl,
-            isPresignedUrl:
-              response.imageUrl?.includes("presign") ||
-              response.imageUrl?.includes("X-Amz")
-                ? "Yes"
-                : "No",
-            preview: response.imageUrl?.substring(0, 80) + "...",
-          },
-        });
-        console.log(
-          "📍 USER PROFILE FETCH: Fetching fresh presigned URL from backend..."
-        );
-
-        // Fetch fresh user profile with presigned URL
-        const fullProfile = await getUserProfile(token);
-
-        console.log("✅ USER PROFILE FETCH: Success! Profile data retrieved", {
-          modelPicture: {
-            type: typeof fullProfile.modelPicture,
-            value: fullProfile.modelPicture,
-          },
-          modelPictureUrl: {
-            type: typeof fullProfile.modelPictureUrl,
-            isPresignedUrl:
-              fullProfile.modelPictureUrl?.includes("presign") ||
-              fullProfile.modelPictureUrl?.includes("X-Amz")
-                ? "Yes"
-                : "No",
-            preview: fullProfile.modelPictureUrl?.substring(0, 80) + "...",
-          },
-        });
-
-        if (user) {
-          const updatedUser = {
-            ...user,
-            modelPicture: fullProfile.modelPicture || response.fileName,
-            modelPictureUrl: fullProfile.modelPictureUrl,
-          };
-          setUser(updatedUser);
-          if (typeof window !== "undefined") {
-            localStorage.setItem("user", JSON.stringify(updatedUser));
-          }
-          console.log(
-            "💾 MODEL_PICTURE: User profile updated and saved to localStorage with data types:",
-            {
-              modelPicture: {
-                type: typeof updatedUser.modelPicture,
-                value: updatedUser.modelPicture,
-              },
-              modelPictureUrl: {
-                type: typeof updatedUser.modelPictureUrl,
-                isPresignedUrl:
-                  updatedUser.modelPictureUrl?.includes("presign") ||
-                  updatedUser.modelPictureUrl?.includes("X-Amz")
-                    ? "Yes"
-                    : "No",
-                preview: updatedUser.modelPictureUrl?.substring(0, 80) + "...",
-              },
-            }
-          );
-        }
-
-        // Store filename in state for API requests
-        setModelFileName(response.fileName);
-        setError(null);
-        console.log(
-          "✅ MODEL PICTURE + PROFILE FETCH: Model picture saved successfully with filename:",
-          response.fileName
-        );
-      } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : "Failed to save model picture";
-        console.error("❌ MODEL_PICTURE API: Error -", errorMessage);
-        console.error("Full error:", err);
-        setError(
-          `Failed to save model: ${errorMessage}. Try-on may not work correctly.`
-        );
-      }
-    },
-    [ensureToken, user, setUser]
-  );
-
   const handleModelFinalized = useCallback(
-    async (modelUrl: string, originalFile?: File, persist = false) => {
+    async (
+      modelUrl: string,
+      options?: {
+        originalFile?: File;
+        persist?: boolean;
+        presignedUrl?: string;
+        fileName?: string;
+      }
+    ) => {
+      const {
+        originalFile,
+        persist = false,
+        presignedUrl,
+        fileName,
+      } = options || {};
+
       console.log(
         "🎯 MODEL FINALIZATION: Starting model finalization process...",
         {
-          modelUrlType: typeof modelUrl,
-          modelUrlDataType: modelUrl.startsWith("data:")
-            ? "Base64 Data URL"
-            : modelUrl.includes("presign") || modelUrl.includes("X-Amz")
-            ? "Presigned URL"
-            : "Unknown",
-          modelUrlPreview: modelUrl.substring(0, 100) + "...",
+          modelUrl: modelUrl.substring(0, 100) + "...",
+          hasPresignedUrl: !!presignedUrl,
+          hasFileName: !!fileName,
           hasOriginalFile: !!originalFile,
-          originalFileName: originalFile?.name,
           shouldPersist: persist,
         }
       );
 
-      setModelImageUrl(modelUrl);
-      if (originalFile) {
-        setOriginalModelFile(originalFile);
-      }
-      setOutfitHistory([
-        { garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: modelUrl } },
-      ]);
-      setCurrentOutfitIndex(0);
-      setCurrentPoseIndex(0);
+      setIsLoading(true);
+      setLoadingMessage("Saving your model...");
       setError(null);
-      setIsSheetCollapsed(false);
-      setAllowAutoLoad(true);
 
-      console.log(
-        "🖼️ MODEL FINALIZATION: UI state updated with image type:",
-        modelUrl.startsWith("data:") ? "Base64" : "Presigned URL"
-      );
+      try {
+        // Determine the URL to display based on what we have
+        let displayUrl: string = modelUrl; // Default to modelUrl
+        let finalFileName = fileName;
 
-      if (persist && originalFile) {
+        // Priority 1: Use presigned URL from GEMINI_MODEL_ENHANCE if available
+        if (presignedUrl) {
+          console.log(
+            "✅ MODEL FINALIZATION: Using presigned URL from GEMINI_MODEL_ENHANCE API response"
+          );
+          displayUrl = presignedUrl;
+        }
+        // Priority 2: Use presigned URL from previous session (user context)
+        else if (
+          !modelUrl.startsWith("data:") &&
+          modelUrl.includes("presign")
+        ) {
+          console.log(
+            "⏭️ MODEL FINALIZATION: Using presigned URL from previous session"
+          );
+          displayUrl = modelUrl;
+        }
+        // Set the display URL
+        setModelImageUrl(displayUrl);
+        console.log("📸 MODEL FINALIZATION: Image URL set for display");
+
+        // Store filename for subsequent API calls
+        if (finalFileName) {
+          setModelFileName(finalFileName);
+          console.log("📝 MODEL FINALIZATION: Filename stored:", finalFileName);
+        }
+
+        // Initialize outfit history with the display URL
+        setOutfitHistory([
+          {
+            garment: null,
+            poseImages: {
+              [POSE_INSTRUCTIONS[0]]: displayUrl,
+            },
+          },
+        ]);
         console.log(
-          "🚀 MODEL FINALIZATION: Original file detected, triggering background API call to save model picture..."
+          "📋 MODEL FINALIZATION: Outfit history initialized with image"
         );
-        void persistModelPicture(originalFile);
-      } else if (persist && modelUrl.startsWith("data:")) {
-        console.log(
-          "⚠️ MODEL FINALIZATION: Base64 detected but no original file. Skipping persist to avoid large payload."
-        );
-      } else if (persist) {
-        console.log(
-          "⏭️ MODEL FINALIZATION: Presigned URL detected, skipping persist (model already saved from previous session or API call)"
-        );
+        setCurrentOutfitIndex(0);
+        setCurrentPoseIndex(0);
+        setIsSheetCollapsed(false);
+        setAllowAutoLoad(true);
+
+        console.log("✅ MODEL FINALIZATION: Page ready!");
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error ? err.message : "Failed to finalize model";
+        console.error("❌ MODEL FINALIZATION: Error -", errorMessage);
+        setError(`Failed to load model: ${errorMessage}. Please try again.`);
+      } finally {
+        setIsLoading(false);
+        setLoadingMessage("");
       }
-
-      console.log("✅ MODEL FINALIZATION: Page transition complete!");
     },
-    [persistModelPicture]
+    [ensureToken]
   );
 
+  const fetchHistory = useCallback(async () => {
+    if (!user?.id) return;
+
+    setIsLoadingHistory(true);
+    try {
+      const token = ensureToken();
+      const images = await getHistoryBoardImages(user.id, token, 60);
+      setHistoryImages(images);
+    } catch (err) {
+      console.error("Failed to fetch history:", err);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [user?.id, ensureToken]);
+
+  const fetchAssociatedItems = useCallback(
+    async (boardId: number, historyImageUrl: string) => {
+      try {
+        setIsLoadingItems(true);
+        const token = ensureToken();
+        const response = await getHistoryBoardImageInfo(boardId, token);
+
+        // Set associated items from the response
+        setAssociatedItems(response.itemsTemplate);
+        console.log("✅ Associated items loaded:", response.itemsTemplate);
+
+        // Extract the generated image filename from the presigned URL
+        // The presigned URL contains query parameters, so we extract just the filename
+        const generatedImageFileName = response.url
+          .split("/")
+          .pop()
+          ?.split("?")[0];
+
+        if (generatedImageFileName) {
+          setModelFileName(generatedImageFileName);
+          console.log(
+            "📝 Model filename updated from history image:",
+            generatedImageFileName
+          );
+        }
+
+        // Update the outfit history to display the selected history image
+        setOutfitHistory([
+          {
+            garment: null,
+            poseImages: {
+              [POSE_INSTRUCTIONS[0]]: historyImageUrl,
+            },
+          },
+        ]);
+        setCurrentOutfitIndex(0);
+        setCurrentPoseIndex(0);
+        console.log("📋 Outfit history updated with selected history image");
+      } catch (err) {
+        console.error("Failed to fetch associated items:", err);
+        setAssociatedItems([]);
+      } finally {
+        setIsLoadingItems(false);
+      }
+    },
+    [ensureToken]
+  );
+
+  // Auto-load history on mount when user is available
   useEffect(() => {
-    if (allowAutoLoad && !modelImageUrl && user?.modelPictureUrl) {
+    if (user?.id && historyImages.length === 0 && !isLoadingHistory) {
+      fetchHistory();
+    }
+  }, [user?.id]); // Only depend on user?.id to avoid unnecessary re-fetches
+
+  useEffect(() => {
+    const fetchModelUserData = async () => {
+      try {
+        const token = getAccessToken();
+        if (!token) {
+          console.warn("⚠️ GET_MODEL_USER: No access token found");
+          setIsLoadingModelUser(false);
+          return;
+        }
+
+        console.log(
+          "📋 GET_MODEL_USER: Fetching model user data from backend..."
+        );
+        const response = await getModelUser(token);
+        console.log("✅ GET_MODEL_USER: Successfully fetched model user data", {
+          hasModelPicture: !!response.modelPicture,
+          hasModelPictureUrl: !!response.modelPictureUrl,
+          todayImageGeneratedCount: response.todayImageGeneratedCount,
+          todayModelPictureCreatedCount: response.todayModelPictureCreatedCount,
+        });
+
+        setModelUserData(response);
+      } catch (err) {
+        console.error(
+          "❌ GET_MODEL_USER: Error fetching model user data:",
+          err
+        );
+      } finally {
+        setIsLoadingModelUser(false);
+      }
+    };
+
+    if (isLoadingModelUser) {
+      fetchModelUserData();
+    }
+  }, [isLoadingModelUser]);
+
+  // Auto-load saved model picture when modelUserData is available
+  useEffect(() => {
+    if (allowAutoLoad && !modelImageUrl && modelUserData?.modelPictureUrl) {
       console.log(
-        "🔄 MODEL AUTO-LOAD: Detected saved model in user profile, loading..."
+        "🔄 MODEL AUTO-LOAD: Detected saved model in model user data, loading..."
       );
       console.log("📊 MODEL AUTO-LOAD DATA TYPES:", {
         modelPicture: {
-          type: typeof user.modelPicture,
-          value: user.modelPicture,
+          type: typeof modelUserData.modelPicture,
+          value: modelUserData.modelPicture,
           description: "Filename for API requests",
         },
         modelPictureUrl: {
-          type: typeof user.modelPictureUrl,
+          type: typeof modelUserData.modelPictureUrl,
           isPresignedUrl:
-            user.modelPictureUrl?.includes("presign") ||
-            user.modelPictureUrl?.includes("X-Amz")
+            modelUserData.modelPictureUrl?.includes("presign") ||
+            modelUserData.modelPictureUrl?.includes("X-Amz")
               ? "Yes - Presigned URL"
               : "No",
-          preview: user.modelPictureUrl?.substring(0, 80) + "...",
+          preview: modelUserData.modelPictureUrl?.substring(0, 80) + "...",
           description: "Presigned URL for image display",
         },
       });
@@ -352,17 +456,20 @@ const TryOnComponent: React.FC = () => {
         originalFile: undefined,
         persist: false,
       });
-      void handleModelFinalized(user.modelPictureUrl, undefined, false);
+      void handleModelFinalized(modelUserData.modelPictureUrl, {
+        originalFile: undefined,
+        persist: false,
+      });
       // Set the filename for subsequent API calls
-      if (user.modelPicture) {
-        setModelFileName(user.modelPicture);
+      if (modelUserData.modelPicture) {
+        setModelFileName(modelUserData.modelPicture);
       }
     }
   }, [
     allowAutoLoad,
     modelImageUrl,
-    user?.modelPictureUrl,
-    user?.modelPicture,
+    modelUserData?.modelPictureUrl,
+    modelUserData?.modelPicture,
     handleModelFinalized,
   ]);
 
@@ -380,22 +487,71 @@ const TryOnComponent: React.FC = () => {
     setIsSheetCollapsed(false);
     setPendingGarments([]);
     setSelectedOutfit(null);
+    setIsRestarting(true); // Signal to StartScreen that user wants to upload new model
   };
 
   const handleGenerateModel = useCallback(
     async (file: File) => {
       const token = ensureToken();
+
+      const limitCheck = canGenerateModel(modelUserData);
+      if (!limitCheck.canGenerate) {
+        throw new Error(limitCheck.message);
+      }
+
+      console.log("📤 OPTIMISTIC UPDATE: Incrementing model count...");
+      if (modelUserData) {
+        const updatedModelUserData = {
+          ...modelUserData,
+          todayModelPictureCreatedCount:
+            (modelUserData.todayModelPictureCreatedCount || 0) + 1,
+        };
+        setModelUserData(updatedModelUserData);
+        console.log(
+          `✓ Optimistic model count updated to ${
+            (modelUserData?.todayModelPictureCreatedCount || 0) + 1
+          }/1`
+        );
+      }
+      setOriginalModelFile(file);
       const imageDataUrl = await fileToDataUrl(file);
-      const response = await generateModelEnhancement(
-        { Images: [imageDataUrl] },
-        token
-      );
-      return toDataUrl(response.imageBase64, response.mimeType);
+
+      try {
+        const response = await generateModelEnhancement(
+          { Images: [imageDataUrl] },
+          token
+        );
+        console.log("✅ API_CALL: GEMINI_MODEL_ENHANCE succeeded", {
+          fileName: response.fileName,
+          imageUrl: response.imageUrl?.substring(0, 80) + "...",
+        });
+
+        return {
+          displayUrl: response.imageUrl,
+          presignedUrl: response.imageUrl,
+          fileName: response.fileName,
+        };
+      } catch (err) {
+        
+        console.log(
+          "⚠️ API FAILED: Reverting optimistic model count update..."
+        );
+        if (modelUserData) {
+          const revertedModelUserData = {
+            ...modelUserData,
+            todayModelPictureCreatedCount: Math.max(
+              0,
+              (modelUserData.todayModelPictureCreatedCount || 1) - 1
+            ),
+          };
+          setModelUserData(revertedModelUserData);
+        }
+        throw err;
+      }
     },
-    [ensureToken]
+    [ensureToken, modelUserData]
   );
 
-  // Handle item selection from wardrobe - toggle selection instead of immediate generation
   const handleItemSelect = useCallback((item: Item) => {
     if (!item.imageUrl) {
       setError(
@@ -440,6 +596,15 @@ const TryOnComponent: React.FC = () => {
     )
       return;
 
+    // ═══════════════════════════════════════════════════════════════════
+    // TIER 1: LIMIT CHECK (Frontend optimistic check)
+    // ═══════════════════════════════════════════════════════════════════
+    const limitCheck = canGenerateTryOn(modelUserData);
+    if (!limitCheck.canGenerate) {
+      setError(limitCheck.message);
+      return;
+    }
+
     setError(null);
     setIsLoading(true);
 
@@ -461,6 +626,19 @@ const TryOnComponent: React.FC = () => {
         throw new Error(
           "Model picture not loaded. Please create a model first."
         );
+      }
+
+      console.log("📤 OPTIMISTIC UPDATE: Incrementing try-on count...");
+      if (modelUserData) {
+        const updatedModelUserData = {
+          ...modelUserData,
+          todayImageGeneratedCount:
+            (modelUserData.todayImageGeneratedCount || 0) + 1,
+        };
+        setModelUserData(updatedModelUserData);
+        const optimisticCount =
+          (modelUserData?.todayImageGeneratedCount || 0) + 1;
+        console.log(`✓ Optimistic count updated to ${optimisticCount}/40`);
       }
 
       // Prepare all filenames: [modelFileName, garment1_filename, garment2_filename, ...] OR [modelFileName, outfit_filename]
@@ -508,49 +686,22 @@ const TryOnComponent: React.FC = () => {
         API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON
       );
 
-      // Debug: Log response
-      console.log("✅ GEMINI_TRY_ON API Response:", response);
-      console.log("📊 GEMINI_TRY_ON Response Data Types:", {
-        fileName: {
-          type: typeof response.fileName,
-          value: response.fileName,
-          description:
-            "New generated image filename - will be used for next generation",
-        },
-        imageBase64: {
-          type: typeof response.imageBase64,
-          isBase64:
-            response.imageBase64?.startsWith("data:") ||
-            response.imageBase64?.startsWith("/9j")
-              ? "Yes"
-              : "No",
-          length: response.imageBase64?.length,
-        },
-        imageUrl: {
-          type: typeof response.imageUrl,
-          isPresignedUrl:
-            response.imageUrl?.includes("presign") ||
-            response.imageUrl?.includes("X-Amz")
-              ? "Yes"
-              : "No",
-        },
+      console.log("✅ API_CALL: GEMINI_TRY_ON succeeded", {
+        fileName: response.fileName,
+        imageUrl: response.imageUrl?.substring(0, 80) + "...",
       });
 
-      // Update modelFileName with the newly generated image filename
-      // This allows the next generation to use this newly generated image as the base model
+      // Update modelFileName with the generated image filename for subsequent pose variation calls
       if (response.fileName) {
+        setModelFileName(response.fileName);
         console.log(
-          "🔄 GEMINI_TRY_ON: Updating modelFileName from:",
-          modelFileName,
-          "to:",
+          "📝 Model filename updated for pose variations:",
           response.fileName
         );
-        setModelFileName(response.fileName);
       }
 
-      const renderedImage = response.imageBase64
-        ? toDataUrl(response.imageBase64, response.mimeType)
-        : await imageUrlToDataUrl(response.imageUrl);
+      // Use the presigned URL directly from the response
+      const renderedImage = response.imageUrl;
 
       // Create layers - either for outfit or individual items
       const newLayers: OutfitLayer[] = selectedOutfit
@@ -593,7 +744,20 @@ const TryOnComponent: React.FC = () => {
       // Clear pending garments after successful generation
       setPendingGarments([]);
     } catch (err) {
-      console.error("Error applying garment:", err);
+      console.error("❌ Error applying garment:", err);
+
+      console.log("⚠️ API FAILED: Reverting optimistic count update...");
+      if (modelUserData) {
+        const revertedModelUserData = {
+          ...modelUserData,
+          todayImageGeneratedCount: Math.max(
+            0,
+            (modelUserData.todayImageGeneratedCount || 1) - 1
+          ),
+        };
+        setModelUserData(revertedModelUserData);
+      }
+
       const errorMessage =
         err instanceof Error ? err.message : "Failed to apply garments";
       setError(getFriendlyErrorMessage(err, errorMessage));
@@ -608,6 +772,9 @@ const TryOnComponent: React.FC = () => {
     currentOutfitIndex,
     currentPoseIndex,
     ensureToken,
+    modelUserData,
+    selectedOutfit,
+    modelFileName,
   ]);
 
   const handleRemoveGarment = (index: number) => {
@@ -657,20 +824,45 @@ const TryOnComponent: React.FC = () => {
 
       try {
         const token = ensureToken();
+        // Extract filename from the base image if it's a presigned URL, otherwise use modelFileName
+        const imageFileName =
+          baseImage.includes("/") || baseImage.includes("?")
+            ? baseImage.split("/").pop()?.split("?")[0] ||
+              modelFileName ||
+              baseImage
+            : baseImage;
+
+        // Debug: Log request structure and data
+        console.log("🔍 POSE_VARIATION API Request Debug:");
+        console.log("📍 Endpoint:", API.ENDPOINTS.WORKSHOP.POSE_VARIATION);
+        console.log("📦 Request Payload:", {
+          Images: [imageFileName],
+          PoseInstruction: poseInstruction,
+        });
+        console.log("📋 Request Details:");
+        console.log("   - Pose Instruction:", poseInstruction);
+        console.log("   - Image Filename:", imageFileName);
+        console.log("   - Model Filename:", modelFileName);
+
         const response = await requestPoseVariation(
           {
-            Images: [baseImage],
+            Images: [imageFileName],
             PoseInstruction: poseInstruction,
           },
           token
         );
-        const poseImage = toDataUrl(response.imageBase64, response.mimeType);
+
+        console.log("✅ API_CALL: POSE_VARIATION succeeded", {
+          fileName: response.fileName,
+          imageUrl: response.imageUrl?.substring(0, 80) + "...",
+        });
+
         setOutfitHistory((prev) => {
           const updated = [...prev];
           const layer = { ...updated[currentOutfitIndex] };
           layer.poseImages = {
             ...layer.poseImages,
-            [poseInstruction]: poseImage,
+            [poseInstruction]: response.imageUrl,
           };
           updated[currentOutfitIndex] = layer;
           return updated;
@@ -689,22 +881,28 @@ const TryOnComponent: React.FC = () => {
       currentOutfitIndex,
       isLoading,
       ensureToken,
+      modelFileName,
     ]
   );
 
   return (
-    <main className="bg-base-100 text-base-content h-full">
+    <main className="flex flex-col h-full overflow-hidden bg-base-100 text-base-content">
       {/* Responsive Navigation */}
-      <ResponsiveNavigation />
+      <div className="flex-shrink-0">
+        <ResponsiveNavigation />
+      </div>
 
       {!modelImageUrl ? (
-        <div className="flex h-full items-center justify-center bg-base-100 p-4">
+        <div className="flex-1 flex items-center justify-center bg-base-100 p-4 overflow-auto min-h-0">
           <StartScreen
-            onModelFinalized={(modelUrl) => {
-              void handleModelFinalized(modelUrl, undefined, true);
+            onModelFinalized={(modelUrl, options) => {
+              setIsRestarting(false); // Reset the restarting flag once model is finalized
+              void handleModelFinalized(modelUrl, options);
             }}
             onGenerateModel={handleGenerateModel}
             isAuthenticated={!!isAuthenticated}
+            modelUserData={modelUserData}
+            isRestarting={isRestarting}
           />
         </div>
       ) : (
@@ -720,240 +918,60 @@ const TryOnComponent: React.FC = () => {
                 poseInstructions={POSE_INSTRUCTIONS}
                 currentPoseIndex={currentPoseIndex}
                 availablePoseKeys={availablePoseKeys}
-                showPoseMenu={outfitHistory.length > 1}
+                associatedItems={associatedItems}
+                isLoadingItems={isLoadingItems}
+                onOpenHistory={() => setShowHistoryModal(true)}
+                outfitHistory={activeOutfitLayers}
+                onRemoveGarment={handleRemoveGarment}
+                onResetOutfit={handleResetOutfit}
+                pendingGarments={pendingGarments}
+                selectedOutfit={selectedOutfit}
+                onRemovePendingGarment={handleRemovePendingGarment}
+                onRemoveOutfit={() => setSelectedOutfit(null)}
               />
             </div>
-            <aside
-              className={`md:relative md:flex-shrink-0 md:border-l md:border-base-300 ${
-                isSheetCollapsed
-                  ? "translate-y-[calc(100%-2rem)] md:translate-y-0"
-                  : "translate-y-0"
-              } absolute bottom-0 right-0 h-auto w-full overflow-hidden border-t border-base-300 bg-base-200/90 backdrop-blur-md transition-transform duration-500 ease-in-out md:h-full md:w-2/5 md:max-w-2xl md:border-t-0`}
-              style={{ transitionProperty: "transform" }}
-            >
-              <button
-                onClick={() => setIsSheetCollapsed((prev) => !prev)}
-                className="flex h-8 w-full items-center justify-center bg-base-300/50 md:hidden hover:bg-base-300 transition-colors relative z-10"
-                aria-label={
-                  isSheetCollapsed ? "Expand panel" : "Collapse panel"
-                }
-              >
-                {isSheetCollapsed ? (
-                  <ChevronUpIcon className="h-6 w-6 text-base-content/60" />
-                ) : (
-                  <ChevronDownIcon className="h-6 w-6 text-base-content/60" />
-                )}
-              </button>
-              <div className="flex h-full flex-col p-4 pb-12 md:p-5">
-                {error && (
-                  <div className="alert alert-error mb-4" role="alert">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="stroke-current shrink-0 h-6 w-6"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <div>
-                      <div className="font-bold">Something went wrong</div>
-                      <div className="text-sm">{error}</div>
-                    </div>
-                  </div>
-                )}
 
-                {/* Generate Button - Always Visible */}
-                <div className="mb-4 flex-shrink-0">
-                  <button
-                    onClick={handleGenerate}
-                    disabled={
-                      isLoading ||
-                      (pendingGarments.length === 0 && !selectedOutfit)
-                    }
-                    className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all ${
-                      pendingGarments.length === 0 && !selectedOutfit
-                        ? "bg-base-300 cursor-not-allowed opacity-50"
-                        : "bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 shadow-md hover:shadow-lg transform hover:scale-105"
-                    }`}
-                  >
-                    {isLoading ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <svg
-                          className="animate-spin h-5 w-5"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        Generating...
-                      </span>
-                    ) : selectedOutfit ? (
-                      `Generate Outfit`
-                    ) : (
-                      `Generate${
-                        pendingGarments.length > 0
-                          ? ` (${pendingGarments.length} item${
-                              pendingGarments.length > 1 ? "s" : ""
-                            })`
-                          : ""
-                      }`
-                    )}
-                  </button>
-                </div>
-
-                {/* Mobile: Tabs */}
-                <div className="md:hidden flex gap-2 mb-4 border-b border-base-300 flex-shrink-0 relative z-20">
-                  <button
-                    onClick={() => setSidebarTab("stack")}
-                    className={`px-4 py-2 font-medium transition-colors relative z-20 ${
-                      sidebarTab === "stack"
-                        ? "text-accent border-b-2 border-accent"
-                        : "text-base-content/60 hover:text-base-content"
-                    }`}
-                  >
-                    Outfit Stack
-                    {(outfitHistory.length > 1 ||
-                      pendingGarments.length > 0 ||
-                      selectedOutfit) && (
-                      <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-accent rounded-full">
-                        {outfitHistory.length -
-                          1 +
-                          pendingGarments.length +
-                          (selectedOutfit ? 1 : 0)}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setSidebarTab("wardrobe")}
-                    className={`px-4 py-2 font-medium transition-colors relative z-20 ${
-                      sidebarTab === "wardrobe"
-                        ? "text-accent border-b-2 border-accent"
-                        : "text-base-content/60 hover:text-base-content"
-                    }`}
-                  >
-                    Wardrobe
-                  </button>
-                </div>
-
-                {/* Mobile: Tab Content (one at a time) */}
-                <div className="md:hidden flex-1 overflow-hidden flex flex-col">
-                  {sidebarTab === "stack" ? (
-                    <div className="overflow-y-auto flex-1">
-                      <OutfitStack
-                        outfitHistory={activeOutfitLayers}
-                        onRemoveGarment={handleRemoveGarment}
-                        onResetOutfit={handleResetOutfit}
-                        pendingGarments={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                        onRemovePendingGarment={handleRemovePendingGarment}
-                        onRemoveOutfit={() => setSelectedOutfit(null)}
-                      />
-                    </div>
-                  ) : (
-                    <WardrobeTabsContent
-                      userId={user?.id}
-                      onItemSelect={handleItemSelect}
-                      onOutfitSelect={handleOutfitSelect}
-                      showUploadButton={true}
-                      compactMode={true}
-                      selectedItems={pendingGarments}
-                      selectedOutfit={selectedOutfit}
-                    />
-                  )}
-                </div>
-
-                {/* Desktop: Split View (both visible) */}
-                <div className="hidden md:flex flex-1 overflow-hidden gap-4">
-                  {/* Outfit Stack Section */}
-                  <div className="flex-1 flex flex-col overflow-hidden border-r border-base-300 pr-4">
-                    <h3 className="text-lg font-semibold text-base-content mb-3 flex items-center justify-between">
-                      <span>Outfit Stack</span>
-                      {(outfitHistory.length > 1 ||
-                        pendingGarments.length > 0 ||
-                        selectedOutfit) && (
-                        <span className="inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-accent rounded-full">
-                          {outfitHistory.length -
-                            1 +
-                            pendingGarments.length +
-                            (selectedOutfit ? 1 : 0)}
-                        </span>
-                      )}
-                    </h3>
-                    <div className="overflow-y-auto flex-1">
-                      <OutfitStack
-                        outfitHistory={activeOutfitLayers}
-                        onRemoveGarment={handleRemoveGarment}
-                        onResetOutfit={handleResetOutfit}
-                        pendingGarments={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                        onRemovePendingGarment={handleRemovePendingGarment}
-                        onRemoveOutfit={() => setSelectedOutfit(null)}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Wardrobe Section */}
-                  <div className="flex-1 flex flex-col overflow-hidden">
-                    <h3 className="text-lg font-semibold text-base-content mb-3">
-                      Wardrobe
-                    </h3>
-                    <div className="flex-1 overflow-hidden flex flex-col">
-                      <WardrobeTabsContent
-                        userId={user?.id}
-                        onItemSelect={handleItemSelect}
-                        onOutfitSelect={handleOutfitSelect}
-                        showUploadButton={true}
-                        compactMode={true}
-                        selectedItems={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </aside>
+            <WardrobeSidebar
+              isCollapsed={isSheetCollapsed}
+              onToggleCollapse={() => setIsSheetCollapsed((prev) => !prev)}
+              error={error}
+              isLoading={isLoading}
+              pendingGarments={pendingGarments}
+              selectedOutfit={selectedOutfit}
+              onGenerate={handleGenerate}
+              sidebarTab="wardrobe"
+              onTabChange={() => {}}
+              userId={user?.id}
+              onItemSelect={handleItemSelect}
+              onOutfitSelect={handleOutfitSelect}
+              onOpenHistory={() => setShowHistoryModal(true)}
+            />
           </main>
-          <AnimatePresence>
-            {isLoading && isMobile && (
-              <motion.div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-base-100/80 backdrop-blur-md"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <div className="flex flex-col items-center">
-                  <Spinner />
-                  {loadingMessage && (
-                    <p className="mt-4 px-4 text-center text-lg text-base-content font-medium">
-                      {loadingMessage}
-                    </p>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+
+          <HistoryModal
+            isOpen={showHistoryModal}
+            onClose={() => setShowHistoryModal(false)}
+            historyImages={historyImages}
+            isLoading={isLoadingHistory}
+            onRefresh={fetchHistory}
+            onImageClick={(image) => {
+              setSelectedHistoryImage(image);
+              setShowHistoryModal(false);
+              fetchAssociatedItems(image.id, image.url);
+            }}
+          />
+
+          <EnlargedImageModal
+            imageUrl={enlargedImage}
+            onClose={() => setEnlargedImage(null)}
+          />
+
+          <LoadingOverlay
+            isVisible={isLoading && isMobile}
+            message={loadingMessage}
+          />
         </div>
       )}
-
-      <Footer isOnDressingScreen={!!modelImageUrl} />
     </main>
   );
 };

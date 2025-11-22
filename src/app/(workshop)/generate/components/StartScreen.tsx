@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compare } from "./ui/Compare";
 import Spinner from "./Spinner";
@@ -8,22 +8,38 @@ import { UploadCloudIcon } from "./icons";
 import { getFriendlyErrorMessage } from "./utils/errors";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
+import { useCountdownToMidnight } from "../../../hooks/useCountdownToMidnight";
+import { ModelUserResponse } from "../../../lib/api/user";
 
 interface StartScreenProps {
   onModelFinalized: (
     modelUrl: string,
-    originalFile?: File
+    options?: {
+      originalFile?: File;
+      persist?: boolean;
+      presignedUrl?: string;
+      fileName?: string;
+    }
   ) => void | Promise<void>;
-  onGenerateModel: (file: File) => Promise<string>;
+  onGenerateModel: (file: File) => Promise<{
+    displayUrl: string;
+    presignedUrl?: string;
+    fileName?: string;
+  }>;
   isAuthenticated: boolean;
+  modelUserData?: ModelUserResponse | null;
+  isRestarting?: boolean; // Flag to indicate user clicked "Start Over" and wants to upload new model
 }
 
 const StartScreen: React.FC<StartScreenProps> = ({
   onModelFinalized,
   onGenerateModel,
   isAuthenticated,
+  modelUserData,
+  isRestarting = false,
 }) => {
   const router = useRouter();
+  const countdown = useCountdownToMidnight();
   const [userImageUrl, setUserImageUrl] = useState<string | null>(null);
   const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(
     null
@@ -31,6 +47,38 @@ const StartScreen: React.FC<StartScreenProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
+  const [modelPresignedUrl, setModelPresignedUrl] = useState<string | null>(
+    null
+  );
+  const [modelFileName, setModelFileName] = useState<string | null>(null);
+
+  // Check if user already has a model picture and skip to try-on page
+  // BUT: Skip this if user intentionally clicked "Start Over"
+  useEffect(() => {
+    if (modelUserData?.modelPictureUrl && isAuthenticated && !isRestarting) {
+      console.log(
+        "🔄 START_SCREEN: User already has a model picture, skipping to try-on..."
+      );
+      console.log("📊 Model User Data:", {
+        hasModelPicture: !!modelUserData.modelPicture,
+        hasModelPictureUrl: !!modelUserData.modelPictureUrl,
+        todayImageGeneratedCount: modelUserData.todayImageGeneratedCount,
+        todayModelPictureCreatedCount:
+          modelUserData.todayModelPictureCreatedCount,
+      });
+      // Automatically proceed to try-on page with existing model
+      void onModelFinalized(modelUserData.modelPictureUrl, {
+        originalFile: undefined,
+        persist: false,
+        fileName: modelUserData.modelPicture,
+      });
+    }
+  }, [
+    modelUserData?.modelPictureUrl,
+    isAuthenticated,
+    onModelFinalized,
+    isRestarting,
+  ]);
 
   const handleFileSelect = useCallback(
     async (file: File) => {
@@ -55,7 +103,9 @@ const StartScreen: React.FC<StartScreenProps> = ({
         setUserImageUrl(dataUrl);
         try {
           const generated = await onGenerateModel(file);
-          setGeneratedModelUrl(generated);
+          setGeneratedModelUrl(generated.displayUrl);
+          setModelPresignedUrl(generated.presignedUrl || null);
+          setModelFileName(generated.fileName || null);
         } catch (err) {
           setError(getFriendlyErrorMessage(err, "Failed to create model"));
           setUserImageUrl(null);
@@ -84,6 +134,8 @@ const StartScreen: React.FC<StartScreenProps> = ({
     setIsGenerating(false);
     setError(null);
     setOriginalFile(null);
+    setModelPresignedUrl(null);
+    setModelFileName(null);
   };
 
   const screenVariants = {
@@ -136,7 +188,12 @@ const StartScreen: React.FC<StartScreenProps> = ({
                     className="btn btn-lg w-full bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content font-semibold group rounded-full"
                   >
                     <UploadCloudIcon className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-                    Upload Photo
+                    <span className="flex items-center gap-2">
+                      Upload Photo
+                      <span className="text-xs opacity-75">
+                        {countdown.formattedString}
+                      </span>
+                    </span>
                   </label>
                   <input
                     id="image-upload-start"
@@ -278,10 +335,12 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   </button>
                   <button
                     onClick={() =>
-                      onModelFinalized(
-                        generatedModelUrl,
-                        originalFile || undefined
-                      )
+                      onModelFinalized(generatedModelUrl, {
+                        originalFile: originalFile || undefined,
+                        persist: true,
+                        presignedUrl: modelPresignedUrl || undefined,
+                        fileName: modelFileName || undefined,
+                      })
                     }
                     className="btn bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content w-full sm:w-auto rounded-lg"
                   >

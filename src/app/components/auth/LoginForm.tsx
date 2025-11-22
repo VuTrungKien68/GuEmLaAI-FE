@@ -100,6 +100,12 @@ export const LoginForm = ({
         localStorage.setItem("user", JSON.stringify(userData));
         localStorage.setItem("accessToken", data.accessToken);
         localStorage.setItem("authToken", data.accessToken);
+        if (data.refreshToken || data.refresh_token) {
+          localStorage.setItem(
+            "refreshToken",
+            data.refreshToken || data.refresh_token
+          );
+        }
         localStorage.setItem("userRole", data.role?.toString() || "3");
 
         // Decode and log token expiration for debugging

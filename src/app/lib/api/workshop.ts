@@ -17,6 +17,7 @@ export interface GeminiTryOnRequest {
   Images: string[]; // Array of filenames: [modelFileName, garment1FileName, garment2FileName, ...] or [modelFileName, outfitFileName]
   Prompt?: string;
   PoseInstruction?: string;
+  clothingItemIds?: number[];
 }
 
 export interface TryOnResponse {

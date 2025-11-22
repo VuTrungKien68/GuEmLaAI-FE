@@ -16,6 +16,7 @@ export function SuggestionInput() {
         statusLabel,
         generatedImage,
         outfitDetails,
+        outfitItemIds,
         handleSend,
         handleRegenerate,
     } = useSuggest();
@@ -60,6 +61,7 @@ export function SuggestionInput() {
             statusLabel={statusLabel}
             generatedImage={generatedImage}
             outfitDetails={outfitDetails}
+            outfitItemIds={outfitItemIds}
             handleRegenerate={handleRegenerate}
         />
     );

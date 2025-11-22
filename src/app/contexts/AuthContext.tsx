@@ -8,7 +8,11 @@ import React, {
   ReactNode,
 } from "react";
 import { User } from "../types/auth";
-import { isTokenExpired, clearAuthData } from "../lib/tokenUtils";
+import {
+  isTokenExpired,
+  clearAuthData,
+  refreshAccessToken,
+} from "../lib/tokenUtils";
 import { getUserProfile } from "../lib/api/user";
 
 interface AuthContextType {
@@ -29,17 +33,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   useEffect(() => {
     // Check if user is already logged in on app start
-    const storedUser = localStorage.getItem("user");
-    const storedToken = localStorage.getItem("accessToken");
+    const bootstrap = async () => {
+      const storedUser = localStorage.getItem("user");
+      const storedToken = localStorage.getItem("accessToken");
 
-    if (storedUser && storedToken) {
-      // Check if token is expired
-      if (isTokenExpired(storedToken)) {
-        console.log("🔒 Token expired on app start, logging out...");
-        clearAuthData();
-        setUser(null);
-        return;
-      }
+      if (storedUser && storedToken) {
+        let tokenToUse = storedToken;
+
+        // Refresh if expired
+        if (isTokenExpired(storedToken)) {
+          const refreshed = await refreshAccessToken();
+          if (!refreshed) {
+            console.log("🔒 Token expired on app start, logging out...");
+            clearAuthData();
+            setUser(null);
+            return;
+          }
+          tokenToUse = refreshed;
+        }
 
       try {
         const userData = JSON.parse(storedUser);
@@ -56,7 +67,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         console.error("Error parsing stored user data:", error);
         clearAuthData();
       }
-    }
+    };
+
+    bootstrap();
   }, []);
 
   // Periodic token expiration check (every 60 seconds)
@@ -67,9 +80,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const storedToken = localStorage.getItem("accessToken");
 
       if (!storedToken || isTokenExpired(storedToken)) {
-        console.log("🔒 Token expired during session, logging out...");
-        alert("Your session has expired. Please log in again.");
-        logout();
+        (async () => {
+          const refreshed = await refreshAccessToken();
+          if (refreshed) {
+            return;
+          }
+          console.log("🔒 Token expired during session, logging out...");
+          alert("Your session has expired. Please log in again.");
+          logout();
+        })();
       }
     }, 60000); // Check every 60 seconds
 

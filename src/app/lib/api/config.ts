@@ -17,6 +17,7 @@ export const API_ENDPOINTS = {
     VERIFY: `${API_BASE_URLS.BACKEND}/api/auth/verify`,
     FORGOT_PASSWORD: `${API_BASE_URLS.BACKEND}/api/auth/forgot-password/request`,
     RESET_PASSWORD: `${API_BASE_URLS.BACKEND}/api/auth/forgot-password/reset`,
+    REFRESH: `${API_BASE_URLS.BACKEND}/api/auth/refresh`,
   },
 
   WORKSHOP: {

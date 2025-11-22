@@ -5,11 +5,18 @@
  * and handles token expiration errors
  */
 
-import { isTokenExpired, clearAuthData } from './tokenUtils';
+import { isTokenExpired, clearAuthData, refreshAccessToken } from './tokenUtils';
 
 export interface FetchOptions extends RequestInit {
   requiresAuth?: boolean;
 }
+
+const withAuthHeader = (options: RequestInit, token?: string): RequestInit => {
+  if (!token) return options;
+  const headers = new Headers(options.headers || {});
+  headers.set('Authorization', `Bearer ${token}`);
+  return { ...options, headers };
+};
 
 /**
  * Enhanced fetch that validates token before making authenticated requests
@@ -20,54 +27,55 @@ export const apiFetch = async (
   options: FetchOptions = {}
 ): Promise<Response> => {
   const { requiresAuth = false, ...fetchOptions } = options;
+  let authToken = localStorage.getItem('accessToken') || undefined;
 
-  // If authentication is required, validate token
+  // If token is missing or expired, try to refresh before proceeding
   if (requiresAuth) {
-    const token = localStorage.getItem('accessToken');
-    
-    if (!token) {
-      console.error('🔒 No token found, authentication required');
-      clearAuthData();
-      
-      // Redirect to login page
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
-      
-      throw new Error('Authentication required. Please log in.');
-    }
+    if (!authToken || isTokenExpired(authToken)) {
+      const refreshed = await refreshAccessToken();
+      if (!refreshed) {
+        console.error('🔒 Token missing or expired and refresh failed');
+        clearAuthData();
 
-    // Check if token is expired
-    if (isTokenExpired(token)) {
-      console.error('🔒 Token expired, clearing auth data');
-      clearAuthData();
-      
-      // Show alert and redirect
-      if (typeof window !== 'undefined') {
-        alert('Your session has expired. Please log in again.');
-        window.location.href = '/login';
+        if (typeof window !== 'undefined') {
+          alert('Your session has expired. Please log in again.');
+          window.location.href = '/login';
+        }
+
+        throw new Error('Authentication required. Please log in.');
       }
-      
-      throw new Error('Token expired. Please log in again.');
+      authToken = refreshed;
     }
   }
 
+  // If authentication is required, validate token
+  const initialRequestOptions = requiresAuth
+    ? withAuthHeader(fetchOptions, authToken)
+    : fetchOptions;
+
   try {
-    const response = await fetch(url, fetchOptions);
-    
-    // Check for 401 Unauthorized (token invalid/expired)
+    let response = await fetch(url, initialRequestOptions);
+    // If unauthorized, try a one-time refresh and retry
+    if (response.status === 401 && requiresAuth) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) {
+        const retryOptions = withAuthHeader(fetchOptions, refreshed);
+        response = await fetch(url, retryOptions);
+      }
+    }
+
     if (response.status === 401) {
       console.error('🔒 Received 401 Unauthorized - token may be invalid');
       clearAuthData();
-      
+
       if (typeof window !== 'undefined') {
         alert('Your session has expired. Please log in again.');
         window.location.href = '/login';
       }
-      
+
       throw new Error('Unauthorized. Please log in again.');
     }
-    
+
     return response;
   } catch (error) {
     // Re-throw the error for the caller to handle

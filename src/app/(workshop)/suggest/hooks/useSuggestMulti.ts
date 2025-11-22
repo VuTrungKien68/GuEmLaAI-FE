@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API } from "../../../lib/api";
 import { urlToBase64 } from "../utils/imageHelper";
+import { fetchModelImageUrl } from "../utils/modelImageHelper";
 
 interface SuggestTask {
     id: string;
@@ -11,6 +12,7 @@ interface SuggestTask {
     thinkingDots: string;
     generatedImage: string[] | null;
     outfitDetails?: string[][];
+    outfitItemIds?: number[][];
     error?: string | null;
 }
 
@@ -64,6 +66,7 @@ export function useSuggestMulti() {
                 thinkingDots: "",
                 generatedImage: null,
                 outfitDetails: [],
+                outfitItemIds: [],
                 error: null,
             },
         ]);
@@ -133,10 +136,7 @@ export function useSuggestMulti() {
                 throw new Error("No matching outfits found.");
             }
 
-            const modelImageName = "7621e3b2-0fec-48c1-81a4-b5e26008cb20.jpg"
-            const modelImageUrl = await fetch(API.ENDPOINTS.WASABI.GET_PRESIGNED_URL(modelImageName), {
-                headers: { Authorization: `Bearer ${token}` },
-            }).then(res => res.json()).then(data => data.url);
+            const modelImageUrl = await fetchModelImageUrl(token);
 
             const originalModelBase64 = await urlToBase64(modelImageUrl);
             let enhancedModelBase64 = originalModelBase64;
@@ -209,6 +209,11 @@ export function useSuggestMulti() {
                 try {
                     const garmentBase64s = await Promise.all(set.map(urlToBase64));
                     const base64Images = [enhancedModelBase64, ...garmentBase64s];
+                    const garmentIds = outfitSets[index] ?? [];
+                    console.log(
+                        `🧾 Try-On #${index + 1} garment item IDs:`,
+                        garmentIds.length ? garmentIds.join(", ") : "(none)"
+                    );
 
                     console.log(`🧠 Sending Try-On #${index + 1} with ${base64Images.length} images`);
 
@@ -220,6 +225,7 @@ export function useSuggestMulti() {
                         },
                         body: JSON.stringify({
                             images: base64Images,
+                            clothingItemIds: outfitSets[index],
                             // prompt: "Place the clothing items onto the person in the first image. Produce a single photorealistic, full-body image showing the model wearing the garments. Preserve the model's full face and head — do NOT crop, cut off, blur, mask, replace, or obscure the face; keep the original head pose, facial features, skin tone, hair, and expression. Do NOT crop above the forehead or below the chin; include at least 8–12% vertical padding above the head. Fit garments naturally to the model's body and pose; match lighting, shadows, seams, and edges. Do not add, remove, or move people or objects. Keep the same aspect ratio and show the entire body. Important: render the final image with a uniform color background across the entire image — do NOT produce gradients, two-tone backgrounds, shadows, tints, or any semi-transparent pixels. If any semi-transparent pixels would result, composite them over pure white. Ensure hair and garment edges are clean, anti-aliased against white, and free of halos. Do not add overlays, text, borders, or watermarks. Return either a base64 PNG string or a public URL to a PNG file with a pure white background.",
                             output: {
                                 preferred_format: "image/png",
@@ -265,6 +271,7 @@ export function useSuggestMulti() {
                             isLoading: false,
                             generatedImage: tryOnResults.filter(Boolean),
                             outfitDetails: outfitImageSets,
+                            outfitItemIds: outfitSets,
                             statusLabel: `Done in ${totalDuration}s`,
                             thinkingDots: "",
                         }
@@ -300,3 +307,4 @@ export function useSuggestMulti() {
         clearTasks
     };
 }
+

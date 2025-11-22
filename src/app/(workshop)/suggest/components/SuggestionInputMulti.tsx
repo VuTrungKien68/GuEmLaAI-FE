@@ -89,6 +89,7 @@ export function SuggestionInputMulti() {
                             statusLabel={task.statusLabel}
                             generatedImage={task.generatedImage}
                             outfitDetails={task.outfitDetails}
+                            outfitItemIds={task.outfitItemIds}
                             handleRegenerate={() => handleRegenerate(task.id)}
                         />
 

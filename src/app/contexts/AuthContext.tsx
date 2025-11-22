@@ -52,20 +52,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           tokenToUse = refreshed;
         }
 
-      try {
-        const userData = JSON.parse(storedUser);
-        setUser(userData);
-        console.log("✅ Valid token found, user logged in", {
-          todayImageGeneratedCount: userData.todayImageGeneratedCount,
-          todayModelPictureCreatedCount: userData.todayModelPictureCreatedCount,
-        });
+        try {
+          const userData = JSON.parse(storedUser);
+          setUser(userData);
+          console.log("✅ Valid token found, user logged in", {
+            todayImageGeneratedCount: userData.todayImageGeneratedCount,
+            todayModelPictureCreatedCount: userData.todayModelPictureCreatedCount,
+          });
 
-        // Fetch complete user profile from backend to get profilePictureUrl and other data
-        // This ensures the profile image is available immediately on page load
-        fetchAndUpdateUserProfile(storedToken, userData);
-      } catch (error) {
-        console.error("Error parsing stored user data:", error);
-        clearAuthData();
+          // Fetch complete user profile from backend to get profilePictureUrl and other data
+          // This ensures the profile image is available immediately on page load
+          fetchAndUpdateUserProfile(storedToken, userData);
+        } catch (error) {
+          console.error("Error parsing stored user data:", error);
+          clearAuthData();
+        }
       }
     };
 

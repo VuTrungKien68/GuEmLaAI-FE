@@ -1,7 +1,7 @@
 
 const API_BASE_URLS = {
 
-  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL ,
+  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL,
   MODEL_BACKEND: process.env.NEXT_PUBLIC_BACKEND_MODEL_URL,
   FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL,
 } as const;
@@ -11,7 +11,7 @@ export const API_ENDPOINTS = {
     REGISTER: `${API_BASE_URLS.BACKEND}/api/auth/register`,
     LOGIN: `${API_BASE_URLS.BACKEND}/api/Authentication/Login`,
     GOOGLE_LOGIN: `${API_BASE_URLS.BACKEND}/api/auth/login-google`,
-    LOGOUT: '/api/auth/logout', 
+    LOGOUT: '/api/auth/logout',
     ME: '/api/auth/me',
     LEGACY_LOGIN: `${API_BASE_URLS.BACKEND}/api/auth/Login`,
     VERIFY: `${API_BASE_URLS.BACKEND}/api/auth/verify`,
@@ -80,9 +80,10 @@ export const API_ENDPOINTS = {
   CALENDAR: {
     GET_MY_CALENDAR: `${API_BASE_URLS.BACKEND}/api/Calendar/my-calendar-days`,
     UPDATE_CALENDAR: `${API_BASE_URLS.BACKEND}/api/Calendar/update-calendar`,
+    GET_ASSOCIATED_ITEMS_FROM_OUTFITS: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Calendar/associated-items-from-outfits?outfitId=${outfitId}`,
   },
 
-  WEATHER:{
+  WEATHER: {
     FORECAST_BY_LOCATION: `${API_BASE_URLS.BACKEND}/api/Weather/forecast-location`,
   },
 

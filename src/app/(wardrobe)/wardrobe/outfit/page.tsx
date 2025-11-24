@@ -353,7 +353,7 @@ const OutfitPage = () => {
 
   const loadImageFromURL = async (
     imageUrl: string,
-    itemMetadata?: { itemId: number; imagePreview: string }
+    itemMetadata?: { itemId?: number; imagePreview: string }
   ) => {
     if (!fabricCanvasRef.current) {
       console.error("❌ Canvas not initialized");

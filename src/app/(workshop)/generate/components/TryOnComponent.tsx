@@ -796,8 +796,18 @@ const TryOnComponent: React.FC = () => {
         setModelUserData(revertedModelUserData);
       }
 
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to apply garments";
+      let errorMessage = "Failed to apply garments";
+      if (err instanceof Error) {
+        const msg = err.message;
+        // Handle specific error types
+        if (msg.includes("AbortError") || msg.includes("timeout")) {
+          errorMessage = `Request timeout. This can happen when generating with many items (4+). Please try with fewer items or check server status.`;
+        } else if (msg.includes("CORS") || msg.includes("Failed to fetch")) {
+          errorMessage = `Server connection error (CORS). Please contact support if this persists.`;
+        } else {
+          errorMessage = msg;
+        }
+      }
       setError(getFriendlyErrorMessage(err, errorMessage));
     } finally {
       setIsLoading(false);

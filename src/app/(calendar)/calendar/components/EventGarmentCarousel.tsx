@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronLeft, ChevronRight, X, Image as ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Image as ImageIcon, Eye } from "lucide-react";
+import OutfitDetailsModal from "./OutfitDetailsModal";
+import { OutfitDetailsData } from "../types";
+import { getAssociatedItemsFromOutfit } from "@/app/lib/api/calendar";
 
 interface Garment {
   type: "item" | "outfit";
+  id: number;
   imageUrl: string;
   imageFilename?: string;
   categoryName?: string;
@@ -28,6 +32,9 @@ const EventGarmentCarousel: React.FC<EventGarmentCarouselProps> = ({
   const [localImageErrors, setLocalImageErrors] = useState<Set<number>>(
     new Set()
   );
+  const [isOutfitDetailsOpen, setIsOutfitDetailsOpen] = useState(false);
+  const [outfitDetails, setOutfitDetails] = useState<OutfitDetailsData | null>(null);
+  const [isLoadingOutfitDetails, setIsLoadingOutfitDetails] = useState(false);
 
   if (garments.length === 0) {
     return null;
@@ -59,6 +66,31 @@ const EventGarmentCarousel: React.FC<EventGarmentCarouselProps> = ({
 
   const handleImageError = () => {
     setLocalImageErrors((prev) => new Set([...prev, currentIndex]));
+  };
+
+  const handleViewOutfitDetails = async () => {
+    if (currentGarment.type !== "outfit" || !currentGarment.id) return;
+
+    try {
+      setIsLoadingOutfitDetails(true);
+      console.log(`📡 Fetching outfit details for ID: ${currentGarment.id}`);
+      const response = await getAssociatedItemsFromOutfit(currentGarment.id);
+      setOutfitDetails(response.data);
+      setIsOutfitDetailsOpen(true);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to fetch outfit details";
+      console.error("Failed to fetch outfit details:", error);
+      
+      if (errorMessage.includes("404") || errorMessage.includes("not found")) {
+        alert("This outfit details could not be found. It may have been deleted or doesn't have associated items yet.");
+      } else if (errorMessage.includes("session") || errorMessage.includes("Unauthorized")) {
+        alert("Your session has expired. Please log in again.");
+      } else {
+        alert("Failed to load outfit details. Please try again.");
+      }
+    } finally {
+      setIsLoadingOutfitDetails(false);
+    }
   };
 
   const hasImageError = localImageErrors.has(currentIndex);
@@ -105,6 +137,23 @@ const EventGarmentCarousel: React.FC<EventGarmentCarouselProps> = ({
             aria-label="Next garment"
           >
             <ChevronRight size={20} />
+          </button>
+        )}
+
+        {/* View Outfit Details Button (for outfits only) */}
+        {currentGarment.type === "outfit" && (
+          <button
+            onClick={handleViewOutfitDetails}
+            disabled={isLoadingOutfitDetails}
+            className="absolute top-1 left-1 bg-accent text-accent-content rounded-full p-1 hover:bg-accent/90 transition-colors z-10 disabled:opacity-50"
+            aria-label="View outfit details"
+            title="View outfit and associated items"
+          >
+            {isLoadingOutfitDetails ? (
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-accent-content"></div>
+            ) : (
+              <Eye size={14} />
+            )}
           </button>
         )}
 
@@ -169,6 +218,14 @@ const EventGarmentCarousel: React.FC<EventGarmentCarouselProps> = ({
           ))}
         </div>
       )}
+
+      {/* Outfit Details Modal */}
+      <OutfitDetailsModal
+        isOpen={isOutfitDetailsOpen}
+        onClose={() => setIsOutfitDetailsOpen(false)}
+        outfitData={outfitDetails}
+        isLoading={isLoadingOutfitDetails}
+      />
     </div>
   );
 };

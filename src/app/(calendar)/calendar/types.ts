@@ -44,6 +44,26 @@ export interface CalendarData {
   [date: string]: DayData; // key is 'YYYY-MM-DD'
 }
 
+export interface AssociatedItem {
+  id: number;
+  name: string;
+  imageFileName: string;
+  imageUrl: string;
+}
+
+export interface OutfitDetailsData {
+  id: number;
+  name: string;
+  imageFileName: string;
+  imageUrl: string;
+  associatedItems: AssociatedItem[];
+}
+
+export interface OutfitDetailsResponse {
+  data: OutfitDetailsData;
+  message: string;
+}
+
 export interface UpcomingEvent {
   date: Date;
   content: string;

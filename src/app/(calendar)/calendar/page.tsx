@@ -9,7 +9,7 @@ import {
 } from "./types";
 import { DailyForecast } from "@/app/types/weather";
 import { Header, ResponsiveNavigation } from "@/app/components";
-import { Cloud } from "lucide-react";
+import { Cloud, RefreshCw } from "lucide-react";
 import DayContentGrid from "./components/DayContentGrid";
 import CalendarWithUpcoming from "./components/CalendarWithUpcoming";
 import AddDataModal from "./components/AddDataModal";
@@ -22,6 +22,7 @@ const App: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentForecast, setCurrentForecast] = useState<
     DailyForecast | undefined
   >(undefined);
@@ -267,6 +268,24 @@ const App: React.FC = () => {
     return () => clearTimeout(saveTimeout);
   }, [calendarData, isLoading]);
 
+  const handleRefreshCalendar = async () => {
+    try {
+      setIsRefreshing(true);
+      const freshData = await fetchUserCalendar();
+      setCalendarData(freshData);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        !error.message.includes("session") &&
+        !error.message.includes("Unauthorized")
+      ) {
+        console.error("Failed to refresh calendar:", error);
+      }
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   const selectedDayData = useMemo(() => {
     const dateKey = toISODateString(selectedDate);
     return calendarData[dateKey] || { items: [], outfit: null, events: [] };
@@ -327,23 +346,37 @@ const App: React.FC = () => {
                       <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-base-content flex-1 lg:flex-none">
                         Your Calendar
                       </h1>
-                      {/* Temperature Display - Top Right */}
-                      {currentForecast && (
-                        <div className="flex items-center gap-2 bg-base-200 px-4 py-2 rounded-lg border border-base-300">
-                          <Cloud size={20} className="text-base-content/60" />
-                          <div className="text-right">
-                            <div className="text-sm font-semibold text-base-content">
-                              {Math.round(currentForecast.maxTemperature)}°F
-                            </div>
-                            <div className="text-xs text-base-content/60">
-                              {selectedDate.toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                              })}
+                      <div className="flex items-center gap-3">
+                        {/* Refresh Button */}
+                        <button
+                          onClick={handleRefreshCalendar}
+                          disabled={isRefreshing}
+                          className="p-2 rounded-lg hover:bg-base-200 transition-colors text-base-content disabled:opacity-50"
+                          title="Refresh calendar data"
+                        >
+                          <RefreshCw
+                            size={20}
+                            className={isRefreshing ? "animate-spin" : ""}
+                          />
+                        </button>
+                        {/* Temperature Display - Top Right */}
+                        {currentForecast && (
+                          <div className="flex items-center gap-2 bg-base-200 px-4 py-2 rounded-lg border border-base-300">
+                            <Cloud size={20} className="text-base-content/60" />
+                            <div className="text-right">
+                              <div className="text-sm font-semibold text-base-content">
+                                {Math.round(currentForecast.maxTemperature)}°F
+                              </div>
+                              <div className="text-xs text-base-content/60">
+                                {selectedDate.toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                })}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   </div>
 

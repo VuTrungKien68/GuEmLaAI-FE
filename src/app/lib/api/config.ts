@@ -77,6 +77,25 @@ export const API_ENDPOINTS = {
     REMOVE_OUTFIT_FROM_COLLECTION: (collectionId: number, outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/outfits/${outfitId}`,
   },
 
+    PUBLIC_COLLECTION: {
+    // Public endpoints (for all users)
+    GET_OUTFITS: `${API_BASE_URLS.BACKEND}/api/PublicCollection/outfits`,
+    GET_OUTFIT_DETAIL: (id: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/outfits/${id}`,
+    SAVE_OUTFIT_TO_WARDROBE: (id: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/outfits/${id}/save-to-wardrobe`,
+    SAVE_ITEM_TO_WARDROBE: (id: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/items/${id}/save-to-wardrobe`,
+    
+    // Admin endpoints
+    ADMIN_GET_OUTFITS: `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/outfits`,
+    ADMIN_GET_OUTFIT_DETAIL: (id: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/outfits/${id}`,
+    ADMIN_CREATE_OUTFIT: `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/outfits`,
+    ADMIN_UPDATE_OUTFIT: (id: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/outfits/${id}`,
+    ADMIN_DELETE_OUTFIT: (id: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/outfits/${id}`,
+    ADMIN_GET_OUTFIT_ITEMS: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/outfits/${outfitId}/items`,
+    ADMIN_ADD_ITEM: (outfitId: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/outfits/${outfitId}/items`,
+    ADMIN_UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/items/${itemId}`,
+    ADMIN_DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/PublicCollection/admin/items/${itemId}`,
+  },
+  
   CALENDAR: {
     GET_MY_CALENDAR: `${API_BASE_URLS.BACKEND}/api/Calendar/my-calendar-days`,
     UPDATE_CALENDAR: `${API_BASE_URLS.BACKEND}/api/Calendar/update-calendar`,

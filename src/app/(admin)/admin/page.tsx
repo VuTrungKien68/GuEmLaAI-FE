@@ -421,6 +421,40 @@ export default function AdminDashboard() {
             </table>
           </div>
         </div>
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <a
+            href="/admin/public-collection"
+            className="block bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-base-300 rounded-2xl p-6 hover:border-accent transition-all"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center">
+                <Package className="w-6 h-6 text-white" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-base-content">
+                  Public Collection
+                </h3>
+                <p className="text-base-content/60 text-sm">
+                  Manage homepage outfit displays
+                </p>
+              </div>
+              <svg
+                className="w-6 h-6 text-base-content/40"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
+            </div>
+          </a>
+        </div>
       </div>
 
       {/* Update Role Modal */}

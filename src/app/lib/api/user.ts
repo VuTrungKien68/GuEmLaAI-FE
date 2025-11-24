@@ -11,6 +11,8 @@ export interface UserProfile {
   email: string;
   profilePicture?: string;
   profilePictureUrl?: string;
+  modelPicture?: string;
+  modelPictureUrl?: string;
   bio?: string;
   height?: number;
   weight?: number;

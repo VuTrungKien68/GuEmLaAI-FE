@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import QRCode from "react-qr-code";
 import Header from "../../components/shared/Header";
-import Sidebar from "../../components/Sidebar";
+import NavigationSidebar from "../../components/NavigationSidebar";
+import ResponsiveNavigation from "../../components/ResponsiveNavigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { API_ENDPOINTS, getAuthHeaders } from "../../lib/api/config";
@@ -322,7 +323,7 @@ export default function ReferralPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex flex-col h-screen bg-base-100">
       <style>{styles}</style>
       {/* Header */}
       <Header
@@ -334,43 +335,11 @@ export default function ReferralPage() {
         onProfile={() => handleHeaderAction("profile")}
       />
 
-      <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-            onCreateSpace={() => {
-              handleSidebarAction("create-space");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto w-full scrollbar-hide">
+      {/* Main Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <NavigationSidebar />
+        <main className="flex-1">
+          <ResponsiveNavigation />
           <div className="py-4 sm:py-6 lg:py-8 px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto">
               {/* Mobile Menu Button & Page Header */}
@@ -379,12 +348,12 @@ export default function ReferralPage() {
                   {/* Mobile Menu Button */}
                   <button
                     onClick={() => setIsMobileSidebarOpen(true)}
-                    className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                    className="lg:hidden p-2 rounded-lg hover:bg-base-300 transition-colors"
                     aria-label="Open menu"
                   >
-                    <Menu size={24} className="text-gray-900" />
+                    <Menu size={24} className="text-base-content" />
                   </button>
-                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-3 sm:mb-4">
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-base-content mb-3 sm:mb-4">
                     Invite & Earn Rewards
                   </h2>
                 </div>
@@ -392,8 +361,8 @@ export default function ReferralPage() {
 
               {/* Error Message */}
               {referralError && (
-                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                  <p className="text-red-700 text-sm">
+                <div className="mb-6 p-4 bg-error/10 border border-error rounded-lg">
+                  <p className="text-error text-sm">
                     <strong>Error:</strong> {referralError}
                   </p>
                 </div>
@@ -402,15 +371,15 @@ export default function ReferralPage() {
               {/* Referral Link Card */}
               {!isVerified ? (
                 // Not Verified UI
-                <div className="bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl p-4 sm:p-6 lg:p-8 text-white mb-8 sm:mb-12 shadow-xl">
+                <div className="bg-gradient-to-r from-accent to-error rounded-2xl p-4 sm:p-6 lg:p-8 text-accent-content mb-8 sm:mb-12 shadow-xl">
                   <div className="text-center mb-6">
-                    <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-full mb-4">
-                      <Zap size={32} className="text-yellow-300" />
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-accent-content/20 rounded-full mb-4">
+                      <Zap size={32} className="text-warning" />
                     </div>
                     <h3 className="text-xl sm:text-2xl font-bold mb-2">
                       Complete Requirements to Unlock Referral Program
                     </h3>
-                    <p className="text-purple-100 text-sm sm:text-base">
+                    <p className="text-accent-content/80 text-sm sm:text-base">
                       You need to meet specific requirements to access the
                       referral features
                     </p>
@@ -419,26 +388,26 @@ export default function ReferralPage() {
                   {/* Requirements List */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                     {/* Items Requirement */}
-                    <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                    <div className="bg-accent-content/10 backdrop-blur-sm rounded-lg p-4">
                       <div className="flex items-start gap-3">
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                             (userStats?.itemsCreated || 0) >= REQUIRED_ITEMS
-                              ? "bg-green-400"
-                              : "bg-white/20"
+                              ? "bg-success"
+                              : "bg-accent-content/20"
                           }`}
                         >
                           {(userStats?.itemsCreated || 0) >= REQUIRED_ITEMS ? (
-                            <Check size={16} className="text-white" />
+                            <Check size={16} className="text-accent" />
                           ) : (
-                            <span className="text-sm font-bold text-white">
+                            <span className="text-sm font-bold text-accent-content">
                               {userStats?.itemsCreated || 0}/{REQUIRED_ITEMS}
                             </span>
                           )}
                         </div>
                         <div>
                           <p className="text-sm font-medium">Create Items</p>
-                          <p className="text-xs text-purple-100">
+                          <p className="text-xs text-accent-content/80">
                             Minimum {REQUIRED_ITEMS} items
                           </p>
                         </div>
@@ -446,20 +415,20 @@ export default function ReferralPage() {
                     </div>
 
                     {/* Outfit Requirement */}
-                    <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                    <div className="bg-accent-content/10 backdrop-blur-sm rounded-lg p-4">
                       <div className="flex items-start gap-3">
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                             (userStats?.outfitsCreated || 0) >= REQUIRED_OUTFITS
-                              ? "bg-green-400"
-                              : "bg-white/20"
+                              ? "bg-success"
+                              : "bg-accent-content/20"
                           }`}
                         >
                           {(userStats?.outfitsCreated || 0) >=
                           REQUIRED_OUTFITS ? (
-                            <Check size={16} className="text-white" />
+                            <Check size={16} className="text-accent" />
                           ) : (
-                            <span className="text-sm font-bold text-white">
+                            <span className="text-sm font-bold text-accent-content">
                               {userStats?.outfitsCreated || 0}/
                               {REQUIRED_OUTFITS}
                             </span>
@@ -467,7 +436,7 @@ export default function ReferralPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium">Create Outfits</p>
-                          <p className="text-xs text-purple-100">
+                          <p className="text-xs text-accent-content/80">
                             Minimum {REQUIRED_OUTFITS} outfits
                           </p>
                         </div>
@@ -475,21 +444,21 @@ export default function ReferralPage() {
                     </div>
 
                     {/* Virtual Try-On Requirement */}
-                    <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                    <div className="bg-accent-content/10 backdrop-blur-sm rounded-lg p-4">
                       <div className="flex items-start gap-3">
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                             (userStats?.virtualTryOnUsed || 0) >=
                             REQUIRED_VIRTUAL_TRYON
-                              ? "bg-green-400"
-                              : "bg-white/20"
+                              ? "bg-success"
+                              : "bg-accent-content/20"
                           }`}
                         >
                           {(userStats?.virtualTryOnUsed || 0) >=
                           REQUIRED_VIRTUAL_TRYON ? (
-                            <Check size={16} className="text-white" />
+                            <Check size={16} className="text-accent" />
                           ) : (
-                            <span className="text-sm font-bold text-white">
+                            <span className="text-sm font-bold text-accent-content">
                               {userStats?.virtualTryOnUsed || 0}/
                               {REQUIRED_VIRTUAL_TRYON}
                             </span>
@@ -499,7 +468,7 @@ export default function ReferralPage() {
                           <p className="text-sm font-medium">
                             Try Virtual Try-On
                           </p>
-                          <p className="text-xs text-purple-100">
+                          <p className="text-xs text-accent-content/80">
                             Minimum {REQUIRED_VIRTUAL_TRYON} times
                           </p>
                         </div>
@@ -509,26 +478,26 @@ export default function ReferralPage() {
                 </div>
               ) : (
                 // Verified UI - Show referral link
-                <div className="bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl p-4 sm:p-6 lg:p-8 text-white mb-8 sm:mb-12 shadow-xl">
+                <div className="bg-gradient-to-r from-accent to-error rounded-2xl p-4 sm:p-6 lg:p-8 text-accent-content mb-8 sm:mb-12 shadow-xl">
                   <div className="mb-4 sm:mb-6">
-                    <p className="text-purple-100 text-xs sm:text-sm mb-2 font-medium">
+                    <p className="text-accent-content/80 text-xs sm:text-sm mb-2 font-medium">
                       YOUR REFERRAL LINK
                     </p>
                     {isLoadingReferral ? (
-                      <div className="flex items-center justify-center gap-2 bg-white/20 backdrop-blur-sm rounded-lg p-3 sm:p-4 min-h-12">
-                        <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
-                        <span className="text-sm text-purple-100">
+                      <div className="flex items-center justify-center gap-2 bg-accent-content/20 backdrop-blur-sm rounded-lg p-3 sm:p-4 min-h-12">
+                        <div className="animate-spin h-4 w-4 border-2 border-accent-content border-t-transparent rounded-full"></div>
+                        <span className="text-sm text-accent-content/80">
                           Loading referral code...
                         </span>
                       </div>
                     ) : (
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-white/20 backdrop-blur-sm rounded-lg p-3 sm:p-4">
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-accent-content/20 backdrop-blur-sm rounded-lg p-3 sm:p-4">
                         <code className="text-xs sm:text-sm font-mono flex-1 truncate">
                           {referralLink}
                         </code>
                         <button
                           onClick={handleCopyLink}
-                          className="flex items-center justify-center sm:justify-start space-x-2 bg-white/30 hover:bg-white/40 px-3 sm:px-4 py-2 rounded-lg transition-colors text-sm sm:text-base whitespace-nowrap"
+                          className="flex items-center justify-center sm:justify-start space-x-2 bg-accent-content/30 hover:bg-accent-content/40 px-3 sm:px-4 py-2 rounded-lg transition-colors text-sm sm:text-base whitespace-nowrap"
                         >
                           {copied ? (
                             <>
@@ -550,7 +519,7 @@ export default function ReferralPage() {
                     <button
                       onClick={handleShareLink}
                       disabled={isLoadingReferral}
-                      className="flex items-center justify-center space-x-2 bg-white/30 hover:bg-white/40 px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-medium transition-colors text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex items-center justify-center space-x-2 bg-accent-content/30 hover:bg-accent-content/40 px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-medium transition-colors text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Share2 size={18} className="sm:w-5 sm:h-5" />
                       <span>Share Link</span>
@@ -558,7 +527,7 @@ export default function ReferralPage() {
                     <button
                       onClick={() => setShowQRModal(true)}
                       disabled={isLoadingReferral}
-                      className="flex items-center justify-center space-x-2 bg-white text-purple-600 hover:bg-gray-100 px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-medium transition-colors text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex items-center justify-center space-x-2 bg-accent-content text-accent hover:bg-accent-content/90 px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-medium transition-colors text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Zap size={18} className="sm:w-5 sm:h-5" />
                       <span>View QR Code</span>
@@ -568,27 +537,27 @@ export default function ReferralPage() {
               )}
 
               {/* User Stats Card */}
-              <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6 lg:p-8 mb-8 sm:mb-12 shadow-sm">
+              <div className="bg-base-200 rounded-2xl border border-base-300 p-4 sm:p-6 lg:p-8 mb-8 sm:mb-12 shadow-sm">
                 <div className="mb-6">
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-2">
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-base-content mb-2">
                     Your Activity
                   </h2>
                 </div>
 
                 {isLoadingStats ? (
                   <div className="flex items-center justify-center py-12">
-                    <div className="animate-spin h-8 w-8 border-3 border-purple-200 border-t-purple-600 rounded-full"></div>
+                    <div className="animate-spin h-8 w-8 border-3 border-base-300 border-t-accent rounded-full"></div>
                   </div>
                 ) : statsError ? (
-                  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                    <p className="text-yellow-700 text-sm">{statsError}</p>
+                  <div className="p-4 bg-warning/10 border border-warning rounded-lg">
+                    <p className="text-warning text-sm">{statsError}</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
                     {/* Items Card */}
-                    <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
+                    <div className="bg-gradient-to-br from-blue-500/10 to-blue-600/10 rounded-xl p-6 border border-blue-200/30">
                       <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-gray-700 font-semibold text-sm sm:text-base">
+                        <h3 className="text-base-content font-semibold text-sm sm:text-base">
                           Items Created
                         </h3>
                         <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
@@ -599,11 +568,11 @@ export default function ReferralPage() {
                         <p className="text-3xl sm:text-4xl font-bold text-blue-600">
                           {userStats?.itemsCreated || 0}
                         </p>
-                        <p className="text-xs sm:text-sm text-gray-600">
+                        <p className="text-xs sm:text-sm text-base-content/60">
                           items
                         </p>
                       </div>
-                      <p className="text-xs text-gray-600 mt-3">
+                      <p className="text-xs text-base-content/60 mt-3">
                         {userStats && userStats.itemsCreated >= REQUIRED_ITEMS
                           ? "✓ Requirement met"
                           : `${
@@ -613,9 +582,9 @@ export default function ReferralPage() {
                     </div>
 
                     {/* Outfits Card */}
-                    <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
+                    <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/10 rounded-xl p-6 border border-purple-200/30">
                       <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-gray-700 font-semibold text-sm sm:text-base">
+                        <h3 className="text-base-content font-semibold text-sm sm:text-base">
                           Outfits Created
                         </h3>
                         <div className="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center">
@@ -626,11 +595,11 @@ export default function ReferralPage() {
                         <p className="text-3xl sm:text-4xl font-bold text-purple-600">
                           {userStats?.outfitsCreated || 0}
                         </p>
-                        <p className="text-xs sm:text-sm text-gray-600">
+                        <p className="text-xs sm:text-sm text-base-content/60">
                           outfits
                         </p>
                       </div>
-                      <p className="text-xs text-gray-600 mt-3">
+                      <p className="text-xs text-base-content/60 mt-3">
                         {userStats &&
                         userStats.outfitsCreated >= REQUIRED_OUTFITS
                           ? "✓ Requirement met"
@@ -642,9 +611,9 @@ export default function ReferralPage() {
                     </div>
 
                     {/* Virtual Try-On Card */}
-                    <div className="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-6 border border-pink-200">
+                    <div className="bg-gradient-to-br from-pink-500/10 to-pink-600/10 rounded-xl p-6 border border-pink-200/30">
                       <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-gray-700 font-semibold text-sm sm:text-base">
+                        <h3 className="text-base-content font-semibold text-sm sm:text-base">
                           Virtual Try-On Used
                         </h3>
                         <div className="w-10 h-10 bg-pink-500 rounded-lg flex items-center justify-center">
@@ -655,11 +624,11 @@ export default function ReferralPage() {
                         <p className="text-3xl sm:text-4xl font-bold text-pink-600">
                           {userStats?.virtualTryOnUsed || 0}
                         </p>
-                        <p className="text-xs sm:text-sm text-gray-600">
+                        <p className="text-xs sm:text-sm text-base-content/60">
                           times
                         </p>
                       </div>
-                      <p className="text-xs text-gray-600 mt-3">
+                      <p className="text-xs text-base-content/60 mt-3">
                         {userStats &&
                         userStats.virtualTryOnUsed >= REQUIRED_VIRTUAL_TRYON
                           ? "✓ Requirement met"
@@ -676,85 +645,91 @@ export default function ReferralPage() {
               {/* Stats Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-6 mb-8 sm:mb-12">
                 {/* Total Referrals */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="bg-base-200 rounded-xl border border-base-300 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-gray-600 text-xs sm:text-sm font-medium">
+                    <p className="text-base-content/60 text-xs sm:text-sm font-medium">
                       Total Referrals
                     </p>
-                    <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center">
+                    <div className="w-10 h-10 bg-blue-500/10 rounded-lg flex items-center justify-center">
                       <Users className="w-5 h-5 text-blue-500" />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  <p className="text-2xl sm:text-3xl font-bold text-base-content">
                     {referralStats.totalReferrals}
                   </p>
-                  <p className="text-xs text-gray-500 mt-2">All time</p>
+                  <p className="text-xs text-base-content/60 mt-2">All time</p>
                 </div>
 
                 {/* Completed Referrals */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="bg-base-200 rounded-xl border border-base-300 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-gray-600 text-xs sm:text-sm font-medium">
+                    <p className="text-base-content/60 text-xs sm:text-sm font-medium">
                       Completed
                     </p>
-                    <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center">
-                      <Check className="w-5 h-5 text-green-500" />
+                    <div className="w-10 h-10 bg-success/10 rounded-lg flex items-center justify-center">
+                      <Check className="w-5 h-5 text-success" />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  <p className="text-2xl sm:text-3xl font-bold text-base-content">
                     {referralStats.completedReferrals}
                   </p>
-                  <p className="text-xs text-gray-500 mt-2">Active referrals</p>
+                  <p className="text-xs text-base-content/60 mt-2">
+                    Active referrals
+                  </p>
                 </div>
 
                 {/* Pending Referrals */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="bg-base-200 rounded-xl border border-base-300 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-gray-600 text-xs sm:text-sm font-medium">
+                    <p className="text-base-content/60 text-xs sm:text-sm font-medium">
                       Pending
                     </p>
-                    <div className="w-10 h-10 bg-yellow-50 rounded-lg flex items-center justify-center">
-                      <TrendingUp className="w-5 h-5 text-yellow-500" />
+                    <div className="w-10 h-10 bg-warning/10 rounded-lg flex items-center justify-center">
+                      <TrendingUp className="w-5 h-5 text-warning" />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  <p className="text-2xl sm:text-3xl font-bold text-base-content">
                     {referralStats.pendingReferrals}
                   </p>
-                  <p className="text-xs text-gray-500 mt-2">
+                  <p className="text-xs text-base-content/60 mt-2">
                     Awaiting activation
                   </p>
                 </div>
 
                 {/* Credits Earned */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="bg-base-200 rounded-xl border border-base-300 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-gray-600 text-xs sm:text-sm font-medium">
+                    <p className="text-base-content/60 text-xs sm:text-sm font-medium">
                       Credits Earned
                     </p>
-                    <div className="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center">
-                      <Zap className="w-5 h-5 text-purple-500" />
+                    <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center">
+                      <Zap className="w-5 h-5 text-accent" />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  <p className="text-2xl sm:text-3xl font-bold text-base-content">
                     {referralStats.creditsEarned}
                   </p>
-                  <p className="text-xs text-gray-500 mt-2">Total earned</p>
+                  <p className="text-xs text-base-content/60 mt-2">
+                    Total earned
+                  </p>
                 </div>
 
                 {/* Per Referral Bonus */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="bg-base-200 rounded-xl border border-base-300 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-gray-600 text-xs sm:text-sm font-medium">
+                    <p className="text-base-content/60 text-xs sm:text-sm font-medium">
                       Per Referral
                     </p>
-                    <div className="w-10 h-10 bg-pink-50 rounded-lg flex items-center justify-center">
+                    <div className="w-10 h-10 bg-pink-500/10 rounded-lg flex items-center justify-center">
                       <Gift className="w-5 h-5 text-pink-500" />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  <p className="text-2xl sm:text-3xl font-bold text-base-content">
                     {referralStats.referralBonus}
                   </p>
-                  <p className="text-xs text-gray-500 mt-2">Credits/person</p>
+                  <p className="text-xs text-base-content/60 mt-2">
+                    Credits/person
+                  </p>
                 </div>
               </div>
 
@@ -816,16 +791,16 @@ export default function ReferralPage() {
               </div> */}
 
               {/* Referral History / Rewards Section */}
-              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+              <div className="bg-base-200 rounded-xl border border-base-300 overflow-hidden shadow-sm">
                 {/* Tabs */}
-                <div className="border-b border-gray-200 px-4 sm:px-6 py-3 sm:py-4 overflow-x-auto">
+                <div className="border-b border-base-300 px-4 sm:px-6 py-3 sm:py-4 overflow-x-auto">
                   <div className="flex space-x-6 sm:space-x-8 min-w-max">
                     <button
                       onClick={() => setActiveTab("overview")}
                       className={`pb-3 px-1 font-medium text-xs sm:text-sm border-b-2 transition-colors whitespace-nowrap ${
                         activeTab === "overview"
-                          ? "text-cyan-600 border-cyan-600"
-                          : "text-gray-600 border-transparent hover:text-gray-900"
+                          ? "text-accent border-accent"
+                          : "text-base-content/60 border-transparent hover:text-base-content"
                       }`}
                     >
                       Referral History
@@ -834,8 +809,8 @@ export default function ReferralPage() {
                       onClick={() => setActiveTab("history")}
                       className={`pb-3 px-1 font-medium text-xs sm:text-sm border-b-2 transition-colors whitespace-nowrap ${
                         activeTab === "history"
-                          ? "text-cyan-600 border-cyan-600"
-                          : "text-gray-600 border-transparent hover:text-gray-900"
+                          ? "text-accent border-accent"
+                          : "text-base-content/60 border-transparent hover:text-base-content"
                       }`}
                     >
                       Rewards Tracker
@@ -850,83 +825,68 @@ export default function ReferralPage() {
                       {referees && referees.length > 0 ? (
                         <table className="w-full text-xs sm:text-sm">
                           <thead>
-                            <tr className="border-b border-gray-200">
-                              <th className="text-left py-3 px-2 sm:px-4 font-semibold text-gray-700">
+                            <tr className="border-b border-base-300">
+                              <th className="text-left py-3 px-2 sm:px-4 font-semibold text-base-content">
                                 Name
                               </th>
-                              <th className="text-left py-3 px-2 sm:px-4 font-semibold text-gray-700 hidden md:table-cell">
+                              <th className="text-left py-3 px-2 sm:px-4 font-semibold text-base-content hidden md:table-cell">
                                 Date Joined
                               </th>
-                              <th className="text-left py-3 px-2 sm:px-4 font-semibold text-gray-700">
+                              <th className="text-left py-3 px-2 sm:px-4 font-semibold text-base-content">
                                 Status
                               </th>
-                              <th className="text-right py-3 px-2 sm:px-4 font-semibold text-gray-700">
+                              <th className="text-right py-3 px-2 sm:px-4 font-semibold text-base-content">
                                 Credits
                               </th>
                             </tr>
                           </thead>
                           <tbody>
-                            {referees.map((referee) => {
-                              // Debug: Log each referee's data
-                              console.log(`Referee: ${referee.refereeName}`, {
-                                refereeId: referee.refereeId,
-                                refereeName: referee.refereeName,
-                                refereeStatus: referee.refereeStatus,
-                                createDate: referee.createDate,
-                                createDateType: typeof referee.createDate,
-                                parsedDate: new Date(referee.createDate),
-                                isValidDate: !isNaN(
-                                  new Date(referee.createDate).getTime()
-                                ),
-                              });
-
-                              return (
-                                <tr
-                                  key={referee.refereeId}
-                                  className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
-                                >
-                                  <td className="py-3 px-2 sm:px-4">
-                                    <p className="font-medium text-gray-900 truncate">
-                                      {referee.refereeName}
-                                    </p>
-                                  </td>
-                                  <td className="py-3 px-2 sm:px-4 text-gray-600 hidden md:table-cell">
-                                    <p className="text-xs sm:text-sm">
-                                      {parseDateString(
-                                        referee.createDate
-                                      ).toLocaleDateString()}
-                                    </p>
-                                  </td>
-                                  <td className="py-3 px-2 sm:px-4">
-                                    <span
-                                      className={`inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                                        referee.refereeStatus === "Completed"
-                                          ? "bg-green-50 text-green-700"
-                                          : "bg-yellow-50 text-yellow-700"
-                                      }`}
-                                    >
-                                      {referee.refereeStatus}
-                                    </span>
-                                  </td>
-                                  <td className="py-3 px-2 sm:px-4 text-right">
-                                    <p className="font-semibold text-gray-900">
-                                      {referee.refereeStatus === "Completed"
-                                        ? "+50"
-                                        : "-"}
-                                    </p>
-                                  </td>
-                                </tr>
-                              );
-                            })}
+                            {referees.map((referee) => (
+                              <tr
+                                key={referee.refereeId}
+                                className="border-b border-base-300 hover:bg-base-300 transition-colors"
+                              >
+                                <td className="py-3 px-2 sm:px-4">
+                                  <p className="font-medium text-base-content truncate">
+                                    {referee.refereeName}
+                                  </p>
+                                </td>
+                                <td className="py-3 px-2 sm:px-4 text-base-content/60 hidden md:table-cell">
+                                  <p className="text-xs sm:text-sm">
+                                    {parseDateString(
+                                      referee.createDate
+                                    ).toLocaleDateString()}
+                                  </p>
+                                </td>
+                                <td className="py-3 px-2 sm:px-4">
+                                  <span
+                                    className={`inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
+                                      referee.refereeStatus === "Completed"
+                                        ? "bg-success/10 text-success"
+                                        : "bg-warning/10 text-warning"
+                                    }`}
+                                  >
+                                    {referee.refereeStatus}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-2 sm:px-4 text-right">
+                                  <p className="font-semibold text-base-content">
+                                    {referee.refereeStatus === "Completed"
+                                      ? "+50"
+                                      : "-"}
+                                  </p>
+                                </td>
+                              </tr>
+                            ))}
                           </tbody>
                         </table>
                       ) : (
                         <div className="py-12 text-center">
-                          <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-gray-600 font-medium mb-1">
+                          <Users className="w-12 h-12 text-base-content/20 mx-auto mb-3" />
+                          <p className="text-base-content/60 font-medium mb-1">
                             No referrals yet
                           </p>
-                          <p className="text-gray-500 text-sm">
+                          <p className="text-base-content/50 text-sm">
                             Share your referral link to start earning rewards!
                           </p>
                         </div>
@@ -936,18 +896,18 @@ export default function ReferralPage() {
 
                   {activeTab === "history" && (
                     <div className="space-y-3 sm:space-y-4">
-                      <div className="bg-gradient-to-r from-cyan-50 to-blue-50 rounded-lg p-4 sm:p-6 border border-cyan-200">
-                        <p className="text-xs sm:text-sm text-gray-600 mb-2">
+                      <div className="bg-gradient-to-r from-accent/10 to-error/10 rounded-lg p-4 sm:p-6 border border-accent/20">
+                        <p className="text-xs sm:text-sm text-base-content/60 mb-2">
                           Total Rewards This Month
                         </p>
-                        <p className="text-2xl sm:text-3xl font-bold text-cyan-600">
+                        <p className="text-2xl sm:text-3xl font-bold text-accent">
                           +
                           {referees.filter(
                             (r) => r.refereeStatus === "Completed"
                           ).length * 50}{" "}
                           credits
                         </p>
-                        <p className="text-xs text-gray-500 mt-2">
+                        <p className="text-xs text-base-content/60 mt-2">
                           From{" "}
                           {
                             referees.filter(
@@ -964,24 +924,24 @@ export default function ReferralPage() {
                           .map((referee) => (
                             <div
                               key={referee.refereeId}
-                              className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 rounded-lg border border-gray-200"
+                              className="flex items-center justify-between p-3 sm:p-4 bg-base-300 rounded-lg border border-base-300"
                             >
                               <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
-                                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
-                                  <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-accent to-error rounded-full flex items-center justify-center flex-shrink-0">
+                                  <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-accent-content" />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="font-medium text-gray-900 text-sm truncate">
+                                  <p className="font-medium text-base-content text-sm truncate">
                                     {referee.refereeName}
                                   </p>
-                                  <p className="text-xs text-gray-500">
+                                  <p className="text-xs text-base-content/60">
                                     {parseDateString(
                                       referee.createDate
                                     ).toLocaleDateString()}
                                   </p>
                                 </div>
                               </div>
-                              <p className="text-base sm:text-lg font-bold text-green-600 flex-shrink-0">
+                              <p className="text-base sm:text-lg font-bold text-success flex-shrink-0">
                                 +50
                               </p>
                             </div>
@@ -991,11 +951,11 @@ export default function ReferralPage() {
                       {referees.filter((r) => r.refereeStatus === "Completed")
                         .length === 0 && (
                         <div className="py-8 text-center">
-                          <Gift className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-gray-600 font-medium mb-1">
+                          <Gift className="w-12 h-12 text-base-content/20 mx-auto mb-3" />
+                          <p className="text-base-content/60 font-medium mb-1">
                             No completed referrals yet
                           </p>
-                          <p className="text-gray-500 text-sm">
+                          <p className="text-base-content/50 text-sm">
                             Your rewards will appear here once your referrals
                             are completed.
                           </p>
@@ -1007,8 +967,8 @@ export default function ReferralPage() {
               </div>
 
               {/* FAQ Section */}
-              <div className="mt-8 sm:mt-12 bg-white rounded-xl border border-gray-200 p-4 sm:p-6 lg:p-8 shadow-sm">
-                <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-6 sm:mb-8">
+              <div className="mt-8 sm:mt-12 bg-base-200 rounded-xl border border-base-300 p-4 sm:p-6 lg:p-8 shadow-sm">
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-base-content mb-6 sm:mb-8">
                   Frequently Asked Questions
                 </h2>
                 <div className="join join-vertical w-full">
@@ -1031,14 +991,14 @@ export default function ReferralPage() {
                   ].map((item, index) => (
                     <div
                       key={index}
-                      className="collapse collapse-plus join-item border border-gray-200"
+                      className="collapse collapse-plus join-item border border-base-300"
                     >
                       <input type="radio" name="faq-accordion" />
-                      <div className="collapse-title text-base sm:text-lg font-semibold text-gray-900">
+                      <div className="collapse-title text-base sm:text-lg font-semibold text-base-content">
                         {item.question}
                       </div>
                       <div className="collapse-content">
-                        <p className="text-gray-600 text-sm sm:text-base pt-2">
+                        <p className="text-base-content/70 text-sm sm:text-base pt-2">
                           {item.answer}
                         </p>
                       </div>
@@ -1058,24 +1018,24 @@ export default function ReferralPage() {
           onClick={() => setShowQRModal(false)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl w-full max-w-md p-4 sm:p-6 lg:p-8"
+            className="bg-base-200 rounded-xl shadow-2xl w-full max-w-md p-4 sm:p-6 lg:p-8 border border-base-300"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between mb-4 sm:mb-6">
-              <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
+              <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-base-content">
                 Your Referral QR Code
               </h3>
               <button
                 onClick={() => setShowQRModal(false)}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                className="text-base-content/40 hover:text-base-content/60 transition-colors p-1"
               >
                 <X size={24} />
               </button>
             </div>
 
             {/* QR Code Container */}
-            <div className="bg-white border-2 border-gray-200 rounded-lg p-4 sm:p-6 mb-4 sm:mb-6 flex justify-center overflow-auto">
+            <div className="bg-base-100 border-2 border-base-300 rounded-lg p-4 sm:p-6 mb-4 sm:mb-6 flex justify-center overflow-auto">
               <QRCode
                 id="qr-code-svg"
                 value={referralLink}
@@ -1087,11 +1047,11 @@ export default function ReferralPage() {
             </div>
 
             {/* Referral Link Display */}
-            <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-gray-50 rounded-lg">
-              <p className="text-xs text-gray-600 mb-2 font-medium">
+            <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-base-300 rounded-lg">
+              <p className="text-xs text-base-content/60 mb-2 font-medium">
                 REFERRAL LINK
               </p>
-              <p className="text-xs sm:text-sm font-mono text-gray-900 break-all">
+              <p className="text-xs sm:text-sm font-mono text-base-content break-all">
                 {referralLink}
               </p>
             </div>
@@ -1100,21 +1060,21 @@ export default function ReferralPage() {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={handleDownloadQR}
-                className="flex items-center justify-center space-x-2 flex-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600 px-4 py-2 sm:py-3 rounded-lg font-medium transition-all text-sm sm:text-base"
+                className="flex items-center justify-center space-x-2 flex-1 bg-gradient-to-r from-accent to-error text-accent-content hover:shadow-lg px-4 py-2 sm:py-3 rounded-lg font-medium transition-all text-sm sm:text-base hover:scale-105"
               >
                 <Download size={18} />
                 <span>Download QR</span>
               </button>
               <button
                 onClick={() => setShowQRModal(false)}
-                className="flex items-center justify-center space-x-2 flex-1 bg-gray-100 text-gray-900 hover:bg-gray-200 px-4 py-2 sm:py-3 rounded-lg font-medium transition-colors text-sm sm:text-base"
+                className="flex items-center justify-center space-x-2 flex-1 bg-base-300 text-base-content hover:bg-base-300/80 px-4 py-2 sm:py-3 rounded-lg font-medium transition-colors text-sm sm:text-base"
               >
                 <span>Close</span>
               </button>
             </div>
 
             {/* Info Text */}
-            <p className="text-xs text-gray-500 text-center mt-4">
+            <p className="text-xs text-base-content/60 text-center mt-4">
               Share this QR code with friends. They can scan it to join with
               your referral code.
             </p>

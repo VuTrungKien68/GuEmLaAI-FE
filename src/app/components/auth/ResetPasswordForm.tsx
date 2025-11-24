@@ -8,13 +8,17 @@ interface ResetPasswordFormProps {
   redirectDelay?: number;
 }
 
-export const ResetPasswordForm = ({ redirectDelay = 3 }: ResetPasswordFormProps) => {
+export const ResetPasswordForm = ({
+  redirectDelay = 3,
+}: ResetPasswordFormProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(redirectDelay);
 
@@ -52,8 +56,8 @@ export const ResetPasswordForm = ({ redirectDelay = 3 }: ResetPasswordFormProps)
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          id,                // Guid Id from URL
-          validator,         // plain validator from URL
+          id, // Guid Id from URL
+          validator, // plain validator from URL
           newPassword,
           confirmPassword,
         }),
@@ -76,7 +80,9 @@ export const ResetPasswordForm = ({ redirectDelay = 3 }: ResetPasswordFormProps)
         const errorText = await response.text();
         try {
           const errorData = JSON.parse(errorText);
-          setErrorMessage(errorData.message || errorData.title || "Password reset failed");
+          setErrorMessage(
+            errorData.message || errorData.title || "Password reset failed"
+          );
         } catch {
           setErrorMessage(errorText || "Password reset failed");
         }
@@ -91,18 +97,16 @@ export const ResetPasswordForm = ({ redirectDelay = 3 }: ResetPasswordFormProps)
   };
 
   return (
-    <div className="bg-white p-8 rounded-lg shadow-lg max-w-md mx-auto">
+    <div className="bg-base-200 p-8 rounded-3xl shadow-lg border border-base-300 max-w-md mx-auto">
       {status !== "success" && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* <h2 className="text-xl font-semibold text-center">Reset Your Password</h2> */}
-
           <div>
             <input
               type="password"
               placeholder="New password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full border p-2 rounded-lg"
+              className="w-full bg-base-100 border border-base-300 p-3 rounded-lg text-base-content placeholder-base-content/50 focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
               required
               minLength={6}
             />
@@ -114,19 +118,17 @@ export const ResetPasswordForm = ({ redirectDelay = 3 }: ResetPasswordFormProps)
               placeholder="Confirm new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full border p-2 rounded-lg"
+              className="w-full bg-base-100 border border-base-300 p-3 rounded-lg text-base-content placeholder-base-content/50 focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
               required
             />
           </div>
 
-          {errorMessage && (
-            <p className="text-red-600 text-sm">{errorMessage}</p>
-          )}
+          {errorMessage && <p className="text-error text-sm">{errorMessage}</p>}
 
           <button
             type="submit"
             disabled={status === "loading"}
-            className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-accent to-error text-accent-content py-3 rounded-lg font-medium hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-base-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105"
           >
             {status === "loading" ? "Resetting..." : "Reset Password"}
           </button>
@@ -134,7 +136,7 @@ export const ResetPasswordForm = ({ redirectDelay = 3 }: ResetPasswordFormProps)
       )}
 
       {status === "success" && (
-        <p className="text-green-600 font-medium text-center">
+        <p className="text-success font-medium text-center">
           Password reset successfully! Redirecting to login in {countdown}s...
         </p>
       )}

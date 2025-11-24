@@ -1,6 +1,8 @@
 "use client";
 
-import { Header, Sidebar } from "../../components";
+import { Header } from "../../components";
+import NavigationSidebar from "../../components/NavigationSidebar";
+import ResponsiveNavigation from "../../components/ResponsiveNavigation";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -12,6 +14,8 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useSidebar } from "../../contexts/SidebarContext";
+import { useTheme } from "../../contexts/ThemeContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import CreateBoardModal from "./components/CreateBoardModal";
 import BoardCard from "./components/BoardCard";
@@ -162,9 +166,17 @@ const sampleBoards = [
 
 export default function WardrobePage() {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isMobile, isDesktop } = useResponsive();
+
+  // Theme helper functions
+  const getTextColor = (isDark: boolean): string =>
+    isDark ? "text-gray-100" : "text-gray-900";
+
+  const getSecondaryTextColor = (isDark: boolean): string =>
+    isDark ? "text-gray-300" : "text-gray-600";
   const [activeTab, setActiveTab] = useState<
     "Items" | "Outfits" | "Boards" | "Collections"
   >("Items");
@@ -189,11 +201,16 @@ export default function WardrobePage() {
   const [showEditItemModal, setShowEditItemModal] = useState(false);
   // Collection states
   const [collections, setCollections] = useState<Collection[]>([]);
-  const [selectedCollection, setSelectedCollection] = useState<Collection | null>(null);
-  const [showCreateCollectionModal, setShowCreateCollectionModal] = useState(false);
+  const [selectedCollection, setSelectedCollection] =
+    useState<Collection | null>(null);
+  const [showCreateCollectionModal, setShowCreateCollectionModal] =
+    useState(false);
   const [showEditCollectionModal, setShowEditCollectionModal] = useState(false);
-  const [showCollectionDetailModal, setShowCollectionDetailModal] = useState(false);
-  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null);
+  const [showCollectionDetailModal, setShowCollectionDetailModal] =
+    useState(false);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<
+    number | null
+  >(null);
   // Pagination states for Items
   const [itemsPageNumber, setItemsPageNumber] = useState(1);
   const [itemsTotalPages, setItemsTotalPages] = useState(1);
@@ -263,7 +280,12 @@ export default function WardrobePage() {
   // Handle tab query parameter
   useEffect(() => {
     const tab = searchParams.get("tab");
-    if (tab === "Items" || tab === "Outfits" || tab === "Boards" || tab === "Collections") {
+    if (
+      tab === "Items" ||
+      tab === "Outfits" ||
+      tab === "Boards" ||
+      tab === "Collections"
+    ) {
       setActiveTab(tab);
     }
   }, [searchParams]);
@@ -732,7 +754,10 @@ export default function WardrobePage() {
   };
 
   // Filter and Search Bar Component (reusable for each tab)
-  const renderFilterBar = (showCreateButton: boolean = false, showFavoriteFilter: boolean = true) => (
+  const renderFilterBar = (
+    showCreateButton: boolean = false,
+    showFavoriteFilter: boolean = true
+  ) => (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between mb-4 sm:mb-6 gap-3 sm:gap-4">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
         {/* Filter Buttons */}
@@ -801,36 +826,36 @@ export default function WardrobePage() {
               />
 
               {/* Dropdown Content */}
-              <div className="absolute right-0 sm:right-0 left-0 sm:left-auto top-full mt-2 w-full sm:w-56 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-20">
+              <div className="absolute right-0 sm:right-0 left-0 sm:left-auto top-full mt-2 w-full sm:w-56 bg-base-200 rounded-2xl shadow-xl border border-base-300 overflow-hidden z-20">
                 <button
                   onClick={handleAddItems}
-                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100"
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-base-300 transition-colors border-b border-base-300"
                 >
-                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                  <span className="text-sm sm:text-base font-medium text-base-content">
                     Add items
                   </span>
                 </button>
                 <button
                   onClick={handleCreateOutfit}
-                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100"
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-base-300 transition-colors border-b border-base-300"
                 >
-                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                  <span className="text-sm sm:text-base font-medium text-base-content">
                     Create an outfit
                   </span>
                 </button>
                 <button
                   onClick={handleCreateCollection}
-                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors border-b border-gray-100"
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-base-300 transition-colors border-b border-base-300"
                 >
-                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                  <span className="text-sm sm:text-base font-medium text-base-content">
                     Create a collection
                   </span>
                 </button>
                 <button
                   onClick={handleCreateBoard}
-                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-gray-50 transition-colors"
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 text-left hover:bg-base-300 transition-colors"
                 >
-                  <span className="text-sm sm:text-base font-medium text-gray-900">
+                  <span className="text-sm sm:text-base font-medium text-base-content">
                     Create a board
                   </span>
                 </button>
@@ -842,55 +867,18 @@ export default function WardrobePage() {
     </div>
   );
 
+  const { isMinimized } = useSidebar();
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="flex flex-col h-screen bg-base-100">
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
-      <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-            onCreateSpace={() => {
-              handleSidebarAction("create-space");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto bg-white w-full">
+      {/* Main Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <NavigationSidebar />
+        <main className="flex-1 bg-base-100">
+          <ResponsiveNavigation />
           <Container maxWidth="xl" className="py-4 sm:py-6 lg:py-8">
             {/* Mobile Menu Button & Page Header */}
             <div className="mb-6 sm:mb-8">
@@ -898,37 +886,37 @@ export default function WardrobePage() {
                 {/* Mobile Menu Button */}
                 <button
                   onClick={() => setIsMobileSidebarOpen(true)}
-                  className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                  className="lg:hidden p-2 rounded-lg hover:bg-base-300 transition-colors"
                   aria-label="Open menu"
                 >
-                  <Menu size={24} className="text-gray-900" />
+                  <Menu size={24} className="text-base-content" />
                 </button>
 
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 flex-1 lg:flex-none">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-base-content flex-1 lg:flex-none">
                   Your Wardrobe
                 </h1>
               </div>
             </div>
 
             {/* Tabs Navigation */}
-            <div className="mb-4 sm:mb-6 border-b border-gray-200 overflow-x-auto">
+            <div className="mb-4 sm:mb-6 border-b border-base-300 overflow-x-auto">
               <div className="flex items-center space-x-4 sm:space-x-8 min-w-max">
                 <button
                   onClick={() => setActiveTab("Items")}
-                  className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                  className={`pb-3 px-1 text-sm sm:text-base-content font-semibold border-b-2 transition-colors whitespace-nowrap ${
                     activeTab === "Items"
-                      ? "border-black text-black"
-                      : "border-transparent text-gray-600 hover:text-gray-900"
+                      ? "border-accent text-accent"
+                      : "border-transparent text-base-content/60 hover:text-base-content"
                   }`}
                 >
                   Items
                 </button>
                 <button
                   onClick={() => setActiveTab("Outfits")}
-                  className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                  className={`pb-3 px-1 text-sm sm:text-base-content font-semibold border-b-2 transition-colors whitespace-nowrap ${
                     activeTab === "Outfits"
-                      ? "border-black text-black"
-                      : "border-transparent text-gray-600 hover:text-gray-900"
+                      ? "border-accent text-accent"
+                      : "border-transparent text-base-content/60 hover:text-base-content"
                   }`}
                 >
                   Outfits
@@ -937,8 +925,8 @@ export default function WardrobePage() {
                   onClick={() => setActiveTab("Collections")}
                   className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
                     activeTab === "Collections"
-                      ? "border-black text-black"
-                      : "border-transparent text-gray-600 hover:text-gray-900"
+                      ? "border-accent text-accent"
+                      : "border-transparent text-base-content/60 hover:text-base-content"
                   }`}
                 >
                   Collections
@@ -947,8 +935,8 @@ export default function WardrobePage() {
                   onClick={() => setActiveTab("Boards")}
                   className={`pb-3 px-1 text-sm sm:text-base font-semibold border-b-2 transition-colors whitespace-nowrap ${
                     activeTab === "Boards"
-                      ? "border-black text-black"
-                      : "border-transparent text-gray-600 hover:text-gray-900"
+                      ? "border-accent text-accent"
+                      : "border-transparent text-base-content/60 hover:text-base-content"
                   }`}
                 >
                   Boards
@@ -981,10 +969,10 @@ export default function WardrobePage() {
               </Grid>
             ) : error ? (
               <div className="flex items-center justify-center py-16">
-                <div className="max-w-md mx-auto text-center p-6 bg-blue-50 rounded-xl border border-blue-200">
-                  <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="max-w-md mx-auto text-center p-6 bg-error/10 rounded-xl border border-error">
+                  <div className="w-16 h-16 bg-error/20 rounded-full flex items-center justify-center mx-auto mb-4">
                     <svg
-                      className="w-8 h-8 text-blue-600"
+                      className="w-8 h-8 text-error"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -997,17 +985,17 @@ export default function WardrobePage() {
                       />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  <h3 className="text-lg font-semibold text-base-content mb-2">
                     Error Loading Boards
                   </h3>
-                  <p className="text-sm text-gray-600 mb-4">{error}</p>
+                  <p className="text-sm text-base-content/60 mb-4">{error}</p>
                   <button
                     onClick={() => window.location.reload()}
-                    className="px-6 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg font-medium transition-colors shadow-md hover:shadow-lg"
+                    className="px-6 py-2 bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 text-accent-content rounded-lg font-medium transition-colors shadow-md hover:shadow-lg"
                   >
                     Retry
                   </button>
-                  <p className="text-xs text-gray-500 mt-4">
+                  <p className="text-xs text-base-content/50 mt-4">
                     Check console (F12) for detailed error information
                   </p>
                 </div>
@@ -1072,21 +1060,21 @@ export default function WardrobePage() {
 
                         {/* Pagination Controls for Items */}
                         {itemsTotalPages > 1 && (
-                          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 bg-gray-50 rounded-lg">
-                            <div className="text-sm text-gray-600">
+                          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 bg-base-200 rounded-lg border border-base-300">
+                            <div className="text-sm text-base-content/60">
                               Showing{" "}
-                              <span className="font-semibold">
+                              <span className="font-semibold text-base-content">
                                 {(itemsPageNumber - 1) * itemsPageSize + 1}
                               </span>{" "}
                               to{" "}
-                              <span className="font-semibold">
+                              <span className="font-semibold text-base-content">
                                 {Math.min(
                                   itemsPageNumber * itemsPageSize,
                                   itemsTotalItems
                                 )}
                               </span>{" "}
                               of{" "}
-                              <span className="font-semibold">
+                              <span className="font-semibold text-base-content">
                                 {itemsTotalItems}
                               </span>{" "}
                               items
@@ -1105,7 +1093,7 @@ export default function WardrobePage() {
                                   }
                                 }}
                                 disabled={itemsPageNumber === 1}
-                                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-4 py-2 rounded-lg border border-base-300 text-base-content hover:bg-base-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               >
                                 ← Previous
                               </button>
@@ -1140,7 +1128,7 @@ export default function WardrobePage() {
                                       return (
                                         <span
                                           key={`ellipsis-${page}`}
-                                          className="px-2 text-gray-400"
+                                          className="px-2 text-base-content/40"
                                         >
                                           ...
                                         </span>
@@ -1161,8 +1149,8 @@ export default function WardrobePage() {
                                       }}
                                       className={`px-3 py-2 rounded-lg font-medium transition-colors ${
                                         itemsPageNumber === page
-                                          ? "bg-blue-600 text-white shadow-md"
-                                          : "border border-gray-300 text-gray-700 hover:bg-gray-100"
+                                          ? "bg-gradient-to-r from-accent to-error text-accent-content shadow-md"
+                                          : "border border-base-300 text-base-content hover:bg-base-300"
                                       }`}
                                     >
                                       {page}
@@ -1183,7 +1171,7 @@ export default function WardrobePage() {
                                   }
                                 }}
                                 disabled={itemsPageNumber === itemsTotalPages}
-                                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-4 py-2 rounded-lg border border-base-300 text-base-content hover:bg-base-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               >
                                 Next →
                               </button>
@@ -1193,21 +1181,21 @@ export default function WardrobePage() {
                       </>
                     ) : (
                       <div className="flex flex-col items-center justify-center py-12 sm:py-16">
-                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-base-200 rounded-full flex items-center justify-center mb-4 sm:mb-6">
                           <Plus
                             size={36}
-                            className="sm:w-12 sm:h-12 text-gray-400"
+                            className="sm:w-12 sm:h-12 text-base-content/40"
                           />
                         </div>
-                        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                        <h3 className="text-lg sm:text-xl font-semibold text-base-content mb-2">
                           No items yet
                         </h3>
-                        <p className="text-sm sm:text-base text-gray-600 text-center max-w-md px-4 mb-6">
+                        <p className="text-sm sm:text-base text-base-content/60 text-center max-w-md px-4 mb-6">
                           Save and organize individual images as items
                         </p>
                         <button
                           onClick={handleAddItems}
-                          className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center space-x-2 text-sm sm:text-base"
+                          className="bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 text-accent-content px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center space-x-2 text-sm sm:text-base"
                         >
                           <Plus size={18} className="sm:w-5 sm:h-5" />
                           <span>Add Your First Item</span>
@@ -1250,7 +1238,7 @@ export default function WardrobePage() {
                                 }}
                                 className="group cursor-pointer"
                               >
-                                <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 mb-2 relative hover:shadow-lg transition-shadow">
+                                <div className="aspect-square rounded-lg overflow-hidden bg-base-200 mb-2 relative hover:shadow-lg transition-shadow border border-base-300">
                                   {outfit.imageUrl ? (
                                     <img
                                       src={outfit.imageUrl}
@@ -1258,8 +1246,8 @@ export default function WardrobePage() {
                                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                                     />
                                   ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                                      <span className="text-gray-400 text-sm">
+                                    <div className="w-full h-full flex items-center justify-center bg-base-200 border border-base-300">
+                                      <span className="text-base-content/40 text-sm">
                                         No Image
                                       </span>
                                     </div>
@@ -1267,11 +1255,11 @@ export default function WardrobePage() {
                                   {/* Hover Overlay */}
                                   <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity duration-200"></div>
                                 </div>
-                                <h3 className="text-sm font-medium text-gray-900 truncate group-hover:underline">
+                                <h3 className="text-sm font-medium text-base-content truncate group-hover:underline">
                                   {outfit.name || `Outfit #${outfit.id}`}
                                 </h3>
                                 {outfit.comment && (
-                                  <p className="text-xs text-gray-500 truncate">
+                                  <p className="text-xs text-base-content/60 truncate">
                                     {outfit.comment}
                                   </p>
                                 )}
@@ -1281,21 +1269,21 @@ export default function WardrobePage() {
 
                         {/* Pagination Controls for Outfits */}
                         {outfitsTotalPages > 1 && (
-                          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 bg-gray-50 rounded-lg">
-                            <div className="text-sm text-gray-600">
+                          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 bg-base-200 rounded-lg border border-base-300">
+                            <div className="text-sm text-base-content/60">
                               Showing{" "}
-                              <span className="font-semibold">
+                              <span className="font-semibold text-base-content">
                                 {(outfitsPageNumber - 1) * outfitsPageSize + 1}
                               </span>{" "}
                               to{" "}
-                              <span className="font-semibold">
+                              <span className="font-semibold text-base-content">
                                 {Math.min(
                                   outfitsPageNumber * outfitsPageSize,
                                   outfitsTotalItems
                                 )}
                               </span>{" "}
                               of{" "}
-                              <span className="font-semibold">
+                              <span className="font-semibold text-base-content">
                                 {outfitsTotalItems}
                               </span>{" "}
                               outfits
@@ -1314,7 +1302,7 @@ export default function WardrobePage() {
                                   }
                                 }}
                                 disabled={outfitsPageNumber === 1}
-                                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-4 py-2 rounded-lg border border-base-300 text-base-content hover:bg-base-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               >
                                 ← Previous
                               </button>
@@ -1349,7 +1337,7 @@ export default function WardrobePage() {
                                       return (
                                         <span
                                           key={`ellipsis-${page}`}
-                                          className="px-2 text-gray-400"
+                                          className="px-2 text-base-content/40"
                                         >
                                           ...
                                         </span>
@@ -1370,8 +1358,8 @@ export default function WardrobePage() {
                                       }}
                                       className={`px-3 py-2 rounded-lg font-medium transition-colors ${
                                         outfitsPageNumber === page
-                                          ? "bg-blue-600 text-white shadow-md"
-                                          : "border border-gray-300 text-gray-700 hover:bg-gray-100"
+                                          ? "bg-gradient-to-r from-accent to-error text-accent-content shadow-md"
+                                          : "border border-base-300 text-base-content hover:bg-base-300"
                                       }`}
                                     >
                                       {page}
@@ -1394,7 +1382,7 @@ export default function WardrobePage() {
                                 disabled={
                                   outfitsPageNumber === outfitsTotalPages
                                 }
-                                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-4 py-2 rounded-lg border border-base-300 text-base-content hover:bg-base-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               >
                                 Next →
                               </button>
@@ -1404,21 +1392,21 @@ export default function WardrobePage() {
                       </>
                     ) : (
                       <div className="flex flex-col items-center justify-center py-12 sm:py-16">
-                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-base-200 rounded-full flex items-center justify-center mb-4 sm:mb-6">
                           <Plus
                             size={36}
-                            className="sm:w-12 sm:h-12 text-gray-400"
+                            className="sm:w-12 sm:h-12 text-base-content/40"
                           />
                         </div>
-                        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                        <h3 className="text-lg sm:text-xl font-semibold text-base-content mb-2">
                           No outfits yet
                         </h3>
-                        <p className="text-sm sm:text-base text-gray-600 text-center max-w-md px-4 mb-6">
+                        <p className="text-sm sm:text-base text-base-content/60 text-center max-w-md px-4 mb-6">
                           Create beautiful outfits from your saved items
                         </p>
                         <button
                           onClick={handleCreateOutfit}
-                          className="bg-purple-600 hover:bg-purple-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-colors flex items-center space-x-2 text-sm sm:text-base"
+                          className="bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 text-accent-content px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-colors flex items-center space-x-2 text-sm sm:text-base"
                         >
                           <Plus size={18} className="sm:w-5 sm:h-5" />
                           <span>Create Your First Outfit</span>
@@ -1449,7 +1437,8 @@ export default function WardrobePage() {
                         {collections
                           .filter((collection) => {
                             if (filterType === "favorite") return false; // Collections don't have favorite flag yet
-                            if (filterType === "public") return collection.isPublic;
+                            if (filterType === "public")
+                              return collection.isPublic;
                             return true;
                           })
                           .filter((collection) => {
@@ -1467,7 +1456,9 @@ export default function WardrobePage() {
                             <CollectionCard
                               key={collection.id}
                               collection={collection}
-                              onClick={() => handleViewCollection(collection.id)}
+                              onClick={() =>
+                                handleViewCollection(collection.id)
+                              }
                               onEdit={() => handleEditCollection(collection)}
                               getTimeAgo={getTimeAgo}
                             />
@@ -1475,21 +1466,22 @@ export default function WardrobePage() {
                       </Grid>
                     ) : (
                       <div className="flex flex-col items-center justify-center py-12 sm:py-16">
-                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gradient-to-br from-purple-100 to-pink-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gradient-to-br from-accent/20 to-error/20 rounded-full flex items-center justify-center mb-4 sm:mb-6 border border-base-300">
                           <Plus
                             size={36}
-                            className="sm:w-12 sm:h-12 text-purple-400"
+                            className="sm:w-12 sm:h-12 text-accent"
                           />
                         </div>
-                        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                        <h3 className="text-lg sm:text-xl font-semibold text-base-content mb-2">
                           No collections yet
                         </h3>
-                        <p className="text-sm sm:text-base text-gray-600 text-center max-w-md px-4 mb-6">
-                          Create collections to organize your outfits into themed groups
+                        <p className="text-sm sm:text-base text-base-content/60 text-center max-w-md px-4 mb-6">
+                          Create collections to organize your outfits into
+                          themed groups
                         </p>
                         <button
                           onClick={handleCreateCollection}
-                          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center space-x-2 text-sm sm:text-base"
+                          className="bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 text-accent-content px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center space-x-2 text-sm sm:text-base"
                         >
                           <Plus size={18} className="sm:w-5 sm:h-5" />
                           <span>Create Your First Collection</span>
@@ -1554,15 +1546,15 @@ export default function WardrobePage() {
                         className="group cursor-pointer"
                         onClick={handleCreateBoard}
                       >
-                        <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-200 mb-3 flex items-center justify-center hover:bg-gray-300 transition-colors">
+                        <div className="relative aspect-square rounded-2xl overflow-hidden bg-base-200 mb-3 flex items-center justify-center hover:bg-base-300 transition-colors border border-base-300">
                           <div className="text-center">
-                            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-2 shadow-sm">
-                              <Plus size={32} className="text-gray-700" />
+                            <div className="w-16 h-16 bg-base-100 rounded-full flex items-center justify-center mx-auto mb-2 shadow-sm border border-base-300">
+                              <Plus size={32} className="text-accent" />
                             </div>
                           </div>
                         </div>
                         <div>
-                          <h3 className="text-base font-semibold text-gray-900 text-center">
+                          <h3 className="text-base font-semibold text-base-content text-center">
                             Create
                           </h3>
                         </div>
@@ -1579,19 +1571,22 @@ export default function WardrobePage() {
               activeTab === "Boards" &&
               boards.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 sm:py-16 px-4">
-                  <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
-                    <Plus size={36} className="sm:w-12 sm:h-12 text-gray-400" />
+                  <div className="w-24 h-24 sm:w-32 sm:h-32 bg-base-200 rounded-full flex items-center justify-center mb-4 sm:mb-6 border border-base-300">
+                    <Plus
+                      size={36}
+                      className="sm:w-12 sm:h-12 text-base-content/40"
+                    />
                   </div>
-                  <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2 text-center">
+                  <h3 className="text-lg sm:text-xl font-semibold text-base-content mb-2 text-center">
                     No boards yet
                   </h3>
-                  <p className="text-sm sm:text-base text-gray-600 mb-6 text-center max-w-md px-4">
+                  <p className="text-sm sm:text-base text-base-content/60 mb-6 text-center max-w-md px-4">
                     Create your first board to start organizing your fashion
                     ideas and inspiration.
                   </p>
                   <button
                     onClick={handleCreateBoard}
-                    className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center space-x-2 text-sm sm:text-base"
+                    className="bg-gradient-to-r from-accent to-error hover:from-accent/80 hover:to-error/80 text-accent-content px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105 flex items-center space-x-2 text-sm sm:text-base"
                   >
                     <Plus size={18} className="sm:w-5 sm:h-5" />
                     <span>Create Your First Board</span>
@@ -1622,10 +1617,10 @@ export default function WardrobePage() {
       {/* Outfit Detail Modal */}
       {showOutfitModal && selectedOutfit && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-base-100 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-base-300">
             {/* Modal Header */}
-            <div className="p-6 border-b flex items-center justify-between sticky top-0 bg-white z-10 rounded-t-2xl">
-              <h2 className="text-2xl font-bold text-gray-900">
+            <div className="p-6 border-b border-base-300 flex items-center justify-between sticky top-0 bg-base-100 z-10 rounded-t-2xl">
+              <h2 className="text-2xl font-bold text-base-content">
                 {selectedOutfit.name || `Outfit #${selectedOutfit.id}`}
               </h2>
               <button
@@ -1633,9 +1628,9 @@ export default function WardrobePage() {
                   setShowOutfitModal(false);
                   setSelectedOutfit(null);
                 }}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                className="p-2 hover:bg-base-200 rounded-lg transition-colors"
               >
-                <X size={24} className="text-gray-600" />
+                <X size={24} className="text-base-content/60" />
               </button>
             </div>
 
@@ -1650,8 +1645,8 @@ export default function WardrobePage() {
                     className="w-full rounded-lg shadow-md"
                   />
                 ) : (
-                  <div className="w-full aspect-square flex items-center justify-center bg-gray-200 rounded-lg">
-                    <span className="text-gray-400">No Image</span>
+                  <div className="w-full aspect-square flex items-center justify-center bg-base-200 rounded-lg border border-base-300">
+                    <span className="text-base-content/40">No Image</span>
                   </div>
                 )}
 
@@ -1663,11 +1658,11 @@ export default function WardrobePage() {
                       `/wardrobe/outfit?outfitId=${selectedOutfit.id}`
                     );
                   }}
-                  className="absolute top-4 right-4 p-3 bg-white/90 hover:bg-white rounded-full shadow-lg transition-all duration-200 hover:scale-110 md:opacity-0 md:group-hover:opacity-100"
+                  className="absolute top-4 right-4 p-3 bg-base-100/90 hover:bg-base-100 rounded-full shadow-lg transition-all duration-200 hover:scale-110 md:opacity-0 md:group-hover:opacity-100 border border-base-300"
                   title="Edit outfit"
                 >
                   <svg
-                    className="w-5 h-5 text-gray-700"
+                    className="w-5 h-5 text-accent"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -1686,16 +1681,18 @@ export default function WardrobePage() {
               <div className="space-y-4">
                 {selectedOutfit.comment && (
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-700 mb-1">
+                    <h3 className="text-sm font-semibold text-base-content mb-1">
                       Comment
                     </h3>
-                    <p className="text-gray-600">{selectedOutfit.comment}</p>
+                    <p className="text-base-content/70">
+                      {selectedOutfit.comment}
+                    </p>
                   </div>
                 )}
 
                 <div className="flex items-center gap-4 text-sm">
                   {selectedOutfit.isFavorite && (
-                    <span className="flex items-center gap-1 text-blue-600">
+                    <span className="flex items-center gap-1 text-accent">
                       <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                         <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                       </svg>
@@ -1703,7 +1700,7 @@ export default function WardrobePage() {
                     </span>
                   )}
                   {selectedOutfit.isPublic && (
-                    <span className="flex items-center gap-1 text-blue-600">
+                    <span className="flex items-center gap-1 text-accent">
                       <svg
                         className="w-4 h-4"
                         fill="none"
@@ -1722,7 +1719,7 @@ export default function WardrobePage() {
                   )}
                 </div>
 
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-base-content/50">
                   Created:{" "}
                   {new Date(selectedOutfit.createdAt).toLocaleDateString()}
                 </div>
@@ -1730,10 +1727,10 @@ export default function WardrobePage() {
                 {/* Items in Outfit - Cross-reference with GET_USER_ITEMS */}
                 {selectedOutfit.itemIds &&
                   selectedOutfit.itemIds.length > 0 && (
-                    <div className="mt-6 pt-4 border-t">
-                      <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <div className="mt-6 pt-4 border-t border-base-300">
+                      <h3 className="text-sm font-semibold text-base-content mb-3 flex items-center gap-2">
                         <svg
-                          className="w-4 h-4 text-purple-600"
+                          className="w-4 h-4 text-accent"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -1765,7 +1762,13 @@ export default function WardrobePage() {
                                 className="group cursor-pointer"
                                 title={matchedItem.categoryName || "Item"}
                               >
-                                <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 mb-2 relative hover:shadow-lg transition-shadow">
+                                <div
+                                  className={`aspect-square rounded-lg overflow-hidden mb-2 relative hover:shadow-lg transition-shadow ${
+                                    theme === "dark"
+                                      ? "bg-gray-700"
+                                      : "bg-gray-100"
+                                  }`}
+                                >
                                   {matchedItem.imageUrl ? (
                                     <img
                                       src={matchedItem.imageUrl}
@@ -1781,11 +1784,11 @@ export default function WardrobePage() {
                                   <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity duration-200"></div>
 
                                   {/* Item ID Badge */}
-                                  <div className="absolute top-1 right-1 bg-purple-600 text-white text-xs font-semibold px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <div className="absolute top-1 right-1 bg-accent text-accent-content text-xs font-semibold px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity">
                                     ID: {itemId}
                                   </div>
                                 </div>
-                                <p className="text-xs font-medium text-gray-900 truncate">
+                                <p className="text-xs font-medium text-base-content truncate">
                                   {matchedItem.categoryName ||
                                     `Item #${itemId}`}
                                 </p>
@@ -1800,13 +1803,13 @@ export default function WardrobePage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 border-t bg-gray-50 rounded-b-2xl">
+            <div className="p-6 border-t border-base-300 bg-base-200 rounded-b-2xl">
               <button
                 onClick={() => {
                   setShowOutfitModal(false);
                   setSelectedOutfit(null);
                 }}
-                className="w-full py-3 text-lg font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 active:bg-purple-800 transition-colors shadow-md hover:shadow-lg"
+                className="w-full py-3 text-lg font-medium bg-gradient-to-r from-accent to-error text-accent-content rounded-lg hover:from-accent/80 hover:to-error/80 active:from-accent/60 active:to-error/60 transition-colors shadow-md hover:shadow-lg"
               >
                 Close
               </button>
@@ -1855,7 +1858,9 @@ export default function WardrobePage() {
           onClose={handleCloseCollectionDetailModal}
           onEdit={() => {
             // Find the collection and open edit modal
-            const collection = collections.find(c => c.id === selectedCollectionId);
+            const collection = collections.find(
+              (c) => c.id === selectedCollectionId
+            );
             if (collection) {
               handleCloseCollectionDetailModal();
               handleEditCollection(collection);

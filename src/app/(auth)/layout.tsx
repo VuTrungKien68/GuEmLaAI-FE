@@ -12,9 +12,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`${inter.variable} font-sans min-h-screen bg-gradient-to-br from-cyan-50 to-blue-100`}
-    >
+    <div className={`bg-base-300 font-sans min-h-screen`}>
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="w-full max-w-md">{children}</div>
       </div>

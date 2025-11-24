@@ -44,14 +44,13 @@ export const ForgotPasswordForm = () => {
   };
 
   return (
-    <div className="bg-white p-8 rounded-lg shadow-lg max-w-md mx-auto space-y-4">
-      {/* <h2 className="text-xl font-semibold text-center">Forgot Password</h2> */}
-
+    <div className="bg-base-200 p-8 rounded-3xl shadow-lg border border-base-300 max-w-md mx-auto space-y-4">
       {/* Success message with fade transition */}
       {status === "success" && (
         <p
-          className={`text-green-600 font-medium text-center transition-opacity duration-500 ${showMessage ? "opacity-100" : "opacity-0"
-            }`}
+          className={`text-success font-medium text-center transition-opacity duration-500 ${
+            showMessage ? "opacity-100" : "opacity-0"
+          }`}
         >
           If your email exists, the reset email has been sent!
         </p>
@@ -64,22 +63,24 @@ export const ForgotPasswordForm = () => {
             placeholder="Your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border p-2 rounded-lg"
+            className="w-full bg-base-100 border border-base-300 p-3 rounded-lg text-base-content placeholder-base-content/50 focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
             required
           />
         </div>
 
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"
+          className="w-full bg-gradient-to-r from-accent to-error text-accent-content py-3 rounded-lg font-medium hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-base-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105"
           disabled={status === "loading"}
         >
           {status === "loading" ? "Sending..." : "Send Reset Link"}
         </button>
         <a
           href="/login"
-          className="text-blue-600 hover:text-blue-500 font-medium"
-        > Back to Login
+          className="block text-center text-accent hover:text-accent/80 font-medium transition-colors"
+        >
+          {" "}
+          Back to Login
         </a>
       </form>
     </div>

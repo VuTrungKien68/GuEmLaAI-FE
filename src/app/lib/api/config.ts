@@ -1,23 +1,13 @@
-/**
- * Centralized API Configuration
- * 
- * This file contains all API endpoints and configuration.
- * Change the base URLs here to update all API calls across the application.
- */
-
 // Base URLs - Change these to update all API endpoints
 const API_BASE_URLS = {
   // Backend API base URL
-  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://localhost:7016',
+  BACKEND: process.env.NEXT_PUBLIC_BACKEND_URL ,
 
   // Backend AI Model base URL
-  MODEL_BACKEND: process.env.NEXT_PRIVATE_BACKEND_MODEL_URL || 'http://localhost:8000',
+  MODEL_BACKEND: process.env.NEXT_PUBLIC_BACKEND_MODEL_URL,
 
   // Frontend API routes (Next.js internal)
-  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000',
-
-  // Google OAuth
-  GOOGLE_REDIRECT_URI: process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/auth/google/callback',
+  FRONTEND: process.env.NEXT_PUBLIC_FRONTEND_URL,
 } as const;
 
 // API Endpoints Configuration
@@ -40,12 +30,15 @@ export const API_ENDPOINTS = {
     FASHN_TRY_ON: `${API_BASE_URLS.BACKEND}/api/Workshop/fashnTryOn`,
     GEMINI_TRY_ON: `${API_BASE_URLS.BACKEND}/api/Workshop/multiTryOn`,
     GEMINI_TRY_ON_BG: `${API_BASE_URLS.BACKEND}/api/Workshop/multiTryOnBG`,
+    GEMINI_MODEL_ENHANCE: `${API_BASE_URLS.BACKEND}/api/Workshop/backgroundGeminiImageGenerate`,
+    POSE_VARIATION: `${API_BASE_URLS.BACKEND}/api/Workshop/poseVariation`,
+    MODEL_PICTURE: `${API_BASE_URLS.BACKEND}/api/Workshop/modelPicture`,
     SUGGEST: `${API_BASE_URLS.MODEL_BACKEND}/suggest-outfit`,
 
     // Health check
     HEALTH_CHECK: `${API_BASE_URLS.BACKEND}`,
   },
-  
+
   // Board/Wardrobe endpoints
   BOARD: {
     GET_USER_BOARDS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Board/${userId}/boards`,
@@ -57,17 +50,19 @@ export const API_ENDPOINTS = {
     REMOVE_BOARD: (boardId: number) => `${API_BASE_URLS.BACKEND}/api/Board/remove-board/${boardId}`,
     REMOVE_IMAGE: (imageId: number) => `${API_BASE_URLS.BACKEND}/api/Board/remove-image/${imageId}`,
   },
-  
+
   // Item endpoints
   ITEM: {
     CREATE_ITEM: `${API_BASE_URLS.BACKEND}/api/Item/create`,
     GET_USER_ITEMS: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${userId}/items`,
+    GET_ITEM_IMAGE: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}/image`,
     UPDATE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/update/${itemId}`,
     DELETE_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
+    GET_ITEM: (itemId: number) => `${API_BASE_URLS.BACKEND}/api/Item/${itemId}`,
     GENERATE_CLEAN_GARMENT: `${API_BASE_URLS.BACKEND}/api/Item/generateCleanGarment`,
     REMOVE_BACKGROUND: `${API_BASE_URLS.BACKEND}/api/Item/remove-background`,
   },
-  
+
   // Outfit endpoints
   OUTFIT: {
     CREATE_OUTFIT: `${API_BASE_URLS.BACKEND}/api/Outfit/create`,
@@ -91,14 +86,14 @@ export const API_ENDPOINTS = {
     REMOVE_OUTFIT_FROM_COLLECTION: (collectionId: number, outfitId: number) => `${API_BASE_URLS.BACKEND}/api/Collection/${collectionId}/outfits/${outfitId}`,
   },
 
-   // User profile endpoints
+  // User profile endpoints
   USER: {
     GET_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
     UPDATE_PROFILE: `${API_BASE_URLS.BACKEND}/api/UserProfile/profile`,
     GET_REFERRAL_INFO: `${API_BASE_URLS.BACKEND}/api/Referral/referral-info`,
     APPLY_REFERRAL: `${API_BASE_URLS.BACKEND}/api/Referral/apply-referral`,
   },
-  
+
   // Credit endpoints
   CREDIT: {
     GET_BALANCE: `${API_BASE_URLS.BACKEND}/api/Credit/balance`,
@@ -106,19 +101,31 @@ export const API_ENDPOINTS = {
     USE_CREDITS: `${API_BASE_URLS.BACKEND}/api/Credit/use`,
     AWARD_BONUS: `${API_BASE_URLS.BACKEND}/api/Credit/award-bonus`,
   },
-  
+
   // Payment endpoints
   PAYMENT: {
     CREATE_PAYMENT_LINK: (userId: number) => `${API_BASE_URLS.BACKEND}/api/Payment/create-embedded-payment-link?userId=${userId}`,
-    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
-    GET_PAYMENTS: (userId: number, status?: string) => 
+    // Use DB endpoint for efficient polling (doesn't hit PayOS API every time)
+    GET_PAYMENT_INFO: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/info?orderCode=${orderCode}`,
+    // Direct PayOS API check (use sparingly)
+    GET_PAYMENT_INFO_FROM_SOURCE: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/source-info?orderCode=${orderCode}`,
+    GET_PAYMENTS: (userId: number, status?: string) =>
       `${API_BASE_URLS.BACKEND}/api/Payment/list?userId=${userId}${status ? `&status=${status}` : ''}`,
-    PROCESS_RETURN: `${API_BASE_URLS.BACKEND}/api/Payment/process`,
+    CANCEL_PAYMENT: (orderCode: number) => `${API_BASE_URLS.BACKEND}/api/Payment/cancel?orderCode=${orderCode}`,
   },
-  
-  // Google OAuth
-  GOOGLE: {
-    REDIRECT_URI: API_BASE_URLS.GOOGLE_REDIRECT_URI,
+
+  NOTIFICATION: {
+    GET_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification`,
+    GET_UNREAD_COUNT: `${API_BASE_URLS.BACKEND}/api/notification/unread-count`,
+    MARK_AS_READ: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}/read`,
+    MARK_ALL_AS_READ: `${API_BASE_URLS.BACKEND}/api/notification/read-all`,
+    DELETE_NOTIFICATION: (notificationId: number) => `${API_BASE_URLS.BACKEND}/api/notification/${notificationId}`,
+    DELETE_READ_NOTIFICATIONS: `${API_BASE_URLS.BACKEND}/api/notification/read`,
+    TEST_NOTIFICATION: `${API_BASE_URLS.BACKEND}/api/notification/test`
+  },
+
+  WASABI: {
+    GET_PRESIGNED_URL: (itemName: string) => `${API_BASE_URLS.BACKEND}/api/Wasabi/presigned-url/${itemName}`,
   },
 } as const;
 
@@ -155,11 +162,11 @@ export const getAuthHeaders = (token?: string): HeadersInit => {
             .join('')
         );
         const decoded = JSON.parse(jsonPayload);
-        
+
         if (decoded.exp) {
           const expirationTime = decoded.exp * 1000;
           const currentTime = Date.now();
-          
+
           if (currentTime >= (expirationTime - 30000)) {
             console.warn('⚠️ Token is expired or about to expire, clearing auth data');
             localStorage.removeItem('user');
@@ -176,7 +183,7 @@ export const getAuthHeaders = (token?: string): HeadersInit => {
       // If we can't decode, just log warning but still use the token
       console.warn('⚠️ Could not validate token expiration:', error);
     }
-    
+
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -204,13 +211,13 @@ export const buildApiUrl = (baseUrl: string, params?: Record<string, string>): s
 export const getProxiedImageUrl = (imageUrl: string): string => {
   // Feature flag: Set to false once Wasabi CORS is properly configured
   const USE_PROXY = true; // Change to false to load images directly from Wasabi
-  
+
   if (!imageUrl) return '';
   if (!USE_PROXY) return imageUrl;
   if (!imageUrl.includes('wasabisys.com') || imageUrl.includes('/api/proxy-image')) {
     return imageUrl;
   }
-  
+
   const encodedUrl = encodeURIComponent(imageUrl);
   return `/api/proxy-image?url=${encodedUrl}`;
 };

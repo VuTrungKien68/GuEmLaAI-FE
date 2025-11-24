@@ -4,17 +4,28 @@ import React, { useRef, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Canvas, FabricImage } from "fabric";
 import { Trash2, RotateCw, Menu, X, Search } from "lucide-react";
-import { Header, Sidebar } from "../../../components";
+import Header from "../../../components/shared/Header";
+import NavigationSidebar from "../../../components/NavigationSidebar";
 import { useAuth } from "../../../contexts/AuthContext";
+import { useTheme } from "../../../contexts/ThemeContext";
 import { API_ENDPOINTS, getAuthHeaders } from "../../../lib/api/config";
 import { Item } from "../../../types";
 import itemData from "@/../public/item.json";
 
 // Load season data from item.json
 const SEASON_DATA = itemData.seasons;
+const COLOR_DATA = itemData.colors.map((c) => c.name);
+
+// Helper to get theme-aware text color
+const getTextColor = (isDark: boolean): string =>
+  isDark ? "text-gray-100" : "text-gray-900";
+
+const getSecondaryTextColor = (isDark: boolean): string =>
+  isDark ? "text-gray-300" : "text-gray-600";
 
 const OutfitPage = () => {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const router = useRouter();
   const searchParams = useSearchParams();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -27,12 +38,9 @@ const OutfitPage = () => {
   // Item selection modal states
   const [showItemModal, setShowItemModal] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
-  const [selectedItems, setSelectedItems] = useState<Set<number>>(new Set());
   const [itemsLoading, setItemsLoading] = useState(false);
   const [itemSearchQuery, setItemSearchQuery] = useState("");
-  const [filterCategory, setFilterCategory] = useState<
-    "ALL" | "TOPS" | "BOTTOMS"
-  >("ALL");
+  const [addingItemId, setAddingItemId] = useState<number | null>(null);
 
   // Store metadata for images
   const imageMetadataRef = useRef<
@@ -116,7 +124,7 @@ const OutfitPage = () => {
       const canvas = new Canvas(canvasRef.current, {
         width,
         height,
-        backgroundColor: "#ffffff",
+        backgroundColor: "transparent",
         selection: true,
       });
 
@@ -268,56 +276,126 @@ const OutfitPage = () => {
     loadOutfitForEditing();
   }, [canvasReady, searchParams, router]);
 
-  const loadImageFromURL = (
+  const loadImageFromURL = async (
     imageUrl: string,
     itemMetadata?: { itemId: number; imagePreview: string }
   ) => {
     if (!fabricCanvasRef.current) {
-      console.error("Canvas not initialized");
+      console.error("❌ Canvas not initialized");
       return;
     }
 
-    FabricImage.fromURL(imageUrl, {
-      crossOrigin: "anonymous", // Important for CORS if needed
-    })
-      .then((img) => {
-        if (!fabricCanvasRef.current) return;
+    try {
+      console.log(`📸 [START] Loading image from URL:`, imageUrl);
 
-        const canvas = fabricCanvasRef.current;
-        const maxWidth = canvas.width! * 0.8;
-        const maxHeight = canvas.height! * 0.8;
+      const canvas = fabricCanvasRef.current;
 
-        if (img.width! > maxWidth || img.height! > maxHeight) {
-          const scaleX = maxWidth / img.width!;
-          const scaleY = maxHeight / img.height!;
-          const scale = Math.min(scaleX, scaleY);
-          img.scale(scale);
+      // Try Method 1: Direct load with anonymous CORS (works for existing outfits)
+      console.log(
+        `📸 [STEP 1] Attempting direct load with crossOrigin: "anonymous"...`
+      );
+      let img: any;
+
+      try {
+        img = await FabricImage.fromURL(imageUrl, {
+          crossOrigin: "anonymous",
+        });
+        console.log(`📸 [STEP 1] ✅ Direct load successful`);
+      } catch (directError) {
+        // Method 1 failed, try Method 2: Load via blob to avoid CORS taint
+        console.log(
+          `📸 [STEP 1] ❌ Direct load failed, trying blob method...`,
+          directError
+        );
+        console.log(`📸 [STEP 2] Fetching image as blob...`);
+
+        const response = await fetch(imageUrl);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch image: ${response.statusText}`);
         }
 
-        img.set({
-          left: canvas.width! / 2,
-          top: canvas.height! / 2,
-          originX: "center",
-          originY: "center",
-        });
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        console.log(`📸 [STEP 2] Blob created, loading via blob URL...`);
 
-        imageMetadataRef.current.set(img, {
-          type: "url",
+        img = await FabricImage.fromURL(blobUrl, {
+          crossOrigin: "anonymous",
+        });
+        console.log(`📸 [STEP 2] ✅ Blob load successful`);
+
+        // Clean up blob URL after image loads
+        URL.revokeObjectURL(blobUrl);
+      }
+
+      console.log(`📸 [STEP 3] Canvas reference acquired`);
+
+      // Calculate max dimensions to fit in canvas
+      const maxWidth = canvas.width! * 0.8;
+      const maxHeight = canvas.height! * 0.8;
+
+      // Scale image if it exceeds max dimensions
+      if (img.width! > maxWidth || img.height! > maxHeight) {
+        console.log(
+          `📸 [STEP 4] Scaling image (was ${img.width}x${img.height})`
+        );
+        const scaleX = maxWidth / img.width!;
+        const scaleY = maxHeight / img.height!;
+        const scale = Math.min(scaleX, scaleY);
+        img.scale(scale);
+        console.log(`📸 [STEP 4] Scaled by factor: ${scale}`);
+      }
+
+      // Position in center of canvas
+      console.log(`📸 [STEP 5] Setting position to canvas center`);
+      img.set({
+        left: canvas.width! / 2,
+        top: canvas.height! / 2,
+        originX: "center",
+        originY: "center",
+      });
+
+      // Store metadata for saving
+      console.log(`📸 [STEP 6] Storing metadata`);
+      imageMetadataRef.current.set(img, {
+        type: "url",
+        url: imageUrl,
+        itemId: itemMetadata?.itemId,
+        imagePreview: itemMetadata?.imagePreview,
+      });
+
+      // Add to canvas
+      console.log(`📸 [STEP 7] Adding image to canvas...`);
+      canvas.add(img);
+      console.log(`📸 [STEP 7] Image added to canvas objects`);
+
+      console.log(`📸 [STEP 8] Setting as active object...`);
+      canvas.setActiveObject(img);
+      console.log(`📸 [STEP 8] Active object set`);
+
+      console.log(`📸 [STEP 9] Calling renderAll()...`);
+      canvas.renderAll();
+      console.log(`📸 [STEP 9] renderAll() completed`);
+
+      console.log(
+        `✅ [SUCCESS] Image loaded and added to canvas successfully`,
+        {
           url: imageUrl,
           itemId: itemMetadata?.itemId,
-          imagePreview: itemMetadata?.imagePreview,
-        });
-
-        canvas.add(img);
-        canvas.setActiveObject(img);
-        canvas.renderAll();
-      })
-      .catch((error) => {
-        console.error("Error loading image from URL:", error);
-        alert(
-          "Failed to load image from URL. Please check the URL and try again."
-        );
+          width: img.width,
+          height: img.height,
+        }
+      );
+    } catch (error) {
+      console.error(`❌ [ERROR] Failed to load image:`, {
+        url: imageUrl,
+        errorName: error instanceof Error ? error.name : "Unknown",
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : "No stack",
       });
+      alert(
+        `Failed to load image. Please check the browser console for details.`
+      );
+    }
   };
   const handleLoadFromUrlInput = () => {
     if (!imageUrlInput.trim()) {
@@ -370,7 +448,7 @@ const OutfitPage = () => {
       "🧹 clearCanvas called - Resetting all fields including seasons"
     );
     fabricCanvasRef.current.clear();
-    fabricCanvasRef.current.backgroundColor = "#ffffff";
+    fabricCanvasRef.current.backgroundColor = "transparent";
     fabricCanvasRef.current.renderAll();
     setSelectedObject(null);
 
@@ -500,11 +578,50 @@ const OutfitPage = () => {
       }
 
       // Generate canvas preview image (PNG)
-      const dataURL = fabricCanvasRef.current.toDataURL({
-        format: "png",
-        quality: 0.9,
-        multiplier: 2,
-      });
+      let dataURL: string;
+      try {
+        console.log("📸 Attempting to export canvas as PNG...");
+        dataURL = fabricCanvasRef.current.toDataURL({
+          format: "png",
+          quality: 0.9,
+          multiplier: 2,
+        });
+        console.log("✅ Canvas exported successfully");
+      } catch (error) {
+        console.warn("⚠️ Canvas export failed (likely due to CORS):", error);
+        console.log("📸 Using alternative export method...");
+
+        // Fallback: Create a simple placeholder image instead
+        const canvas = document.createElement("canvas");
+        canvas.width = 800;
+        canvas.height = 600;
+        const ctx = canvas.getContext("2d");
+
+        if (ctx) {
+          // White background
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Draw text
+          ctx.fillStyle = "#666666";
+          ctx.font = "24px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "Outfit Saved",
+            canvas.width / 2,
+            canvas.height / 2 - 20
+          );
+          ctx.font = "16px Arial";
+          ctx.fillText(
+            `${jsonTemplate.objects?.length || 0} items`,
+            canvas.width / 2,
+            canvas.height / 2 + 20
+          );
+        }
+
+        dataURL = canvas.toDataURL("image/png");
+        console.log("✅ Fallback image created");
+      }
 
       // Convert data URL to Blob
       const response = await fetch(dataURL);
@@ -649,197 +766,111 @@ const OutfitPage = () => {
   };
 
   const importCanvasFromJSON = async (jsonData: any) => {
-    console.log("🎨 importCanvasFromJSON called with data:", jsonData);
+    console.log("🎨 Starting to load outfit from JSON template");
 
     if (!fabricCanvasRef.current) {
-      console.log("❌ Canvas not ready");
+      console.error("❌ Canvas not initialized");
       return;
     }
 
-    fabricCanvasRef.current.clear();
-    fabricCanvasRef.current.backgroundColor = jsonData.background || "#ffffff";
-    fabricCanvasRef.current.renderAll();
-    imageMetadataRef.current.clear();
+    try {
+      // Clear canvas and set background
+      fabricCanvasRef.current.clear();
+      fabricCanvasRef.current.backgroundColor =
+        jsonData.background || "transparent";
+      fabricCanvasRef.current.renderAll();
+      imageMetadataRef.current.clear();
 
-    if (!jsonData.objects || !Array.isArray(jsonData.objects)) {
-      console.log("❌ No objects array found in JSON");
-      return;
-    }
+      if (!jsonData.objects || !Array.isArray(jsonData.objects)) {
+        console.error("❌ No objects found in JSON template");
+        return;
+      }
 
-    // Extract canvas items for display in UPDATE mode
-    const extractedItems = jsonData.objects
-      .map((obj: any, index: number) => ({
-        itemId: obj.itemId,
-        src: obj.src,
-        name: obj.name,
-        index,
-      }))
-      .filter((item: any) => item.src || item.name); // Show items with src or name
+      console.log(`📦 Found ${jsonData.objects.length} objects to load`);
 
-    console.log("📦 Extracted canvas items:", extractedItems);
-    console.log("📦 Total canvas objects:", jsonData.objects.length);
-    console.log("📦 Filtered canvas items count:", extractedItems.length);
-    setCanvasItems(extractedItems);
+      // Get canvas dimensions for scaling
+      const currentCanvasWidth = fabricCanvasRef.current.width || 800;
+      const currentCanvasHeight = fabricCanvasRef.current.height || 600;
 
-    // Calculate scale ratio between saved canvas size and current canvas size
-    // Assume JSON was created on 800x600 canvas (standard desktop size)
-    const ORIGINAL_CANVAS_WIDTH = 800;
-    const ORIGINAL_CANVAS_HEIGHT = 600;
-    const currentCanvasWidth = fabricCanvasRef.current.width || 800;
-    const currentCanvasHeight = fabricCanvasRef.current.height || 600;
+      // Load each image
+      for (let i = 0; i < jsonData.objects.length; i++) {
+        const objData = jsonData.objects[i];
 
-    const scaleRatioX = currentCanvasWidth / ORIGINAL_CANVAS_WIDTH;
-    const scaleRatioY = currentCanvasHeight / ORIGINAL_CANVAS_HEIGHT;
-
-    console.log("📐 Canvas scaling:", {
-      original: `${ORIGINAL_CANVAS_WIDTH}x${ORIGINAL_CANVAS_HEIGHT}`,
-      current: `${currentCanvasWidth}x${currentCanvasHeight}`,
-      scaleRatioX,
-      scaleRatioY,
-    });
-
-    for (let i = 0; i < jsonData.objects.length; i++) {
-      const objData = jsonData.objects[i];
-
-      const isImageType = objData.type === "image" || objData.type === "Image";
-
-      if (isImageType && objData.imageSource) {
-        try {
-          if (objData.imageSource.type === "url") {
-            const img = await FabricImage.fromURL(objData.imageSource.url, {
-              crossOrigin: "anonymous",
-            });
-
-            imageMetadataRef.current.set(img, {
-              type: "url",
-              url: objData.imageSource.url,
-            });
-
-            // Scale positions and sizes based on current canvas size
-            const scaledLeft = objData.left * scaleRatioX;
-            const scaledTop = objData.top * scaleRatioY;
-            const scaledScaleX = objData.scaleX * scaleRatioX;
-            const scaledScaleY = objData.scaleY * scaleRatioY;
-
-            console.log("🎯 Applying scaled transformations:", {
-              original: {
-                left: objData.left,
-                top: objData.top,
-                scaleX: objData.scaleX,
-                scaleY: objData.scaleY,
-              },
-              scaled: {
-                left: scaledLeft,
-                top: scaledTop,
-                scaleX: scaledScaleX,
-                scaleY: scaledScaleY,
-              },
-            });
-
-            img.set({
-              left: scaledLeft,
-              top: scaledTop,
-              scaleX: scaledScaleX,
-              scaleY: scaledScaleY,
-              angle: objData.angle,
-              originX: objData.originX,
-              originY: objData.originY,
-              flipX: objData.flipX || false,
-              flipY: objData.flipY || false,
-              opacity: objData.opacity !== undefined ? objData.opacity : 1,
-            });
-
-            fabricCanvasRef.current.add(img);
-            console.log("✅ Image added to canvas at scaled position:", {
-              left: img.left,
-              top: img.top,
-              scaleX: img.scaleX,
-              scaleY: img.scaleY,
-            });
-
-            fabricCanvasRef.current.renderAll();
-          }
-        } catch (error) {
-          alert(`Failed to load image from URL: ${objData.imageSource?.url}`);
+        // Skip non-image objects
+        if (objData.type?.toLowerCase() !== "image") {
+          console.log(
+            `⏭️ [${i}] Skipping non-image object (type: ${objData.type})`
+          );
+          continue;
         }
-      } else if (isImageType && objData.src) {
-        console.log(
-          `✅ Found image with src (presigned URL from backend), loading directly`
-        );
+
+        if (!objData.src) {
+          console.warn(`⏭️ [${i}] Skipping image without src property`);
+          continue;
+        }
+
         try {
-          // Backend already injected presigned URL into src, use it directly
-          console.log("🔗 Loading image from presigned URL:", objData.src);
+          console.log(
+            `🔗 [${i}/${jsonData.objects.length}] Loading image from src:`,
+            objData.src
+          );
+
+          // Load image from URL
           const img = await FabricImage.fromURL(objData.src, {
             crossOrigin: "anonymous",
           });
 
-          // Store the name attribute and itemId in metadata so we can use it when saving
-          if (objData.name || objData.itemId) {
-            imageMetadataRef.current.set(img, {
-              type: "url",
-              url: objData.src,
-              imagePreview: objData.name, // Store the name attribute
-              itemId: objData.itemId, // Store the itemId if available
-            });
-            console.log(
-              `📝 Stored metadata for image:`,
-              objData.name,
-              objData.itemId
-            );
-          }
-
-          // Scale positions and sizes based on current canvas size
-          const scaledLeft = objData.left * scaleRatioX;
-          const scaledTop = objData.top * scaleRatioY;
-          const scaledScaleX = objData.scaleX * scaleRatioX;
-          const scaledScaleY = objData.scaleY * scaleRatioY;
-
-          console.log("🎯 Applying scaled transformations:", {
-            original: {
-              left: objData.left,
-              top: objData.top,
-              scaleX: objData.scaleX,
-              scaleY: objData.scaleY,
-            },
-            scaled: {
-              left: scaledLeft,
-              top: scaledTop,
-              scaleX: scaledScaleX,
-              scaleY: scaledScaleY,
-            },
-          });
-
+          // Apply all properties from JSON
           img.set({
-            left: scaledLeft,
-            top: scaledTop,
-            scaleX: scaledScaleX,
-            scaleY: scaledScaleY,
-            angle: objData.angle,
-            originX: objData.originX,
-            originY: objData.originY,
+            left: objData.left,
+            top: objData.top,
+            scaleX: objData.scaleX,
+            scaleY: objData.scaleY,
+            angle: objData.angle || 0,
             flipX: objData.flipX || false,
             flipY: objData.flipY || false,
             opacity: objData.opacity !== undefined ? objData.opacity : 1,
+            originX: objData.originX || "center",
+            originY: objData.originY || "center",
           });
 
-          fabricCanvasRef.current.add(img);
-          console.log(
-            "✅ Image loaded successfully from presigned URL with scaled position"
-          );
-          fabricCanvasRef.current.renderAll();
-        } catch (error) {
-          console.error("❌ Error loading image from src:", error);
-        }
-      } else {
-        console.log("⏭️ Skipping object:", {
-          type: objData.type,
-          hasImageSource: !!objData.imageSource,
-          hasSrc: !!objData.src,
-        });
-      }
-    }
+          // Store metadata for later use when saving
+          imageMetadataRef.current.set(img, {
+            type: "url",
+            url: objData.src,
+            imagePreview: objData.name,
+            itemId: objData.itemId,
+          });
 
-    fabricCanvasRef.current.renderAll();
+          // Add to canvas
+          fabricCanvasRef.current.add(img);
+          fabricCanvasRef.current.renderAll();
+
+          console.log(`✅ [${i}] Image loaded and rendered successfully`);
+        } catch (error) {
+          console.error(`❌ [${i}] Failed to load image:`, {
+            src: objData.src?.substring(0, 100),
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+
+      console.log("✨ Outfit loaded successfully - all images rendered");
+
+      // Extract canvas items for display
+      const extractedItems = jsonData.objects
+        .filter((obj: any) => obj.type?.toLowerCase() === "image" && obj.src)
+        .map((obj: any, index: number) => ({
+          itemId: obj.itemId,
+          src: obj.src,
+          name: obj.name,
+          index,
+        }));
+
+      setCanvasItems(extractedItems);
+    } catch (error) {
+      console.error("❌ Error loading outfit JSON:", error);
+    }
   };
 
   const handleHeaderAction = (action: string) => {
@@ -903,84 +934,101 @@ const OutfitPage = () => {
     fetchUserItems();
   };
 
+  // Helper function to check if an item is already added to the canvas
+  const isItemAlreadyOnCanvas = (itemId: number): boolean => {
+    if (!fabricCanvasRef.current) return false;
+
+    // Get all objects on canvas
+    const objects = fabricCanvasRef.current.getObjects();
+
+    // Check if any object has metadata with matching itemId
+    for (const obj of objects) {
+      const metadata = imageMetadataRef.current.get(obj);
+      if (metadata && metadata.itemId === itemId) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
   const closeItemModal = () => {
     setShowItemModal(false);
-    setSelectedItems(new Set());
     setItemSearchQuery("");
-    setFilterCategory("ALL");
   };
 
-  const toggleItemSelection = (itemId: number) => {
-    setSelectedItems((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(itemId)) {
-        newSet.delete(itemId);
-      } else {
-        newSet.add(itemId);
-      }
-      return newSet;
+  const handleSelectItem = async (item: Item) => {
+    console.log(`📸 Selected item - fetching fresh data from API:`, {
+      id: item.id,
+      categoryName: item.categoryName,
     });
-  };
 
-  const addSelectedItemsToCanvas = () => {
-    if (selectedItems.size === 0) {
-      alert("Please select at least one item");
+    // Check if item is already on canvas
+    if (isItemAlreadyOnCanvas(item.id)) {
+      alert(`"${item.categoryName}" is already added to the canvas!`);
       return;
     }
 
-    const itemsToAdd = items.filter((item) => selectedItems.has(item.id));
+    // Set loading state
+    setAddingItemId(item.id);
 
-    // Check for duplicates by comparing with existing canvas items
-    const duplicateItems: string[] = [];
-    const canvasItemIds = new Set<number>();
-
-    // Get all itemIds currently on the canvas from imageMetadataRef
-    imageMetadataRef.current.forEach((metadata) => {
-      if (metadata.itemId) {
-        canvasItemIds.add(metadata.itemId);
-      }
-    });
-
-    console.log("🔍 Duplicate Check:", {
-      itemsToAdd: itemsToAdd.map((i) => ({ id: i.id, name: i.categoryName })),
-      canvasItemIds: Array.from(canvasItemIds),
-      totalCanvasItems: imageMetadataRef.current.size,
-    });
-
-    // Check each item to be added
-    itemsToAdd.forEach((item) => {
-      if (canvasItemIds.has(item.id)) {
-        duplicateItems.push(`${item.categoryName} (ID: ${item.id})`);
-      }
-    });
-
-    // If there are duplicates, show warning and don't add
-    if (duplicateItems.length > 0) {
-      console.warn("⚠️ Duplicate items detected:", duplicateItems);
-      alert(
-        `⚠️ The following item(s) have already been added to the canvas:\n\n${duplicateItems.join(
-          "\n"
-        )}\n\nPlease select different items or remove the existing one first.`
+    try {
+      // Step 1: Call GET_ITEM_IMAGE API to get fresh src, name, itemId
+      console.log(
+        `🔄 [STEP 1] Calling GET_ITEM_IMAGE API for item ${item.id}...`
       );
-      return;
-    }
 
-    console.log(
-      "✅ No duplicates found, adding items to canvas:",
-      itemsToAdd.map((i) => i.categoryName)
-    );
-
-    // Add items to canvas if no duplicates
-    itemsToAdd.forEach((item) => {
-      if (item.imageUrl) {
-        loadImageFromURL(item.imageUrl, {
-          itemId: item.id,
-          imagePreview: item.imagePreview,
-        });
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        throw new Error("Authentication token not found");
       }
-    });
 
-    closeItemModal();
+      const response = await fetch(API_ENDPOINTS.ITEM.GET_ITEM_IMAGE(item.id), {
+        headers: getAuthHeaders(token),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch item image: ${response.statusText}`);
+      }
+
+      const imageData = await response.json();
+      console.log(`📸 [STEP 1] ✅ API Response received:`, imageData);
+
+      // Step 2: Validate response has required fields
+      if (!imageData.src || !imageData.name || imageData.itemId === undefined) {
+        throw new Error("Invalid response: missing src, name, or itemId");
+      }
+
+      const { src, name, itemId } = imageData;
+      console.log(`📸 [STEP 2] Extracted data:`, { src, name, itemId });
+
+      // Step 3: Load image to canvas using the fresh presigned URL (src)
+      console.log(
+        `🔄 [STEP 3] Loading image to canvas from fresh presigned URL...`
+      );
+      await loadImageFromURL(src, {
+        itemId: itemId,
+        imagePreview: name,
+      });
+
+      console.log(`✅ [STEP 3] Successfully added item to canvas:`, name);
+
+      // Close modal after successful add
+      closeItemModal();
+
+      // Show success message
+      console.log(`🎉 Item "${name}" (ID: ${itemId}) added to canvas!`);
+    } catch (error) {
+      console.error("❌ Failed to add item to canvas:", error);
+      alert(
+        `Failed to add "${item.categoryName}" to canvas. ${
+          error instanceof Error ? error.message : "Please try again."
+        }`
+      );
+    } finally {
+      // Clear loading state
+      setAddingItemId(null);
+    }
   };
 
   // Season handlers
@@ -997,16 +1045,30 @@ const OutfitPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div
+      className={`min-h-screen ${
+        theme === "dark" ? "bg-gray-900" : "bg-white"
+      }`}
+    >
       {/* Loading Overlay */}
       {isLoadingOutfit && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4">
+          <div
+            className={`rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4 ${
+              theme === "dark"
+                ? "bg-gray-900 border border-gray-700"
+                : "bg-white"
+            }`}
+          >
             <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-purple-600"></div>
-            <p className="text-lg font-semibold text-gray-900">
+            <p
+              className={`text-lg font-semibold ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               Loading Outfit...
             </p>
-            <p className="text-sm text-gray-600">
+            <p className={`text-sm ${getSecondaryTextColor(theme === "dark")}`}>
               Please wait while we prepare your canvas
             </p>
           </div>
@@ -1016,10 +1078,22 @@ const OutfitPage = () => {
       {/* Authentication Error */}
       {authError && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
-          <div className="max-w-md mx-4 p-6 bg-red-50 rounded-xl border border-red-200 shadow-2xl">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div
+            className={`max-w-md mx-4 p-6 rounded-xl border shadow-2xl ${
+              theme === "dark"
+                ? "bg-gray-900 border-red-900/30"
+                : "bg-red-50 border-red-200"
+            }`}
+          >
+            <div
+              className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+                theme === "dark" ? "bg-red-900/30" : "bg-red-100"
+              }`}
+            >
               <svg
-                className="w-8 h-8 text-red-600"
+                className={`w-8 h-8 ${
+                  theme === "dark" ? "text-red-400" : "text-red-600"
+                }`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -1032,10 +1106,18 @@ const OutfitPage = () => {
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2 text-center">
+            <h3
+              className={`text-lg font-semibold mb-2 text-center ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               Authentication Required
             </h3>
-            <p className="text-sm text-gray-600 mb-4 text-center">
+            <p
+              className={`text-sm mb-4 text-center ${getSecondaryTextColor(
+                theme === "dark"
+              )}`}
+            >
               {authError}
             </p>
             <button
@@ -1049,61 +1131,52 @@ const OutfitPage = () => {
       )}
 
       {/* Header */}
-      <Header
-        onUpgrade={() => handleHeaderAction("upgrade")}
-        onDownload={() => handleHeaderAction("download")}
-        onSettings={() => handleHeaderAction("settings")}
-        onNotifications={() => handleHeaderAction("notifications")}
-        onHelp={() => handleHeaderAction("help")}
-        onProfile={() => handleHeaderAction("profile")}
-      />
+      <Header />
 
       <div className="flex h-screen overflow-hidden">
-        {/* Mobile Sidebar Backdrop */}
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* Sidebar - Hidden on mobile, slides in when open */}
-        <div
-          className={`fixed lg:relative inset-y-0 left-0 z-50 h-full transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <Sidebar
-            onCreateNew={() => {
-              handleSidebarAction("create-new");
-              setIsMobileSidebarOpen(false);
-            }}
-            onNavigationClick={(itemId) => {
-              handleSidebarAction("navigation", itemId);
-              setIsMobileSidebarOpen(false);
-            }}
-            onInviteMembers={() => {
-              handleSidebarAction("invite-members");
-              setIsMobileSidebarOpen(false);
-            }}
-          />
-        </div>
+        <NavigationSidebar />
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-y-auto bg-gray-50">
+        <div
+          className={`flex-1 overflow-y-auto ${
+            theme === "dark" ? "bg-gray-800" : "bg-gray-50"
+          }`}
+        >
           {/* Mobile Menu Toggle - Only visible on mobile */}
-          <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b sticky top-0 z-30">
+          <div
+            className={`lg:hidden flex items-center justify-between p-4 border-b sticky top-0 z-30 ${
+              theme === "dark"
+                ? "bg-gray-900 border-gray-700"
+                : "bg-white border-b"
+            }`}
+          >
             <button
               onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              className={`p-2 rounded-lg transition-colors ${
+                theme === "dark" ? "hover:bg-gray-700" : "hover:bg-gray-100"
+              }`}
             >
               {isMobileSidebarOpen ? (
-                <X size={24} className="text-gray-600" />
+                <X
+                  size={24}
+                  className={`${
+                    theme === "dark" ? "text-gray-300" : "text-gray-600"
+                  }`}
+                />
               ) : (
-                <Menu size={24} className="text-gray-600" />
+                <Menu
+                  size={24}
+                  className={`${
+                    theme === "dark" ? "text-gray-300" : "text-gray-600"
+                  }`}
+                />
               )}
             </button>
-            <h1 className="text-xl font-semibold text-gray-800">
+            <h1
+              className={`text-xl font-semibold ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
               {isEditMode ? "Edit Outfit" : "Add Outfit"}
             </h1>
             <div className="w-10"></div> {/* Spacer for centering */}
@@ -1129,18 +1202,38 @@ const OutfitPage = () => {
                     />
                   </svg>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
+                <h1
+                  className={`text-3xl sm:text-4xl font-bold ${getTextColor(
+                    theme === "dark"
+                  )} mb-2`}
+                >
                   {isEditMode ? "Edit Outfit" : "Create Outfit"}
                 </h1>
-                <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                <p
+                  className={`text-lg ${getSecondaryTextColor(
+                    theme === "dark"
+                  )} max-w-2xl mx-auto`}
+                >
                   Mix and match items from your wardrobe to create the perfect
                   outfit
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
+              <div
+                className={`${
+                  theme === "dark"
+                    ? "bg-gray-900 border-gray-700"
+                    : "bg-white border-gray-100"
+                } rounded-2xl shadow-2xl border overflow-hidden`}
+              >
                 {/* Card Header */}
-                <div className="bg-gradient-to-r from-purple-50 to-blue-50 px-4 sm:px-6 py-4 border-b border-gray-200">
+                <div
+                  className={`${
+                    theme === "dark"
+                      ? "bg-gray-800 border-gray-700"
+                      : "bg-gradient-to-r from-purple-50 to-blue-50 border-gray-200"
+                  } px-4 sm:px-6 py-4 border-b`}
+                >
                   <div className="flex items-center space-x-3">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center">
                       <svg
@@ -1158,10 +1251,18 @@ const OutfitPage = () => {
                       </svg>
                     </div>
                     <div>
-                      <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                      <h2
+                        className={`text-lg sm:text-xl font-bold ${getTextColor(
+                          theme === "dark"
+                        )}`}
+                      >
                         {isEditMode ? "Edit Your Outfit" : "Outfit Builder"}
                       </h2>
-                      <p className="text-xs sm:text-sm text-gray-600">
+                      <p
+                        className={`text-xs sm:text-sm ${getSecondaryTextColor(
+                          theme === "dark"
+                        )}`}
+                      >
                         Add items, arrange, and save your creation
                       </p>
                     </div>
@@ -1200,7 +1301,13 @@ const OutfitPage = () => {
                     {/* Object Controls - Only show when object is selected - Responsive */}
                     {selectedObject && (
                       <>
-                        <div className="flex items-center gap-1 md:gap-2 border-l-2 border-gray-300 pl-2 md:pl-3">
+                        <div
+                          className={`flex items-center gap-1 md:gap-2 border-l-2 pl-2 md:pl-3 ${
+                            theme === "dark"
+                              ? "border-gray-600"
+                              : "border-gray-300"
+                          }`}
+                        >
                           <button
                             onClick={rotateObject}
                             className="p-2 md:p-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg transform hover:scale-105"
@@ -1234,7 +1341,11 @@ const OutfitPage = () => {
                     )}
 
                     {/* Export & Clear - Responsive */}
-                    <div className="flex items-center gap-1 md:gap-2 border-l-2 border-gray-300 pl-2 md:pl-3">
+                    <div
+                      className={`flex items-center gap-1 md:gap-2 border-l-2 pl-2 md:pl-3 ${
+                        theme === "dark" ? "border-gray-600" : "border-gray-300"
+                      }`}
+                    >
                       <button
                         onClick={exportCanvasAsJSON}
                         disabled={!canvasReady}
@@ -1268,14 +1379,26 @@ const OutfitPage = () => {
 
                   {/* Canvas Container - Responsive (Flexible sizing based on screen width) */}
                   <div className="flex justify-center mb-4 sm:mb-6 px-2 sm:px-4">
-                    <div className="border-4 border-gray-300 rounded-2xl shadow-2xl bg-gradient-to-br from-gray-50 to-gray-100 p-2">
+                    <div
+                      className={`border-4 rounded-2xl shadow-2xl p-2 ${
+                        theme === "dark"
+                          ? "border-gray-600 bg-gray-700"
+                          : "border-gray-300 bg-gradient-to-br from-gray-50 to-gray-100"
+                      }`}
+                    >
                       <canvas ref={canvasRef} className="rounded-xl" />
                     </div>
                   </div>
 
                   {/* Canvas Items Display - UPDATE Mode Only */}
                   {isEditMode && canvasItems.length > 0 && (
-                    <div className="mt-6 p-4 sm:p-6 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border-2 border-blue-200">
+                    <div
+                      className={`mt-6 p-4 sm:p-6 rounded-xl border-2 ${
+                        theme === "dark"
+                          ? "bg-blue-900/30 border-blue-800"
+                          : "bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-200"
+                      }`}
+                    >
                       <div className="flex items-center gap-2 mb-4">
                         <svg
                           className="w-5 h-5 text-blue-600"
@@ -1290,7 +1413,11 @@ const OutfitPage = () => {
                             d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
                           />
                         </svg>
-                        <h3 className="text-lg font-bold text-gray-900">
+                        <h3
+                          className={`text-lg font-bold ${getTextColor(
+                            theme === "dark"
+                          )}`}
+                        >
                           Items in Canvas
                         </h3>
                         <span className="ml-auto bg-blue-600 text-white px-3 py-1 rounded-full text-sm font-semibold">
@@ -1306,7 +1433,11 @@ const OutfitPage = () => {
                             className="group cursor-pointer"
                             title={item.name || `Item #${item.index}`}
                           >
-                            <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 mb-2 relative hover:shadow-lg transition-shadow">
+                            <div
+                              className={`aspect-square rounded-lg overflow-hidden mb-2 relative hover:shadow-lg transition-shadow ${
+                                theme === "dark" ? "bg-gray-700" : "bg-gray-100"
+                              }`}
+                            >
                               {item.src ? (
                                 <img
                                   src={item.src}
@@ -1328,7 +1459,11 @@ const OutfitPage = () => {
                                 </div>
                               )}
                             </div>
-                            <p className="text-xs font-medium text-gray-900 truncate">
+                            <p
+                              className={`text-xs font-medium truncate ${getTextColor(
+                                theme === "dark"
+                              )}`}
+                            >
                               {item.name || `Item #${item.index}`}
                             </p>
                           </div>
@@ -1344,13 +1479,29 @@ const OutfitPage = () => {
           {/* Item Selection Modal */}
           {showItemModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black bg-opacity-50 p-4">
-              <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl border border-gray-100">
+              <div
+                className={`${
+                  theme === "dark"
+                    ? "bg-gray-900 border-gray-700"
+                    : "bg-white border-gray-100"
+                } rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl border`}
+              >
                 {/* Modal Header */}
-                <div className="bg-gradient-to-r from-green-50 to-emerald-50 px-6 py-5 border-b border-gray-200 rounded-t-3xl">
+                <div
+                  className={`${
+                    theme === "dark"
+                      ? "bg-gray-800 border-gray-700"
+                      : "bg-gradient-to-r from-green-50 to-emerald-50 border-gray-200"
+                  } px-6 py-5 border-b rounded-t-3xl`}
+                >
                   <div className="flex justify-between items-center relative">
                     <button
                       onClick={closeItemModal}
-                      className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 p-2 rounded-lg transition-all"
+                      className={`${
+                        theme === "dark"
+                          ? "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
+                          : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                      } p-2 rounded-lg transition-all`}
                     >
                       <X size={24} />
                     </button>
@@ -1371,11 +1522,19 @@ const OutfitPage = () => {
                         </svg>
                       </div>
                       <div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-gray-900">
+                        <h3
+                          className={`text-xl sm:text-2xl font-bold ${getTextColor(
+                            theme === "dark"
+                          )}`}
+                        >
                           Add from Wardrobe
                         </h3>
-                        <p className="text-xs sm:text-sm text-gray-600">
-                          Select items to add to your outfit
+                        <p
+                          className={`text-xs sm:text-sm ${getSecondaryTextColor(
+                            theme === "dark"
+                          )}`}
+                        >
+                          Click any item to add to canvas
                         </p>
                       </div>
                     </div>
@@ -1384,11 +1543,19 @@ const OutfitPage = () => {
                 </div>
 
                 {/* Search and Filter Bar */}
-                <div className="p-4 sm:p-5 border-b bg-gray-50 space-y-3">
+                <div
+                  className={`p-4 sm:p-5 border-b ${
+                    theme === "dark"
+                      ? "bg-gray-700 border-gray-600"
+                      : "bg-gray-50 border-gray-200"
+                  }`}
+                >
                   {/* Search Bar */}
                   <div className="relative">
                     <Search
-                      className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                      className={`absolute left-3 top-1/2 transform -translate-y-1/2 ${
+                        theme === "dark" ? "text-gray-500" : "text-gray-400"
+                      }`}
                       size={20}
                     />
                     <input
@@ -1396,42 +1563,12 @@ const OutfitPage = () => {
                       placeholder="Search items..."
                       value={itemSearchQuery}
                       onChange={(e) => setItemSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                      className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all ${
+                        theme === "dark"
+                          ? "bg-gray-600 border-gray-500 text-white placeholder-gray-300"
+                          : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
+                      }`}
                     />
-                  </div>
-
-                  {/* Category Filter Buttons */}
-                  <div className="flex gap-2 overflow-x-auto pb-2">
-                    <button
-                      onClick={() => setFilterCategory("ALL")}
-                      className={`px-4 py-2.5 rounded-full font-semibold whitespace-nowrap transition-all shadow-md ${
-                        filterCategory === "ALL"
-                          ? "bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg transform scale-105"
-                          : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-                      }`}
-                    >
-                      ALL
-                    </button>
-                    <button
-                      onClick={() => setFilterCategory("TOPS")}
-                      className={`px-4 py-2.5 rounded-full font-semibold whitespace-nowrap transition-all shadow-md ${
-                        filterCategory === "TOPS"
-                          ? "bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg transform scale-105"
-                          : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-                      }`}
-                    >
-                      TOPS
-                    </button>
-                    <button
-                      onClick={() => setFilterCategory("BOTTOMS")}
-                      className={`px-4 py-2.5 rounded-full font-semibold whitespace-nowrap transition-all shadow-md ${
-                        filterCategory === "BOTTOMS"
-                          ? "bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg transform scale-105"
-                          : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-                      }`}
-                    >
-                      BOTTOMS
-                    </button>
                   </div>
                 </div>
 
@@ -1458,18 +1595,34 @@ const OutfitPage = () => {
                           </svg>
                         </div>
                       </div>
-                      <p className="text-lg font-semibold text-gray-900 mb-2">
+                      <p
+                        className={`text-lg font-semibold mb-2 ${getTextColor(
+                          theme === "dark"
+                        )}`}
+                      >
                         Loading Items
                       </p>
-                      <p className="text-sm text-gray-600">
+                      <p
+                        className={`text-sm ${getSecondaryTextColor(
+                          theme === "dark"
+                        )}`}
+                      >
                         Fetching your wardrobe...
                       </p>
                     </div>
                   ) : items.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-16">
-                      <div className="w-24 h-24 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center mb-6 shadow-inner">
+                      <div
+                        className={`w-24 h-24 rounded-full flex items-center justify-center mb-6 shadow-inner ${
+                          theme === "dark"
+                            ? "bg-gradient-to-br from-gray-700 to-gray-800"
+                            : "bg-gradient-to-br from-gray-100 to-gray-200"
+                        }`}
+                      >
                         <svg
-                          className="w-12 h-12 text-gray-400"
+                          className={`w-12 h-12 ${
+                            theme === "dark" ? "text-gray-500" : "text-gray-400"
+                          }`}
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -1482,10 +1635,18 @@ const OutfitPage = () => {
                           />
                         </svg>
                       </div>
-                      <h3 className="text-xl font-bold text-gray-900 mb-2">
+                      <h3
+                        className={`text-xl font-bold mb-2 ${getTextColor(
+                          theme === "dark"
+                        )}`}
+                      >
                         No items in wardrobe
                       </h3>
-                      <p className="text-gray-600 text-center max-w-sm">
+                      <p
+                        className={`text-center max-w-sm ${getSecondaryTextColor(
+                          theme === "dark"
+                        )}`}
+                      >
                         Add items to your wardrobe first to use them in outfits
                       </p>
                     </div>
@@ -1493,80 +1654,92 @@ const OutfitPage = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                       {items
                         .filter((item) => {
-                          // Filter by category
-                          if (filterCategory !== "ALL") {
-                            const category = item.categoryName.toUpperCase();
-                            if (filterCategory === "TOPS") {
-                              return (
-                                category.includes("SHIRT") ||
-                                category.includes("TOP") ||
-                                category.includes("BLOUSE") ||
-                                category.includes("HOODIE") ||
-                                category.includes("SWEATSHIRT")
-                              );
-                            } else if (filterCategory === "BOTTOMS") {
-                              return (
-                                category.includes("JEAN") ||
-                                category.includes("TROUSER") ||
-                                category.includes("SHORT") ||
-                                category.includes("SKIRT") ||
-                                category.includes("PANT")
-                              );
-                            }
-                          }
-                          return true;
-                        })
-                        .filter((item) => {
-                          // Filter by search query
                           if (!itemSearchQuery) return true;
                           return item.categoryName
                             .toLowerCase()
                             .includes(itemSearchQuery.toLowerCase());
                         })
                         .map((item) => {
-                          const isSelected = selectedItems.has(item.id);
+                          const isAdding = addingItemId === item.id;
+                          const isAlreadyAdded = isItemAlreadyOnCanvas(item.id);
+
                           return (
                             <div
                               key={item.id}
-                              onClick={() => toggleItemSelection(item.id)}
-                              className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
-                                isSelected
-                                  ? "ring-4 ring-blue-500 shadow-lg"
-                                  : "hover:shadow-md"
+                              onClick={() =>
+                                !isAdding &&
+                                !isAlreadyAdded &&
+                                handleSelectItem(item)
+                              }
+                              className={`group relative rounded-xl overflow-hidden transition-all border-2 ${
+                                isAlreadyAdded
+                                  ? theme === "dark"
+                                    ? "border-blue-400 bg-blue-900/30 cursor-not-allowed"
+                                    : "border-blue-500 bg-blue-50 cursor-not-allowed"
+                                  : isAdding
+                                  ? theme === "dark"
+                                    ? "border-green-400 bg-green-900/30 cursor-wait"
+                                    : "border-green-500 bg-green-50 cursor-wait"
+                                  : theme === "dark"
+                                  ? "border-gray-600 hover:border-green-500 cursor-pointer hover:shadow-xl hover:scale-105 transform"
+                                  : "border-gray-200 hover:border-green-500 cursor-pointer hover:shadow-xl hover:scale-105 transform"
                               }`}
                             >
-                              {/* Item Image */}
-                              <div className="aspect-square bg-gray-100 relative">
-                                {item.imageUrl ? (
-                                  <img
-                                    src={item.imageUrl}
-                                    alt={item.categoryName}
-                                    className="w-full h-full object-contain"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center">
+                              {/* Already Added Overlay */}
+                              {isAlreadyAdded && (
+                                <div className="absolute inset-0 bg-blue-500/20 backdrop-blur-sm z-10 flex items-center justify-center">
+                                  <div className="bg-white rounded-full p-4 shadow-xl">
                                     <svg
-                                      className="w-12 h-12 text-gray-300"
-                                      fill="none"
+                                      className="w-8 h-8 text-blue-600"
+                                      fill="currentColor"
                                       viewBox="0 0 24 24"
-                                      stroke="currentColor"
                                     >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 15.5M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                      />
+                                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
                                     </svg>
                                   </div>
-                                )}
-
-                                {/* Selection Checkmark Overlay */}
-                                {isSelected && (
-                                  <div className="absolute inset-0 bg-blue-500 bg-opacity-20 flex items-center justify-center">
-                                    <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg">
+                                </div>
+                              )}
+                              {/* Loading Overlay */}
+                              {isAdding && (
+                                <div className="absolute inset-0 bg-green-500/20 backdrop-blur-sm z-10 flex items-center justify-center">
+                                  <div className="bg-white rounded-full p-4 shadow-xl">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-4 border-green-600 border-t-transparent"></div>
+                                  </div>
+                                </div>
+                              )}
+                              {/* Item Image */}
+                              <div
+                                className={`aspect-square relative overflow-hidden ${
+                                  theme === "dark" ? "bg-gray-800" : "bg-white"
+                                }`}
+                              >
+                                {item.imageUrl ? (
+                                  <>
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.categoryName}
+                                      className="w-full h-full object-contain p-2"
+                                      onError={(e) => {
+                                        // Fallback if presigned URL expires
+                                        e.currentTarget.style.display = "none";
+                                      }}
+                                    />
+                                  </>
+                                ) : (
+                                  <div
+                                    className={`w-full h-full flex items-center justify-center ${
+                                      theme === "dark"
+                                        ? "bg-gray-700"
+                                        : "bg-gray-50"
+                                    }`}
+                                  >
+                                    <div className="text-center">
                                       <svg
-                                        className="w-10 h-10 text-blue-500"
+                                        className={`w-12 h-12 mx-auto mb-2 ${
+                                          theme === "dark"
+                                            ? "text-gray-500"
+                                            : "text-gray-300"
+                                        }`}
                                         fill="none"
                                         viewBox="0 0 24 24"
                                         stroke="currentColor"
@@ -1574,50 +1747,150 @@ const OutfitPage = () => {
                                         <path
                                           strokeLinecap="round"
                                           strokeLinejoin="round"
-                                          strokeWidth={3}
-                                          d="M5 13l4 4L19 7"
+                                          strokeWidth={2}
+                                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 15.5M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                                         />
                                       </svg>
+                                      <p
+                                        className={`text-xs ${
+                                          theme === "dark"
+                                            ? "text-gray-500"
+                                            : "text-gray-400"
+                                        }`}
+                                      >
+                                        No Image
+                                      </p>
                                     </div>
                                   </div>
                                 )}
-                              </div>
 
+                                {/* Hover Overlay with Add Icon */}
+                                {!isAdding && (
+                                  <div className="absolute inset-0 bg-gradient-to-t from-green-600/90 via-green-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                                    <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
+                                      <div className="bg-white rounded-full p-3 shadow-lg">
+                                        <svg
+                                          className="w-8 h-8 text-green-600"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          stroke="currentColor"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={3}
+                                            d="M12 4v16m8-8H4"
+                                          />
+                                        </svg>
+                                      </div>
+                                      <p className="text-white font-bold text-center mt-2 text-sm">
+                                        Click to Add
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>{" "}
                               {/* Item Info */}
-                              <div className="p-2">
-                                <p className="text-sm font-medium text-gray-900 truncate">
+                              <div
+                                className={`p-3 border-t ${
+                                  isAlreadyAdded
+                                    ? theme === "dark"
+                                      ? "bg-blue-900/40 border-blue-700"
+                                      : "bg-blue-100 border-blue-200"
+                                    : isAdding
+                                    ? theme === "dark"
+                                      ? "bg-green-900/40 border-green-700"
+                                      : "bg-green-100 border-green-200"
+                                    : theme === "dark"
+                                    ? "bg-gray-700 border-gray-600"
+                                    : "bg-gradient-to-r from-gray-50 to-gray-100 border-gray-200"
+                                }`}
+                              >
+                                <p
+                                  className={`text-sm font-semibold truncate ${getTextColor(
+                                    theme === "dark"
+                                  )}`}
+                                >
                                   {item.categoryName}
                                 </p>
+                                <div className="flex items-center gap-1 mt-1">
+                                  {isAlreadyAdded ? (
+                                    <>
+                                      <svg
+                                        className={`w-3 h-3 ${
+                                          theme === "dark"
+                                            ? "text-blue-400"
+                                            : "text-blue-600"
+                                        }`}
+                                        fill="currentColor"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+                                      </svg>
+                                      <p
+                                        className={`text-xs font-medium ${
+                                          theme === "dark"
+                                            ? "text-blue-300"
+                                            : "text-blue-700"
+                                        }`}
+                                      >
+                                        Already on canvas
+                                      </p>
+                                    </>
+                                  ) : isAdding ? (
+                                    <>
+                                      <div
+                                        className={`w-3 h-3 border-2 rounded-full animate-spin ${
+                                          theme === "dark"
+                                            ? "border-green-500 border-t-transparent"
+                                            : "border-green-600 border-t-transparent"
+                                        }`}
+                                      ></div>
+                                      <p
+                                        className={`text-xs font-medium ${
+                                          theme === "dark"
+                                            ? "text-green-400"
+                                            : "text-green-700"
+                                        }`}
+                                      >
+                                        Adding to canvas...
+                                      </p>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <svg
+                                        className={`w-3 h-3 ${
+                                          theme === "dark"
+                                            ? "text-green-400"
+                                            : "text-green-600"
+                                        }`}
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M5 13l4 4L19 7"
+                                        />
+                                      </svg>
+                                      <p
+                                        className={`text-xs font-medium ${getSecondaryTextColor(
+                                          theme === "dark"
+                                        )}`}
+                                      >
+                                        Ready to add
+                                      </p>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           );
                         })}
                     </div>
                   )}
-                </div>
-
-                {/* Modal Footer - Add Button */}
-                <div className="p-6 border-t bg-gradient-to-r from-gray-50 to-gray-100 rounded-b-3xl">
-                  <button
-                    onClick={addSelectedItemsToCanvas}
-                    disabled={selectedItems.size === 0}
-                    className="w-full py-4 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-xl transition-all disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
-                  >
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 4v16m8-8H4"
-                      />
-                    </svg>
-                    Add ({selectedItems.size}) to Canvas
-                  </button>
                 </div>
               </div>
             </div>
@@ -1626,9 +1899,21 @@ const OutfitPage = () => {
           {/* Save Outfit Modal */}
           {showSaveModal && (
             <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto border border-gray-100">
+              <div
+                className={`${
+                  theme === "dark"
+                    ? "bg-gray-900 border-gray-700"
+                    : "bg-white border-gray-100"
+                } rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto border`}
+              >
                 {/* Modal Header */}
-                <div className="bg-gradient-to-r from-purple-50 to-pink-50 px-6 py-5 border-b border-gray-200 flex items-center justify-between sticky top-0 z-10 rounded-t-3xl">
+                <div
+                  className={`${
+                    theme === "dark"
+                      ? "bg-gray-800 border-gray-700"
+                      : "bg-gradient-to-r from-purple-50 to-pink-50 border-gray-200"
+                  } px-6 py-5 border-b flex items-center justify-between sticky top-0 z-10 rounded-t-3xl`}
+                >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-pink-600 rounded-lg flex items-center justify-center">
                       <svg
@@ -1645,7 +1930,11 @@ const OutfitPage = () => {
                         />
                       </svg>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
+                    <h2
+                      className={`text-xl sm:text-2xl font-bold ${getTextColor(
+                        theme === "dark"
+                      )}`}
+                    >
                       {isEditMode ? "Update Outfit" : "Save Outfit"}
                     </h2>
                   </div>
@@ -1654,7 +1943,12 @@ const OutfitPage = () => {
                     className="p-2 hover:bg-white/50 rounded-lg transition-all"
                     disabled={isSaving}
                   >
-                    <X size={24} className="text-gray-600" />
+                    <X
+                      size={24}
+                      className={`${
+                        theme === "dark" ? "text-gray-400" : "text-gray-600"
+                      }`}
+                    />
                   </button>
                 </div>
 
@@ -1662,7 +1956,11 @@ const OutfitPage = () => {
                 <div className="p-6 space-y-5">
                   {/* Outfit Name */}
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <label
+                      className={`block text-sm font-semibold mb-2 ${getTextColor(
+                        theme === "dark"
+                      )}`}
+                    >
                       Outfit Name (Optional)
                     </label>
                     <input
@@ -1670,14 +1968,22 @@ const OutfitPage = () => {
                       value={outfitName}
                       onChange={(e) => setOutfitName(e.target.value)}
                       placeholder="e.g., Summer Beach Look"
-                      className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all ${
+                        theme === "dark"
+                          ? "bg-gray-700 border-gray-600 text-white placeholder-gray-300"
+                          : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
+                      }`}
                       disabled={isSaving}
                     />
                   </div>
 
                   {/* Comment */}
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <label
+                      className={`block text-sm font-semibold mb-2 ${getTextColor(
+                        theme === "dark"
+                      )}`}
+                    >
                       Comment (Optional)
                     </label>
                     <textarea
@@ -1685,7 +1991,11 @@ const OutfitPage = () => {
                       onChange={(e) => setOutfitComment(e.target.value)}
                       placeholder="Add notes about this outfit..."
                       rows={3}
-                      className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none transition-all"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none transition-all ${
+                        theme === "dark"
+                          ? "bg-gray-700 border-gray-600 text-white placeholder-gray-300"
+                          : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
+                      }`}
                       disabled={isSaving}
                     />
                   </div>
@@ -1693,7 +2003,13 @@ const OutfitPage = () => {
                   {/* Toggles */}
                   <div className="space-y-3">
                     {/* Is Public */}
-                    <label className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl cursor-pointer hover:from-blue-100 hover:to-cyan-100 transition-all border-2 border-blue-200">
+                    <label
+                      className={`flex items-center justify-between p-4 rounded-xl cursor-pointer transition-all border-2 ${
+                        theme === "dark"
+                          ? "bg-gray-700 border-blue-900/50 hover:bg-gray-600"
+                          : "bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-200 hover:from-blue-100 hover:to-cyan-100"
+                      }`}
+                    >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-lg flex items-center justify-center">
                           <svg
@@ -1710,7 +2026,11 @@ const OutfitPage = () => {
                             />
                           </svg>
                         </div>
-                        <span className="font-semibold text-gray-900">
+                        <span
+                          className={`font-semibold ${getTextColor(
+                            theme === "dark"
+                          )}`}
+                        >
                           Make Public
                         </span>
                       </div>
@@ -1724,7 +2044,13 @@ const OutfitPage = () => {
                     </label>
 
                     {/* Is Favorite */}
-                    <label className="flex items-center justify-between p-4 bg-gradient-to-r from-pink-50 to-rose-50 rounded-xl cursor-pointer hover:from-pink-100 hover:to-rose-100 transition-all border-2 border-pink-200">
+                    <label
+                      className={`flex items-center justify-between p-4 rounded-xl cursor-pointer transition-all border-2 ${
+                        theme === "dark"
+                          ? "bg-gray-700 border-pink-900/50 hover:bg-gray-600"
+                          : "bg-gradient-to-r from-pink-50 to-rose-50 border-pink-200 hover:from-pink-100 hover:to-rose-100"
+                      }`}
+                    >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-pink-500 to-rose-600 rounded-lg flex items-center justify-center">
                           <svg
@@ -1741,7 +2067,11 @@ const OutfitPage = () => {
                             />
                           </svg>
                         </div>
-                        <span className="font-semibold text-gray-900">
+                        <span
+                          className={`font-semibold ${getTextColor(
+                            theme === "dark"
+                          )}`}
+                        >
                           Add to Favorites
                         </span>
                       </div>
@@ -1757,7 +2087,11 @@ const OutfitPage = () => {
 
                   {/* Season Selection - Multi-Select */}
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <label
+                      className={`block text-sm font-semibold mb-2 ${getTextColor(
+                        theme === "dark"
+                      )}`}
+                    >
                       Seasons (Optional)
                     </label>
 
@@ -1788,16 +2122,26 @@ const OutfitPage = () => {
                           setSeasonDropdownOpen(!seasonDropdownOpen)
                         }
                         disabled={isSaving}
-                        className="w-full px-4 py-3 text-left border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 flex justify-between items-center bg-white hover:border-gray-400 transition-all disabled:opacity-50"
+                        className={`w-full px-4 py-3 text-left border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 flex justify-between items-center transition-all disabled:opacity-50 ${
+                          theme === "dark"
+                            ? "bg-gray-700 border-gray-600 hover:border-gray-500"
+                            : "bg-white border-gray-300 hover:border-gray-400"
+                        }`}
                       >
-                        <span className="text-gray-900 font-medium">
+                        <span
+                          className={`font-medium ${getTextColor(
+                            theme === "dark"
+                          )}`}
+                        >
                           {selectedSeasons.length > 0
                             ? `${selectedSeasons.length} season(s) selected`
                             : "Select seasons"}
                         </span>
                         <svg
-                          className={`w-5 h-5 text-gray-400 transition-transform ${
+                          className={`w-5 h-5 transition-transform ${
                             seasonDropdownOpen ? "rotate-180" : ""
+                          } ${
+                            theme === "dark" ? "text-gray-500" : "text-gray-400"
                           }`}
                           fill="none"
                           viewBox="0 0 24 24"
@@ -1814,15 +2158,25 @@ const OutfitPage = () => {
 
                       {/* Season Dropdown Menu */}
                       {seasonDropdownOpen && (
-                        <div className="absolute z-10 w-full mt-2 bg-white border-2 border-gray-300 rounded-xl shadow-2xl max-h-64 overflow-auto">
+                        <div
+                          className={`absolute z-10 w-full mt-2 border-2 rounded-xl shadow-2xl max-h-64 overflow-auto ${
+                            theme === "dark"
+                              ? "bg-gray-700 border-gray-600"
+                              : "bg-white border-gray-300"
+                          }`}
+                        >
                           {SEASON_DATA.map((season) => (
                             <button
                               key={season}
                               onClick={() => toggleSeasonSelection(season)}
-                              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition-all flex items-center justify-between border-b border-gray-100 last:border-b-0 ${
+                              className={`w-full px-4 py-3 text-left transition-all flex items-center justify-between border-b last:border-b-0 ${
                                 selectedSeasons.includes(season)
-                                  ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 font-semibold"
-                                  : "text-gray-700"
+                                  ? theme === "dark"
+                                    ? "bg-gradient-to-r from-green-900/40 to-emerald-900/40 text-green-300 font-semibold border-green-700"
+                                    : "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 font-semibold border-gray-100"
+                                  : theme === "dark"
+                                  ? "hover:bg-gray-600 text-gray-100 border-gray-600"
+                                  : "hover:bg-gray-50 text-gray-700 border-gray-100"
                               }`}
                             >
                               <span>{season}</span>
@@ -1850,7 +2204,7 @@ const OutfitPage = () => {
                 </div>
 
                 {/* Modal Footer */}
-                <div className="p-6 border-t bg-gradient-to-r from-gray-50 to-gray-100 rounded-b-3xl space-y-3">
+                <div className="p-6 border-t bg-gray-800 border-gray-700 rounded-b-3xl space-y-3">
                   {/* Delete Button - Only show in Edit Mode */}
                   {isEditMode && (
                     <button
@@ -1926,7 +2280,11 @@ const OutfitPage = () => {
                   <button
                     onClick={() => setShowSaveModal(false)}
                     disabled={isSaving || isDeleting}
-                    className="w-full py-3 text-lg font-semibold bg-white text-gray-700 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-all border-2 border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.01] active:scale-[0.99]"
+                    className={`w-full py-3 text-lg font-semibold rounded-xl transition-all border-2 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.01] active:scale-[0.99] ${
+                      theme === "dark"
+                        ? "bg-gray-700 text-gray-100 border-gray-600 hover:bg-gray-600 active:bg-gray-800"
+                        : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100"
+                    }`}
                   >
                     Cancel
                   </button>
@@ -1935,11 +2293,25 @@ const OutfitPage = () => {
                 {/* Delete Confirmation Dialog */}
                 {showDeleteConfirm && (
                   <div className="absolute inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-10 rounded-3xl">
-                    <div className="bg-white rounded-3xl p-6 max-w-md mx-4 shadow-2xl border border-gray-100">
+                    <div
+                      className={`rounded-3xl p-6 max-w-md mx-4 shadow-2xl border ${
+                        theme === "dark"
+                          ? "bg-gray-900 border-gray-700"
+                          : "bg-white border-gray-100"
+                      }`}
+                    >
                       <div className="flex items-center gap-3 mb-4">
-                        <div className="w-14 h-14 bg-gradient-to-br from-red-100 to-rose-100 rounded-full flex items-center justify-center">
+                        <div
+                          className={`w-14 h-14 rounded-full flex items-center justify-center ${
+                            theme === "dark"
+                              ? "bg-red-900/30"
+                              : "bg-gradient-to-br from-red-100 to-rose-100"
+                          }`}
+                        >
                           <svg
-                            className="w-7 h-7 text-red-600"
+                            className={`w-7 h-7 ${
+                              theme === "dark" ? "text-red-400" : "text-red-600"
+                            }`}
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -1953,16 +2325,28 @@ const OutfitPage = () => {
                           </svg>
                         </div>
                         <div>
-                          <h3 className="text-lg font-semibold text-gray-900">
+                          <h3
+                            className={`text-lg font-semibold ${getTextColor(
+                              theme === "dark"
+                            )}`}
+                          >
                             Delete Outfit
                           </h3>
-                          <p className="text-sm text-gray-600">
+                          <p
+                            className={`text-sm ${getSecondaryTextColor(
+                              theme === "dark"
+                            )}`}
+                          >
                             This action cannot be undone
                           </p>
                         </div>
                       </div>
 
-                      <p className="text-gray-700 mb-6">
+                      <p
+                        className={`mb-6 ${getSecondaryTextColor(
+                          theme === "dark"
+                        )}`}
+                      >
                         Are you sure you want to delete this outfit? The outfit
                         image and all associated data (seasons) will be
                         permanently removed from both the database and cloud
@@ -1973,7 +2357,11 @@ const OutfitPage = () => {
                         <button
                           onClick={() => setShowDeleteConfirm(false)}
                           disabled={isDeleting}
-                          className="px-5 py-2.5 text-gray-700 hover:bg-gray-100 rounded-xl transition-all disabled:opacity-50 font-semibold border-2 border-gray-300"
+                          className={`px-5 py-2.5 rounded-xl transition-all disabled:opacity-50 font-semibold border-2 ${
+                            theme === "dark"
+                              ? "text-gray-300 hover:bg-gray-700 border-gray-600"
+                              : "text-gray-700 hover:bg-gray-100 border-gray-300"
+                          }`}
                         >
                           Cancel
                         </button>

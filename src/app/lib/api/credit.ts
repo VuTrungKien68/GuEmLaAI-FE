@@ -76,6 +76,7 @@ export const useCredits = async (
 
 /**
  * Create a payment link for credit purchase
+ * Note: userId is passed as query parameter to match backend controller signature
  */
 export const createPaymentLink = async (
   token: string,
@@ -91,29 +92,6 @@ export const createPaymentLink = async (
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.message || 'Failed to create payment link');
-  }
-
-  return response.json();
-};
-
-/**
- * Process payment return from PayOS
- * This must be called to update payment status and award credits
- */
-export const processPaymentReturn = async (
-  token: string,
-  queryParams: URLSearchParams
-): Promise<{ success: boolean; message: string }> => {
-  const response = await fetch(
-    `${API_ENDPOINTS.PAYMENT.PROCESS_RETURN}?${queryParams.toString()}`,
-    {
-      method: 'GET',
-      headers: getAuthHeaders(token),
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error('Failed to process payment');
   }
 
   return response.json();
@@ -153,6 +131,26 @@ export const getUserPayments = async (
 
   if (!response.ok) {
     throw new Error('Failed to fetch payment history');
+  }
+
+  return response.json();
+};
+
+/**
+ * Cancel a payment on PayOS
+ */
+export const cancelPayment = async (
+  token: string,
+  orderCode: number
+): Promise<{ success: boolean; message: string }> => {
+  const response = await fetch(API_ENDPOINTS.PAYMENT.CANCEL_PAYMENT(orderCode), {
+    method: 'POST',
+    headers: getAuthHeaders(token),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to cancel payment');
   }
 
   return response.json();

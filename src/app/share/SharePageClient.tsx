@@ -14,10 +14,39 @@ export default function SharePageClient({ imageUrl: initialImageUrl }: Props) {
   const [loading, setLoading] = useState(!initialImageUrl);
 
   useEffect(() => {
-    if (initialImageUrl) {
-      setImageUrl(initialImageUrl);
-      setLoading(false);
-    }
+    const resolveImage = async () => {
+      if (!initialImageUrl) return;
+
+      // If initialImageUrl looks like a filename (not starting with http), ask backend for presigned URL
+      if (!(initialImageUrl.startsWith("http://") || initialImageUrl.startsWith("https://"))) {
+        try {
+          setLoading(true);
+          const backend = process.env.NEXT_PUBLIC_BACKEND_URL || "";
+          if (backend) {
+            const res = await fetch(`${backend.replace(/\/+$/, "")}/api/Wasabi/presigned-url/${encodeURIComponent(initialImageUrl)}`);
+            if (res.ok) {
+              const data = await res.json();
+              setImageUrl(data.url || data.presignedUrl || data.src || null);
+            } else {
+              console.warn("Presign endpoint returned", res.status);
+              setImageUrl(null);
+            }
+          } else {
+            setImageUrl(null);
+          }
+        } catch (err) {
+          console.error("Failed to resolve presigned url client-side:", err);
+          setImageUrl(null);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setImageUrl(initialImageUrl);
+        setLoading(false);
+      }
+    };
+
+    resolveImage();
   }, [initialImageUrl]);
 
   const handleGoToApp = () => {

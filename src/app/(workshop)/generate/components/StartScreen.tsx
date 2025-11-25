@@ -1,30 +1,88 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compare } from "./ui/Compare";
 import Spinner from "./Spinner";
 import { UploadCloudIcon } from "./icons";
 import { getFriendlyErrorMessage } from "./utils/errors";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Camera } from "lucide-react";
+import { useCountdownToMidnight } from "../../../hooks/useCountdownToMidnight";
+import { ModelUserResponse } from "../../../lib/api/user";
+import WebcamModal from "./WebcamModal";
+import { useResponsive } from "../../../hooks";
 
 interface StartScreenProps {
-  onModelFinalized: (modelUrl: string) => void | Promise<void>;
-  onGenerateModel: (file: File) => Promise<string>;
+  onModelFinalized: (
+    modelUrl: string,
+    options?: {
+      originalFile?: File;
+      persist?: boolean;
+      presignedUrl?: string;
+      fileName?: string;
+    }
+  ) => void | Promise<void>;
+  onGenerateModel: (file: File) => Promise<{
+    displayUrl: string;
+    presignedUrl?: string;
+    fileName?: string;
+  }>;
   isAuthenticated: boolean;
+  modelUserData?: ModelUserResponse | null;
+  isRestarting?: boolean; // Flag to indicate user clicked "Start Over" and wants to upload new model
 }
 
 const StartScreen: React.FC<StartScreenProps> = ({
   onModelFinalized,
   onGenerateModel,
   isAuthenticated,
+  modelUserData,
+  isRestarting = false,
 }) => {
   const router = useRouter();
+  const { isMobile } = useResponsive();
+  const countdown = useCountdownToMidnight();
   const [userImageUrl, setUserImageUrl] = useState<string | null>(null);
-  const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(null);
+  const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(
+    null
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [originalFile, setOriginalFile] = useState<File | null>(null);
+  const [modelPresignedUrl, setModelPresignedUrl] = useState<string | null>(
+    null
+  );
+  const [modelFileName, setModelFileName] = useState<string | null>(null);
+  const [isWebcamModalOpen, setIsWebcamModalOpen] = useState(false);
+
+  // Check if user already has a model picture and skip to try-on page
+  // BUT: Skip this if user intentionally clicked "Start Over"
+  useEffect(() => {
+    if (modelUserData?.modelPictureUrl && isAuthenticated && !isRestarting) {
+      console.log(
+        "🔄 START_SCREEN: User already has a model picture, skipping to try-on..."
+      );
+      console.log("📊 Model User Data:", {
+        hasModelPicture: !!modelUserData.modelPicture,
+        hasModelPictureUrl: !!modelUserData.modelPictureUrl,
+        todayImageGeneratedCount: modelUserData.todayImageGeneratedCount,
+        todayModelPictureCreatedCount:
+          modelUserData.todayModelPictureCreatedCount,
+      });
+      // Automatically proceed to try-on page with existing model
+      void onModelFinalized(modelUserData.modelPictureUrl, {
+        originalFile: undefined,
+        persist: false,
+        fileName: modelUserData.modelPicture,
+      });
+    }
+  }, [
+    modelUserData?.modelPictureUrl,
+    isAuthenticated,
+    onModelFinalized,
+    isRestarting,
+  ]);
 
   const handleFileSelect = useCallback(
     async (file: File) => {
@@ -41,6 +99,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
       setIsGenerating(true);
       setGeneratedModelUrl(null);
       setError(null);
+      setOriginalFile(file);
 
       const reader = new FileReader();
       reader.onload = async (event) => {
@@ -48,7 +107,9 @@ const StartScreen: React.FC<StartScreenProps> = ({
         setUserImageUrl(dataUrl);
         try {
           const generated = await onGenerateModel(file);
-          setGeneratedModelUrl(generated);
+          setGeneratedModelUrl(generated.displayUrl);
+          setModelPresignedUrl(generated.presignedUrl || null);
+          setModelFileName(generated.fileName || null);
         } catch (err) {
           setError(getFriendlyErrorMessage(err, "Failed to create model"));
           setUserImageUrl(null);
@@ -71,11 +132,22 @@ const StartScreen: React.FC<StartScreenProps> = ({
     }
   };
 
+  const handleWebcamCapture = useCallback(
+    async (file: File) => {
+      await handleFileSelect(file);
+      setIsWebcamModalOpen(false);
+    },
+    [handleFileSelect]
+  );
+
   const reset = () => {
     setUserImageUrl(null);
     setGeneratedModelUrl(null);
     setIsGenerating(false);
     setError(null);
+    setOriginalFile(null);
+    setModelPresignedUrl(null);
+    setModelFileName(null);
   };
 
   const screenVariants = {
@@ -85,6 +157,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
   };
 
   return (
+    <>
     <AnimatePresence mode="wait">
       {!userImageUrl ? (
         <motion.div
@@ -101,9 +174,11 @@ const StartScreen: React.FC<StartScreenProps> = ({
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20">
                 <Sparkles className="w-4 h-4 text-accent" />
-                <span className="text-sm font-semibold text-accent">AI-Powered Try-On</span>
+                <span className="text-sm font-semibold text-accent">
+                  AI-Powered Try-On
+                </span>
               </div>
-              
+
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
                 <span className="bg-gradient-to-r from-accent via-error to-warning bg-clip-text text-transparent">
                   Create Your Model
@@ -111,7 +186,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
                 <br />
                 <span className="text-base-content">for Any Look</span>
               </h1>
-              
+
               <p className="text-lg text-base-content/60 leading-relaxed">
                 Upload a photo, let AI clean it up, and build a reusable base
                 model for your favorite outfits.
@@ -121,13 +196,27 @@ const StartScreen: React.FC<StartScreenProps> = ({
             <div className="w-full space-y-4">
               {isAuthenticated ? (
                 <>
-                  <label
-                    htmlFor="image-upload-start"
-                    className="btn btn-lg w-full bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content font-semibold group rounded-full"
-                  >
-                    <UploadCloudIcon className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-                    Upload Photo
-                  </label>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <label
+                      htmlFor="image-upload-start"
+                      className="btn btn-lg flex-1 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content font-semibold group rounded-full"
+                    >
+                      <UploadCloudIcon className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
+                      <span className="flex items-center gap-2">
+                        Upload Photo
+                        <span className="text-xs opacity-75">
+                          {countdown.formattedString}
+                        </span>
+                      </span>
+                    </label>
+                    <button
+                      onClick={() => setIsWebcamModalOpen(true)}
+                      className="btn btn-lg bg-blue-600 hover:bg-blue-700 border-0 text-white font-semibold group rounded-full"
+                    >
+                      <Camera className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
+                      {isMobile ? "Mobile Camera" : "Webcam"}
+                    </button>
+                  </div>
                   <input
                     id="image-upload-start"
                     type="file"
@@ -145,20 +234,31 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   Log in to Upload
                 </button>
               )}
-              
+
               <div className="space-y-2">
                 <p className="text-sm text-base-content/60">
                   Choose a clear, full-body photo for the best results.
                 </p>
                 <p className="text-xs text-base-content/50">
-                  Responsible use only. Do not upload harmful or explicit content.
+                  Responsible use only. Do not upload harmful or explicit
+                  content.
                 </p>
               </div>
-              
+
               {error && (
                 <div className="alert alert-error">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="stroke-current shrink-0 h-6 w-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
                   </svg>
                   <span>{error}</span>
                 </div>
@@ -211,8 +311,18 @@ const StartScreen: React.FC<StartScreenProps> = ({
 
             {error && (
               <div className="alert alert-error max-w-md">
-                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="stroke-current shrink-0 h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
                 </svg>
                 <div>
                   <div className="font-semibold">Generation Failed</div>
@@ -246,7 +356,14 @@ const StartScreen: React.FC<StartScreenProps> = ({
                     Use Different Photo
                   </button>
                   <button
-                    onClick={() => onModelFinalized(generatedModelUrl)}
+                    onClick={() =>
+                      onModelFinalized(generatedModelUrl, {
+                        originalFile: originalFile || undefined,
+                        persist: true,
+                        presignedUrl: modelPresignedUrl || undefined,
+                        fileName: modelFileName || undefined,
+                      })
+                    }
                     className="btn bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 border-0 text-accent-content w-full sm:w-auto rounded-lg"
                   >
                     Proceed to Styling →
@@ -259,9 +376,11 @@ const StartScreen: React.FC<StartScreenProps> = ({
           {/* Comparison Image */}
           <div className="flex w-full items-center justify-center md:w-1/2">
             <div className="relative">
-              <div className={`absolute -inset-4 bg-gradient-to-r from-accent/20 to-error/20 rounded-3xl blur-xl ${
-                isGenerating ? "animate-pulse" : ""
-              }`}></div>
+              <div
+                className={`absolute -inset-4 bg-gradient-to-r from-accent/20 to-error/20 rounded-3xl blur-xl ${
+                  isGenerating ? "animate-pulse" : ""
+                }`}
+              ></div>
               <Compare
                 firstImage={userImageUrl}
                 secondImage={generatedModelUrl ?? userImageUrl}
@@ -273,6 +392,15 @@ const StartScreen: React.FC<StartScreenProps> = ({
         </motion.div>
       )}
     </AnimatePresence>
+
+    {/* Webcam Modal */}
+    <WebcamModal
+      isOpen={isWebcamModalOpen}
+      onClose={() => setIsWebcamModalOpen(false)}
+      onImageCapture={handleWebcamCapture}
+      isMobile={isMobile}
+    />
+    </>
   );
 };
 

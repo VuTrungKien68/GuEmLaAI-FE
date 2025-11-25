@@ -12,7 +12,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import PublicCollectionsSection from "./PublicCollectionsSection";
+import { NewPublicCollectionsSection } from "./NewPublicCollectionsSection";
 import ResponsiveNavigation from "./ResponsiveNavigation";
 
 interface FeatureCard {
@@ -88,7 +88,7 @@ const HomePage: React.FC = () => {
 
       {/* Public Collections Inline Section */}
       <div id="public-collections" className="bg-gradient-hero">
-        <PublicCollectionsSection />
+        <NewPublicCollectionsSection />
       </div>
 
       <WeatherOutfitSection />

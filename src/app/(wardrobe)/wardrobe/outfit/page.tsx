@@ -66,6 +66,7 @@ const OutfitPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const hasLoadedSuggestedOutfit = useRef(false);
 
   // Edit mode states
   const [isEditMode, setIsEditMode] = useState(false);
@@ -276,9 +277,83 @@ const OutfitPage = () => {
     loadOutfitForEditing();
   }, [canvasReady, searchParams, router]);
 
+  // Load items from the Suggest flow and open the Save modal
+  useEffect(() => {
+    if (!canvasReady || hasLoadedSuggestedOutfit.current) return;
+
+    const fromSuggest = searchParams.get("suggest");
+    const storedPayload = localStorage.getItem("pendingOutfitFromSuggest");
+
+    if (!fromSuggest || !storedPayload) return;
+
+    try {
+      const parsed = JSON.parse(storedPayload) as {
+        itemIds?: number[];
+        itemImageUrls?: string[];
+      };
+
+      const itemUrls = Array.isArray(parsed.itemImageUrls)
+        ? parsed.itemImageUrls
+        : [];
+      const itemIds = Array.isArray(parsed.itemIds) ? parsed.itemIds : [];
+
+      if (!itemUrls.length) return;
+
+      hasLoadedSuggestedOutfit.current = true;
+      localStorage.removeItem("pendingOutfitFromSuggest");
+
+      // Ensure create mode
+      setIsEditMode(false);
+      setEditingOutfitId(null);
+
+      // Reset canvas to a clean state before adding suggested items
+      if (fabricCanvasRef.current) {
+        fabricCanvasRef.current.clear();
+        fabricCanvasRef.current.backgroundColor = "transparent";
+        fabricCanvasRef.current.renderAll();
+      }
+      imageMetadataRef.current.clear();
+      setCanvasItems([]);
+
+      (async () => {
+        for (let i = 0; i < itemUrls.length; i++) {
+          const url = itemUrls[i];
+          if (!url) continue;
+
+          const itemId = itemIds[i];
+          try {
+            await loadImageFromURL(
+              url,
+              itemId
+                ? { itemId, imagePreview: url }
+                : { imagePreview: url }
+            );
+          } catch (error) {
+            console.error("Failed to preload suggested item:", error);
+          }
+        }
+
+        setCanvasItems(
+          itemUrls
+            .map((url, index) => ({
+              itemId: itemIds[index],
+              src: url,
+              name: url,
+              index,
+            }))
+            .filter((item) => !!item.src)
+        );
+
+        setShowSaveModal(true);
+      })();
+    } catch (error) {
+      console.error("Failed to load suggested outfit payload:", error);
+    }
+  }, [canvasReady, searchParams]);
+
   const loadImageFromURL = async (
     imageUrl: string,
-    itemMetadata?: { itemId: number; imagePreview: string }
+    itemMetadata?: { itemId?: number; imagePreview: string }
   ) => {
     if (!fabricCanvasRef.current) {
       console.error("❌ Canvas not initialized");
@@ -973,11 +1048,6 @@ const OutfitPage = () => {
     setAddingItemId(item.id);
 
     try {
-      // Step 1: Call GET_ITEM_IMAGE API to get fresh src, name, itemId
-      console.log(
-        `🔄 [STEP 1] Calling GET_ITEM_IMAGE API for item ${item.id}...`
-      );
-
       const token = localStorage.getItem("accessToken");
       if (!token) {
         throw new Error("Authentication token not found");
@@ -992,7 +1062,6 @@ const OutfitPage = () => {
       }
 
       const imageData = await response.json();
-      console.log(`📸 [STEP 1] ✅ API Response received:`, imageData);
 
       // Step 2: Validate response has required fields
       if (!imageData.src || !imageData.name || imageData.itemId === undefined) {

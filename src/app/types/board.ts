@@ -78,6 +78,28 @@ export interface HistoryBoardImage {
 }
 
 /**
+ * Item Template in History Board Image Info
+ */
+export interface ItemTemplate {
+  id: number;
+  imagePreview: string;
+  imageUrl: string; // Pre-signed Wasabi URL
+  name: string;
+  categoryCode: string;
+}
+
+/**
+ * History Board Image Info Response
+ * Response from GET /api/Board/history/{boardId}
+ * Contains the items used in the generated image and the image URL
+ */
+export interface HistoryBoardImageInfo {
+  id: number;
+  url: string; // Pre-signed Wasabi URL for the generated image
+  itemsTemplate: ItemTemplate[];
+}
+
+/**
  * Get User Boards Response
  * Combined response containing regular boards and the most recent history board
  */
@@ -85,3 +107,4 @@ export interface GetUserBoardsResponse {
   boards: Board[];
   historyBoard: HistoryBoard | null; // Single most recent history board
 }
+

@@ -12,6 +12,10 @@ export interface User {
   itemUploadCount?: number;
   outfitUploadCount?: number;
   virtualTryOnUsedCount?: number;
+  
+  // Daily API call limits (real-time synced via SignalR)
+  todayImageGeneratedCount?: number;     // Try-on generation count (limit: 5/day)
+  todayModelPictureCreatedCount?: number; // Model enhancement count (limit: 1/day)
 }
 
 export interface LoginCredentials {

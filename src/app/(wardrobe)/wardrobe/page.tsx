@@ -3,7 +3,7 @@
 import { Header } from "../../components";
 import NavigationSidebar from "../../components/NavigationSidebar";
 import ResponsiveNavigation from "../../components/ResponsiveNavigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Plus,
   SlidersHorizontal,
@@ -39,130 +39,7 @@ import {
 } from "../../types";
 import { Button, Input, Container, Grid } from "../../components/ui";
 import { useResponsive } from "../../hooks";
-
-// Sample board data matching Pinterest style
-const sampleBoards = [
-  {
-    id: 1,
-    name: "Board-holder",
-    pins: 56,
-    updated: "1d",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 2,
-    name: "Board-holder",
-    pins: 39,
-    updated: "1d",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 3,
-    name: "Board-holder",
-    pins: 47,
-    updated: "4d",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 4,
-    name: "Board-holder",
-    pins: 12,
-    updated: "5d",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 5,
-    name: "Board-holder",
-    pins: 8,
-    updated: "5d",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 6,
-    name: "Board-holder",
-    pins: 15,
-    updated: "1w",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 7,
-    name: "Board-holder",
-    pins: 25,
-    updated: "1w",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 8,
-    name: "Board-holder",
-    pins: 6,
-    updated: "2w",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 9,
-    name: "Board-holder",
-    pins: 16,
-    updated: "2w",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-  {
-    id: 10,
-    name: "Board-holder",
-    pins: 11,
-    updated: "3w",
-    images: [
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-      "/api/placeholder/200/200",
-    ],
-  },
-];
+import { getAssociatedItemsFromOutfit } from "../../lib/api/calendar";
 
 export default function WardrobePage() {
   const { user } = useAuth();
@@ -170,13 +47,6 @@ export default function WardrobePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isMobile, isDesktop } = useResponsive();
-
-  // Theme helper functions
-  const getTextColor = (isDark: boolean): string =>
-    isDark ? "text-gray-100" : "text-gray-900";
-
-  const getSecondaryTextColor = (isDark: boolean): string =>
-    isDark ? "text-gray-300" : "text-gray-600";
   const [activeTab, setActiveTab] = useState<
     "Items" | "Outfits" | "Boards" | "Collections"
   >("Items");
@@ -216,11 +86,14 @@ export default function WardrobePage() {
   const [itemsTotalPages, setItemsTotalPages] = useState(1);
   const [itemsTotalItems, setItemsTotalItems] = useState(0);
   const [itemsPageSize] = useState(12);
+  const fetchedItemIdsRef = useRef<Set<number>>(new Set());
   // Pagination states for Outfits
   const [outfitsPageNumber, setOutfitsPageNumber] = useState(1);
   const [outfitsTotalPages, setOutfitsTotalPages] = useState(1);
   const [outfitsTotalItems, setOutfitsTotalItems] = useState(0);
   const [outfitsPageSize] = useState(12);
+  const [outfitDetailsData, setOutfitDetailsData] = useState<any>(null);
+  const [isLoadingOutfitDetails, setIsLoadingOutfitDetails] = useState(false);
 
   // Check authentication before loading UI
   useEffect(() => {
@@ -242,40 +115,6 @@ export default function WardrobePage() {
       return;
     }
   }, []);
-
-  // Debug selected outfit changes
-  useEffect(() => {
-    if (selectedOutfit) {
-      console.log("🔍 DEBUG - Selected Outfit Details:", {
-        id: selectedOutfit.id,
-        name: selectedOutfit.name,
-        hasItemIds: !!selectedOutfit.itemIds,
-        itemIds: selectedOutfit.itemIds,
-        itemIdsType: selectedOutfit.itemIds
-          ? typeof selectedOutfit.itemIds[0]
-          : "N/A",
-        itemIdsLength: selectedOutfit.itemIds
-          ? selectedOutfit.itemIds.length
-          : 0,
-        allKeys: Object.keys(selectedOutfit),
-      });
-
-      // Debug: Check which items match the itemIds
-      if (selectedOutfit.itemIds && selectedOutfit.itemIds.length > 0) {
-        console.log("🔎 Checking item matching:");
-        console.log(`   Total items in wardrobe: ${items.length}`);
-        selectedOutfit.itemIds.forEach((itemId: any) => {
-          const matched = items.find(
-            (item) => item.id === parseInt(itemId.toString())
-          );
-          console.log(
-            `   ItemId ${itemId}:`,
-            matched ? "✅ Found" : "❌ NOT Found"
-          );
-        });
-      }
-    }
-  }, [selectedOutfit, items]);
 
   // Handle tab query parameter
   useEffect(() => {
@@ -364,31 +203,6 @@ export default function WardrobePage() {
         const data: GetUserBoardsResponse = await response.json();
         console.log("Boards data received:", data);
 
-        // Debug each board's cover image
-        if (data.boards && Array.isArray(data.boards)) {
-          data.boards.forEach((board: Board) => {
-            console.log(`Board "${board.title}":`, {
-              id: board.id,
-              coverImageId: board.coverImageId,
-              coverImageUrl: board.coverImageUrl,
-              hasUrl: !!board.coverImageUrl,
-            });
-          });
-        }
-
-        // Debug history board (most recent one)
-        if (data.historyBoard) {
-          console.log("📜 Most recent history board:", {
-            id: data.historyBoard.id,
-            userId: data.historyBoard.userId,
-            imageUrl: data.historyBoard.imageUrl,
-            createdAt: data.historyBoard.createdAt,
-            expiredAt: data.historyBoard.expiredAt,
-          });
-        } else {
-          console.log("📜 No history board found");
-        }
-
         setBoards(data.boards || []);
         setHistoryBoard(data.historyBoard || null);
       } catch (err) {
@@ -462,10 +276,6 @@ export default function WardrobePage() {
       }
     } catch (err) {
       console.error("Error fetching items:", err);
-      // Don't set global error for items, just log it
-      // Items are optional and shouldn't block the whole page
-
-      // If it's a circular reference error from backend, show helpful message
       if (err instanceof Error && err.message.includes("cycle")) {
         console.warn(
           "⚠️ Backend returned circular references. Please ask backend to add ReferenceHandler.IgnoreCycles to JsonSerializerOptions"
@@ -481,6 +291,97 @@ export default function WardrobePage() {
   useEffect(() => {
     fetchItems();
   }, [user?.id]);
+
+  // Ensure selected outfits display all referenced items, even if they are outside the current paginated list
+  useEffect(() => {
+    if (!selectedOutfit?.itemIds || selectedOutfit.itemIds.length === 0) return;
+    if (!user?.id) return;
+
+    const missingIds = selectedOutfit.itemIds
+      .map((id: string | number) => parseInt(id.toString()))
+      .filter((id: number) => !Number.isNaN(id))
+      .filter((id: number) => !items.some((item) => item.id === id))
+      .filter((id: number) => !fetchedItemIdsRef.current.has(id));
+
+    if (missingIds.length === 0) return;
+
+    (async () => {
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) return;
+
+        const newlyFetched: Item[] = [];
+
+        for (const id of missingIds) {
+          try {
+            const response = await fetch(API_ENDPOINTS.ITEM.GET_ITEM(id), {
+              headers: getAuthHeaders(token),
+            });
+
+            if (!response.ok) {
+              console.warn(`Failed to fetch item ${id}: ${response.status}`);
+              continue;
+            }
+
+            const data = await response.json();
+            newlyFetched.push(data);
+            fetchedItemIdsRef.current.add(id);
+          } catch (err) {
+            console.error(`Error fetching item ${id}:`, err);
+          }
+        }
+
+        if (newlyFetched.length > 0) {
+          setItems((prev) => {
+            const existingIds = new Set(prev.map((item) => item.id));
+            const merged = [...prev];
+            newlyFetched.forEach((item) => {
+              if (!existingIds.has(item.id)) {
+                merged.push(item);
+              }
+            });
+            return merged;
+          });
+        }
+      } catch (err) {
+        console.error("Error hydrating outfit items:", err);
+      }
+    })();
+  }, [selectedOutfit?.id, user?.id]);
+
+  // Fetch associated items for outfit modal (Wardrobe page)
+  useEffect(() => {
+    if (!selectedOutfit || !showOutfitModal || !selectedOutfit.id) {
+      setOutfitDetailsData(null);
+      return;
+    }
+
+    const fetchOutfitAssociatedItems = async () => {
+      try {
+        setIsLoadingOutfitDetails(true);
+        console.log(`📡 Fetching associated items for outfit: ${selectedOutfit.id}`);
+        const response = await getAssociatedItemsFromOutfit(selectedOutfit.id);
+        setOutfitDetailsData(response.data);
+        console.log("✅ Associated items fetched:", response.data);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Failed to fetch outfit details";
+        console.error("Failed to fetch outfit details:", error);
+        
+        // Show user-friendly error message
+        if (errorMessage.includes("404") || errorMessage.includes("not found")) {
+          console.warn("Outfit details could not be found. It may not have associated items yet.");
+        } else if (errorMessage.includes("session") || errorMessage.includes("Unauthorized")) {
+          console.error("Session expired. Please log in again.");
+        } else {
+          console.error("Failed to load outfit details.");
+        }
+      } finally {
+        setIsLoadingOutfitDetails(false);
+      }
+    };
+
+    fetchOutfitAssociatedItems();
+  }, [selectedOutfit?.id, showOutfitModal]);
 
   // Fetch user's outfits
   const fetchOutfits = async (pageNumber: number = 1) => {
@@ -521,7 +422,6 @@ export default function WardrobePage() {
 
       // Handle paginated response
       if (data.data && data.pagination) {
-        console.log("📊 Checking outfit itemIds in paginated response:");
         data.data.forEach((outfit: any, idx: number) => {
           console.log(`  Outfit ${idx}:`, {
             id: outfit.id,
@@ -535,16 +435,7 @@ export default function WardrobePage() {
         setOutfitsTotalPages(data.pagination.totalPages);
         setOutfitsTotalItems(data.pagination.totalOutfits);
       } else {
-        // Fallback for non-paginated response
-        console.log("📊 Checking outfit itemIds in non-paginated response:");
-        data.forEach((outfit: any, idx: number) => {
-          console.log(`  Outfit ${idx}:`, {
-            id: outfit.id,
-            name: outfit.name,
-            hasItemIds: !!outfit.itemIds,
-            itemIds: outfit.itemIds,
-          });
-        });
+      
         setOutfits(data);
         setOutfitsPageNumber(1);
         setOutfitsTotalPages(1);
@@ -638,46 +529,6 @@ export default function WardrobePage() {
     }
   };
 
-  // Refresh items after creating a new one
-  const handleItemCreated = async () => {
-    if (!user?.id) {
-      console.error("❌ No user ID found");
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
-        console.error("❌ No access token found");
-        return;
-      }
-
-      const endpoint = API_ENDPOINTS.ITEM.GET_USER_ITEMS(user.id);
-
-      const response = await fetch(endpoint, {
-        headers: getAuthHeaders(token),
-      });
-
-      if (!response.ok) {
-        console.error("❌ Failed to refresh items:", response.statusText);
-        return;
-      }
-
-      const data: GetUserItemsResponse = await response.json();
-
-      setItems(data || []);
-    } catch (err) {
-      console.error("❌ Error refreshing items:", err);
-    }
-  };
-
-  const handleSidebarAction = (action: string, data?: unknown) => {
-    console.log("Sidebar action:", action, data);
-  };
-
-  const handleHeaderAction = (action: string) => {
-    console.log("Header action:", action);
-  };
 
   const handleCreateBoard = () => {
     setShowCreateModal(true);
@@ -729,6 +580,113 @@ export default function WardrobePage() {
     setSelectedCollectionId(null);
     // Refresh collections to update outfit count
     fetchCollections();
+  };
+
+  // Delete outfit handler
+  const handleDeleteOutfit = async () => {
+    if (!selectedOutfit || !selectedOutfit.id) {
+      alert("Error: Outfit ID not found");
+      return;
+    }
+
+    // Confirm deletion
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete "${selectedOutfit.name || `Outfit #${selectedOutfit.id}`}"? This action cannot be undone.`
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      setIsLoadingOutfitDetails(true);
+      const token = localStorage.getItem("accessToken");
+
+      if (!token) {
+        alert("Authentication token not found. Please log in again.");
+        return;
+      }
+
+      const endpoint = API_ENDPOINTS.OUTFIT.DELETE_OUTFIT(selectedOutfit.id);
+      console.log(`🗑️ Deleting outfit at: ${endpoint}`);
+
+      const response = await fetch(endpoint, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Delete error:", errorText);
+        throw new Error(`Failed to delete outfit: ${response.statusText}`);
+      }
+
+      console.log("✅ Outfit deleted successfully");
+      alert("Outfit deleted successfully!");
+
+      // Close the modal
+      setShowOutfitModal(false);
+      setSelectedOutfit(null);
+      setOutfitDetailsData(null);
+
+      // Refresh outfits list
+      await fetchOutfits();
+    } catch (error) {
+      console.error("Error deleting outfit:", error);
+      alert(
+        `Failed to delete outfit: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    } finally {
+      setIsLoadingOutfitDetails(false);
+    }
+  };
+
+  // Fetch associated items for an outfit (using Calendar API pattern)
+  const fetchOutfitDetails = async (outfitId: number) => {
+    try {
+      setIsLoadingOutfitDetails(true);
+      const token = localStorage.getItem("accessToken");
+      
+      const headers: HeadersInit = {
+        "Content-Type": "application/json",
+      };
+
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      const endpoint = API_ENDPOINTS.CALENDAR.GET_ASSOCIATED_ITEMS_FROM_OUTFITS(outfitId);
+      console.log(`🔗 API Endpoint: ${endpoint}`);
+
+      const response = await fetch(endpoint, {
+        method: "GET",
+        headers,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch outfit details: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      console.log("📊 Outfit details received:", data);
+      
+      setOutfitDetailsData(data.data);
+    } catch (error) {
+      console.error("❌ Error fetching outfit details:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to load outfit details";
+      
+      if (errorMessage.includes("404") || errorMessage.includes("not found")) {
+        alert("This outfit details could not be found. It may have been deleted.");
+      } else if (errorMessage.includes("session") || errorMessage.includes("Unauthorized")) {
+        alert("Your session has expired. Please log in again.");
+      } else {
+        alert("Failed to load outfit details. Please try again.");
+      }
+    } finally {
+      setIsLoadingOutfitDetails(false);
+    }
   };
 
   // Calculate time ago from date
@@ -866,9 +824,6 @@ export default function WardrobePage() {
       )}
     </div>
   );
-
-  const { isMinimized } = useSidebar();
-
   return (
     <div className="flex flex-col h-screen bg-base-100">
       {/* Header */}
@@ -883,15 +838,6 @@ export default function WardrobePage() {
             {/* Mobile Menu Button & Page Header */}
             <div className="mb-6 sm:mb-8">
               <div className="flex items-center justify-between mb-2">
-                {/* Mobile Menu Button */}
-                <button
-                  onClick={() => setIsMobileSidebarOpen(true)}
-                  className="lg:hidden p-2 rounded-lg hover:bg-base-300 transition-colors"
-                  aria-label="Open menu"
-                >
-                  <Menu size={24} className="text-base-content" />
-                </button>
-
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-base-content flex-1 lg:flex-none">
                   Your Wardrobe
                 </h1>
@@ -1234,7 +1180,10 @@ export default function WardrobePage() {
                                 key={outfit.id}
                                 onClick={() => {
                                   setSelectedOutfit(outfit);
+                                  setOutfitDetailsData(null); // Reset details
                                   setShowOutfitModal(true);
+                                  // Fetch associated items
+                                  fetchOutfitDetails(outfit.id);
                                 }}
                                 className="group cursor-pointer"
                               >
@@ -1658,7 +1607,7 @@ export default function WardrobePage() {
                       `/wardrobe/outfit?outfitId=${selectedOutfit.id}`
                     );
                   }}
-                  className="absolute top-4 right-4 p-3 bg-base-100/90 hover:bg-base-100 rounded-full shadow-lg transition-all duration-200 hover:scale-110 md:opacity-0 md:group-hover:opacity-100 border border-base-300"
+                  className="absolute top-4 right-14 p-3 bg-base-100/90 hover:bg-base-100 rounded-full shadow-lg transition-all duration-200 hover:scale-110 md:opacity-0 md:group-hover:opacity-100 border border-base-300"
                   title="Edit outfit"
                 >
                   <svg
@@ -1672,6 +1621,28 @@ export default function WardrobePage() {
                       strokeLinejoin="round"
                       strokeWidth={2}
                       d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
+                  </svg>
+                </button>
+
+                {/* Delete Button (Trash Icon) - positioned on preview */}
+                <button
+                  onClick={handleDeleteOutfit}
+                  disabled={isLoadingOutfitDetails}
+                  className="absolute top-4 right-4 p-3 bg-base-100/90 hover:bg-error/80 text-error hover:text-error-content rounded-full shadow-lg transition-all duration-200 hover:scale-110 md:opacity-0 md:group-hover:opacity-100 border border-base-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Delete outfit"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                     />
                   </svg>
                 </button>
@@ -1724,8 +1695,127 @@ export default function WardrobePage() {
                   {new Date(selectedOutfit.createdAt).toLocaleDateString()}
                 </div>
 
-                {/* Items in Outfit - Cross-reference with GET_USER_ITEMS */}
-                {selectedOutfit.itemIds &&
+                {/* Items in Outfit - Display from API response */}
+                {outfitDetailsData?.associatedItems &&
+                  outfitDetailsData.associatedItems.length > 0 && (
+                    <div className="mt-6 pt-4 border-t border-base-300">
+                      <h3 className="text-sm font-semibold text-base-content mb-3 flex items-center gap-2">
+                        <svg
+                          className="w-4 h-4 text-accent"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M20 7l-8-4-8 4m0 0l8 4m-8-4v10l8 4m0-10l8 4m-8-4v10"
+                          />
+                        </svg>
+                        Associated Items ({outfitDetailsData.associatedItems.length})
+                      </h3>
+
+                      {/* Items Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                        {outfitDetailsData.associatedItems.map((item: any) => (
+                          <div
+                            key={item.id}
+                            className="group cursor-pointer"
+                            title={item.name || "Item"}
+                          >
+                            <div
+                              className={`aspect-square rounded-lg overflow-hidden mb-2 relative hover:shadow-lg transition-shadow flex items-center justify-center ${
+                                theme === "dark"
+                                  ? "bg-gray-700"
+                                  : "bg-gray-100"
+                              }`}
+                            >
+                              {item.imageUrl ? (
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.name || "Item"}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                  onError={(e) => {
+                                    // Show fallback when image fails to load
+                                    const container = (e.target as HTMLImageElement).parentElement;
+                                    if (container) {
+                                      (e.target as HTMLImageElement).style.display = "none";
+                                      const fallback = container.querySelector('[data-fallback]');
+                                      if (fallback) {
+                                        (fallback as HTMLElement).style.display = "flex";
+                                      }
+                                    }
+                                  }}
+                                />
+                              ) : null}
+                              
+                              {/* Fallback placeholder for missing/deleted items */}
+                              <div 
+                                data-fallback
+                                className={`absolute inset-0 flex flex-col items-center justify-center text-center p-2 ${
+                                  !item.imageUrl ? "flex" : "hidden"
+                                }`}
+                              >
+                                <svg
+                                  className={`w-6 h-6 mb-1 ${
+                                    theme === "dark"
+                                      ? "text-gray-500"
+                                      : "text-gray-400"
+                                  }`}
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M12 9v2m0 4v2m0 4v2m0-14a9 9 0 110 18 9 9 0 010-18z"
+                                  />
+                                </svg>
+                                <p className={`text-xs font-medium ${
+                                  theme === "dark"
+                                    ? "text-gray-400"
+                                    : "text-gray-500"
+                                }`}>
+                                  Item removed
+                                </p>
+                              </div>
+                              
+                              {/* Hover Overlay */}
+                              <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity duration-200"></div>
+
+                              {/* Item ID Badge */}
+                              {item.imageUrl && (
+                                <div className="absolute top-1 right-1 bg-accent text-accent-content text-xs font-semibold px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity">
+                                  ID: {item.id}
+                                </div>
+                              )}
+                            </div>
+                            <p className="text-xs font-medium text-base-content truncate">
+                              {item.name || `Item #${item.id}`}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Loading State */}
+                {isLoadingOutfitDetails && (
+                  <div className="mt-6 pt-4 border-t border-base-300">
+                    <div className="flex items-center justify-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+                      <p className="text-base-content/60 text-sm ml-2">
+                        Loading associated items...
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Old Items Display - Fallback to local items if API data not available */}
+                {!outfitDetailsData && !isLoadingOutfitDetails && selectedOutfit.itemIds &&
                   selectedOutfit.itemIds.length > 0 && (
                     <div className="mt-6 pt-4 border-t border-base-300">
                       <h3 className="text-sm font-semibold text-base-content mb-3 flex items-center gap-2">
@@ -1742,7 +1832,15 @@ export default function WardrobePage() {
                             d="M20 7l-8-4-8 4m0 0l8 4m-8-4v10l8 4m0-10l8 4m-8-4v10"
                           />
                         </svg>
-                        Items in Outfit ({selectedOutfit.itemIds.length})
+                        {(() => {
+                          const matchedCount = selectedOutfit.itemIds.filter(
+                            (itemId: string | number) =>
+                              items.some(
+                                (item) => item.id === parseInt(itemId.toString())
+                              )
+                          ).length;
+                          return `Items in Outfit (${matchedCount})`;
+                        })()}
                       </h3>
 
                       {/* Items Grid */}
@@ -1754,7 +1852,16 @@ export default function WardrobePage() {
                               (item) => item.id === parseInt(itemId.toString())
                             );
 
-                            if (!matchedItem) return null;
+                            if (!matchedItem) {
+                              return (
+                                <div
+                                  key={itemId}
+                                  className="p-3 rounded-lg border border-dashed border-base-300 text-xs text-base-content/60 flex items-center justify-center text-center"
+                                >
+                                  Missing item #{itemId}
+                                </div>
+                              );
+                            }
 
                             return (
                               <div

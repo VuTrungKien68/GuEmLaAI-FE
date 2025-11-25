@@ -67,7 +67,6 @@ export const LoginForm = ({
     setIsLoading(true);
 
     try {
-      // Use direct fetch call like the original code, but with centralized endpoint
       const response = await fetch(API.ENDPOINTS.AUTH.LEGACY_LOGIN, {
         method: "POST",
         mode: "cors",
@@ -82,12 +81,12 @@ export const LoginForm = ({
         const responseText = await response.text();
         const data = responseText ? JSON.parse(responseText) : {};
 
-        // Store user data and token in localStorage
+        // Store role as number, not string
         const userData = {
           id: data.id || Date.now().toString(),
           displayName: data.displayName || email,
           email: email,
-          role: data.role || "user",
+          role: data.role || 3,
           accessToken: data.accessToken,
           referralCode: data.referralCode,
           referralStatus: data.referralStatus,
@@ -97,9 +96,17 @@ export const LoginForm = ({
           virtualTryOnUsedCount: data.virtualTryOnUsedCount,
         };
 
+        // Store everything in localStorage
         localStorage.setItem("user", JSON.stringify(userData));
         localStorage.setItem("accessToken", data.accessToken);
-        localStorage.setItem("authToken", data.accessToken); // Also store as authToken for compatibility
+        localStorage.setItem("authToken", data.accessToken);
+        if (data.refreshToken || data.refresh_token) {
+          localStorage.setItem(
+            "refreshToken",
+            data.refreshToken || data.refresh_token
+          );
+        }
+        localStorage.setItem("userRole", data.role?.toString() || "3");
 
         // Decode and log token expiration for debugging
         try {
@@ -133,13 +140,20 @@ export const LoginForm = ({
         // Update auth context
         setUser(userData);
 
-        // Show success message and redirect
+        // Show success message
         alert(`Login successful! Welcome back ${data.displayName || email}!`);
 
-        // Redirect to return URL or homepage
-        setTimeout(() => {
-          router.push(returnUrl || "/");
-        }, 1000);
+        // Role-based redirect
+        console.log("🔍 User role:", userData.role);
+
+        if (userData.role === 1) {
+          console.log("🎯 Redirecting to admin dashboard");
+          router.push("/admin");
+        } else {
+          console.log("🎯 Redirecting to home");
+          router.push("/");
+        }
+
         return;
       } else {
         const errorText = await response.text();
@@ -162,7 +176,6 @@ export const LoginForm = ({
       setIsLoading(false);
     }
   };
-
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
 
@@ -179,9 +192,8 @@ export const LoginForm = ({
     <div className="bg-base-200 p-8 rounded-3xl shadow-lg border border-base-300">
       {isMounted && (
         <p
-          className={`text-success font-medium text-center transition-opacity duration-500 ${
-            showMessage ? "opacity-100" : "opacity-0"
-          }`}
+          className={`text-success font-medium text-center transition-opacity duration-500 ${showMessage ? "opacity-100" : "opacity-0"
+            }`}
         >
           Please check your email to verify your account before logging in.
         </p>

@@ -33,7 +33,11 @@ export default function CreditPacksPage() {
   const { isMinimized } = useSidebar();
 
   return (
-    <div className={`flex flex-col h-screen bg-base-100 transition-all duration-300 ${isMinimized ? 'lg:pl-16' : 'lg:pl-64'}`}>
+    <div
+      className={`flex flex-col h-screen bg-base-100 transition-all duration-300 ${
+        isMinimized ? "lg:pl-16" : "lg:pl-64"
+      }`}
+    >
       {/* Header */}
       <Header />
 

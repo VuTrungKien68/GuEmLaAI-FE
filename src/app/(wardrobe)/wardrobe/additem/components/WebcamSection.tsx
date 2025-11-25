@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import React from "react";
 
 interface WebcamSectionProps {
   isStreamActive: boolean;
@@ -33,10 +32,6 @@ export const WebcamSection: React.FC<WebcamSectionProps> = ({
   isLoading,
   showFlash,
   error,
-  hasPreloaded,
-  isPreloading,
-  preloadProgress,
-  preloadMessage,
   videoRef,
   canvasRef,
   onEnableStream,
@@ -44,136 +39,9 @@ export const WebcamSection: React.FC<WebcamSectionProps> = ({
   onCapturePhoto,
   onSwitchCamera,
   onClearPhoto,
-  onPreloadModel,
-  isMobileSidebarOpen,
-  onToggleSidebar,
 }) => {
   return (
     <>
-      {/* Model Preload Section */}
-      {!hasPreloaded && !isPreloading && (
-        <div className="mb-4 sm:mb-6 bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-purple-200 rounded-xl p-4 sm:p-5">
-          <div className="flex items-start space-x-3 sm:space-x-4">
-            <div className="flex-shrink-0">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-sm sm:text-base font-semibold text-purple-900 mb-1">
-                First Time Here? Preload AI Model
-              </h3>
-              <p className="text-xs sm:text-sm text-purple-700 mb-3">
-                Download and cache the segmentation model for faster
-                performance. This only needs to be done once and will be stored
-                in your browser.
-              </p>
-              <button
-                onClick={onPreloadModel}
-                className="inline-flex items-center px-4 sm:px-5 py-2 sm:py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-semibold rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
-              >
-                <svg
-                  className="w-4 h-4 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                Preload Model (~10-30 MB)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Preload Progress */}
-      {isPreloading && (
-        <div className="mb-4 sm:mb-6 bg-blue-50 border-2 border-blue-200 rounded-xl p-4 sm:p-5">
-          <div className="flex items-start space-x-3 sm:space-x-4">
-            <div className="flex-shrink-0">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-6 h-6 sm:w-7 sm:h-7 text-blue-600 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-sm sm:text-base font-semibold text-blue-900 mb-2">
-                {preloadMessage}
-              </h3>
-              <div className="w-full bg-blue-200 rounded-full h-3 overflow-hidden shadow-inner">
-                <div
-                  className="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full transition-all duration-300 ease-out"
-                  style={{ width: `${preloadProgress}%` }}
-                />
-              </div>
-              <p className="text-xs sm:text-sm text-blue-700 mt-2 font-medium">
-                {preloadProgress}% complete
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Preload Success */}
-      {hasPreloaded && !isPreloading && preloadMessage && (
-        <div className="mb-4 sm:mb-6 bg-green-50 border-2 border-green-200 rounded-xl p-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-              <svg
-                className="w-5 h-5 sm:w-6 sm:h-6 text-green-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <p className="text-sm sm:text-base font-medium text-green-800">
-              {preloadMessage}
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Mobile indicator */}
       {isMobile && (

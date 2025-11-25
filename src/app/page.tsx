@@ -18,6 +18,7 @@ export default function Home() {
     // Check if there are Google auth parameters in the URL
     const urlParams = new URLSearchParams(window.location.search);
     const accessToken = urlParams.get("accessToken");
+    const refreshToken = urlParams.get("refreshToken");
     const displayName = urlParams.get("displayName");
     const id = urlParams.get("id");
     const role = urlParams.get("role");
@@ -49,13 +50,24 @@ export default function Home() {
       // Store in localStorage and auth context
       localStorage.setItem("user", JSON.stringify(userData));
       localStorage.setItem("accessToken", accessToken);
+      if (refreshToken) {
+        localStorage.setItem("refreshToken", refreshToken);
+      }
+      localStorage.setItem("userRole", role);
       setUser(userData);
 
       // Clean URL by removing auth parameters
       const cleanUrl = window.location.origin + window.location.pathname;
       window.history.replaceState({}, document.title, cleanUrl);
+
+      console.log("🔍 Dangdeptrai Google OAuth - User role:", userData.role);
+
+      if (userData.role === 1) {
+      console.log("✅ Admin user - redirecting to /admin");
+      router.push("/admin");
     }
-  }, [setUser]);
+    }
+  }, [setUser, router]);
 
   // Handler for all actions
   const handleAction = (section: string, data?: ActionData) => {

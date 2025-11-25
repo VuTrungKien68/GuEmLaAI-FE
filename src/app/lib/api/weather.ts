@@ -4,7 +4,7 @@
  */
 
 import { API_CONFIG, getAuthHeaders } from './config';
-import { OutfitSuggestionResponse } from '@/app/types/weather';
+import { OutfitSuggestionResponse, ForecastResponse } from '@/app/types/weather';
 
 const API_BASE_URL = API_CONFIG.BASE_URLS.BACKEND;
 
@@ -48,6 +48,36 @@ export const getCurrentWeather = async (
 
   if (!response.ok) {
     throw new Error('Failed to fetch current weather');
+  }
+
+  return response.json();
+};
+
+export const getForecastByLocation = async (
+  latitude: number,
+  longitude: number,
+  token: string
+): Promise<ForecastResponse> => {
+  if (latitude < -90 || latitude > 90) {
+    throw new Error('Invalid latitude. Must be between -90 and 90.');
+  }
+
+  if (longitude < -180 || longitude > 180) {
+    throw new Error('Invalid longitude. Must be between -180 and 180.');
+  }
+
+  const url = `${API_BASE_URL}/api/Weather/forecast-location?latitude=${latitude}&longitude=${longitude}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(token),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(
+      errorData.error || 'Failed to fetch forecast data for this location'
+    );
   }
 
   return response.json();

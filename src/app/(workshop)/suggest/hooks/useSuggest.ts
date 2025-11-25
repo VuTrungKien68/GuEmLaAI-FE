@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API } from "../../../lib/api";
 import { urlToBase64 } from "../utils/imageHelper";
+import { fetchModelImageUrl } from "../utils/modelImageHelper";
 
 export function useSuggest() {
     const [generatedImage, setGeneratedImage] = useState<string[] | null>(null);
@@ -10,6 +11,7 @@ export function useSuggest() {
     const [hasSent, setHasSent] = useState(false);
     const [statusLabel, setStatusLabel] = useState("Thinking");
     const [outfitDetails, setOutfitDetails] = useState<string[][]>([]);
+    const [outfitItemIds, setOutfitItemIds] = useState<number[][]>([]);
 
     // Animate "Thinking..." dots
     useEffect(() => {
@@ -90,15 +92,9 @@ export function useSuggest() {
                 throw new Error("No matching outfits found.");
             }
 
-            const modelImageName = "7621e3b2-0fec-48c1-81a4-b5e26008cb20.jpg";
-            const modelImageUrl = await fetch(
-                API.ENDPOINTS.WASABI.GET_PRESIGNED_URL(modelImageName),
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            )
-                .then((res) => res.json())
-                .then((data) => data.url);
+            setOutfitItemIds(outfitSets);
+
+            const modelImageUrl = await fetchModelImageUrl(token);
 
             // 2️⃣ Fetch the corresponding item image URLs
             const allItemIds = [...new Set(outfitSets.flat())];
@@ -146,6 +142,7 @@ export function useSuggest() {
                     },
                     body: JSON.stringify({
                         images: base64Images,
+                        clothingItemIds: outfitSets[i],
                         prompt: "Dress the person",
                     }),
                 });
@@ -182,6 +179,8 @@ export function useSuggest() {
     const handleRegenerate = () => {
         setHasSent(false);
         setGeneratedImage(null);
+        setOutfitDetails([]);
+        setOutfitItemIds([]);
         setInput("");
     };
 
@@ -194,6 +193,7 @@ export function useSuggest() {
         statusLabel,
         generatedImage,
         outfitDetails,
+        outfitItemIds,
         handleSend,
         handleRegenerate,
     };

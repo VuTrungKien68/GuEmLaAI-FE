@@ -106,7 +106,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
       {/* Item Info */}
       <div>
         <h3 className="text-base font-semibold text-base-content mb-0.5 group-hover:underline line-clamp-1">
-          {item.categoryName}
+          {item.comment || item.categoryName}
         </h3>
         <div className="flex items-center justify-between text-sm text-base-content/60">
           <span>{getTimeAgo(item.createdAt)}</span>
@@ -116,9 +116,9 @@ const ItemCard: React.FC<ItemCardProps> = ({
             </span>
           )}
         </div>
-        {item.comment && (
+        {item.categoryName && item.comment && (
           <p className="text-xs text-base-content/50 mt-1 line-clamp-2">
-            {item.comment}
+            {item.categoryName}
           </p>
         )}
       </div>

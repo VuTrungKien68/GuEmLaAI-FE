@@ -18,6 +18,7 @@ import {
   Gift,
   Menu,
   X,
+  Calendar,
 } from "lucide-react";
 import { useSidebar } from "../contexts/SidebarContext";
 
@@ -82,6 +83,12 @@ const ResponsiveNavigation: React.FC = () => {
       icon: <Clock size={18} />,
       label: "Wardrobe",
       link: "/wardrobe",
+    },
+    {
+      id: "calendar",
+      icon: <Calendar size={18} />,
+      label: "Calendar",
+      link: "/calendar",
     },
     {
       id: "referral",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Header, Sidebar } from "../../components";
+import { Header } from "../../components";
 
 export default function FAQPage() {
   const handleSidebarAction = (action: string, data?: unknown) => {
@@ -24,16 +24,6 @@ export default function FAQPage() {
       />
 
       <div className="flex h-screen">
-        {/* Sidebar */}
-        <Sidebar
-          onCreateNew={() => handleSidebarAction("create-new")}
-          onNavigationClick={(itemId) =>
-            handleSidebarAction("navigation", itemId)
-          }
-          onInviteMembers={() => handleSidebarAction("invite-members")}
-          onCreateSpace={() => handleSidebarAction("create-space")}
-        />
-
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto p-8">
           <div className="max-w-4xl mx-auto">

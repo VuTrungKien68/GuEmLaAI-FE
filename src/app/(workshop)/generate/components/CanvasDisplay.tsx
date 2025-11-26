@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import ShareModalLocal from "./ShareModalLocal";
 import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcwIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Spinner from "./Spinner";
@@ -58,12 +59,15 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   const { user } = useAuth();
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   const modelCountMaxed =
     (user?.todayModelPictureCreatedCount || 0) >= modelLimitPerDay;
 
   // Use selected history image if available, otherwise use display image URL
   const imageToDisplay = displayImageUrl;
+  // The share modal will derive a stable identifier (filename) from the displayed image URL when possible.
+  const imageIdForShare = imageToDisplay;
 
   const handleStartOverClick = () => {
     if (modelCountMaxed) {
@@ -171,7 +175,16 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             />
           </svg>
         </button>
+        <button
+          onClick={() => setIsShareOpen(true)}
+          className="flex items-center rounded-lg border border-gray-300/80 bg-white/60 px-4 py-2 text-sm font-semibold text-gray-700 transition-all duration-200 hover:bg-white hover:border-gray-400"
+          title="Share"
+        >
+          Share
+        </button>
       </div>
+
+      <ShareModalLocal isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} imageId={imageIdForShare ?? null} />
 
       {/* Associated Items Thumbnail Gallery */}
       {associatedItems && associatedItems.length > 0 && (

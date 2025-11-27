@@ -12,195 +12,73 @@ import ResponsiveNavigation from "../../../components/ResponsiveNavigation";
 import { Menu, X } from "lucide-react";
 import itemData from "@/../public/item.json";
 
-// Types for segmentation
-interface Point {
-  point: [number, number];
-  label: 0 | 1; // 1 = positive, 0 = negative
-}
+// Import our new hooks and components
+import { useWebcam } from "./useWebcam";
+import { useImageSegmentation } from "./useImageSegmentation";
+import { useItemForm } from "./useItemForm";
+import { PhotoGuideModal } from "./PhotoGuideModal";
+import { SaveItemModal } from "./SaveItemModal";
 
-// Helper function to flatten category data from JSON
-const flattenCategoryData = () => {
-  const flattened: {
-    name: string;
-    subcategories: { name: string; category_code: string }[];
-  }[] = [];
-  const categories = itemData.category;
-
-  Object.entries(categories).forEach(([mainCategory, items]) => {
-    // Use the main category as is (already in Vietnamese from JSON)
-    const formattedMainCategory = mainCategory;
-
-    // Items is now an array of {name, category_code} objects
-    const subcategories = items as { name: string; category_code: string }[];
-
-    flattened.push({
-      name: formattedMainCategory,
-      subcategories,
-    });
-  });
-
-  return flattened;
-};
-
-// Load data from JSON
-const CATEGORY_DATA = flattenCategoryData();
-const COLOR_DATA = itemData.colors.map((c) => c.name);
-const SIZE_DATA = itemData.sizes.women; // Default to women, can add gender selection later
-const SEASON_DATA = itemData.seasons;
-
-// Helper function to get hex code for a color name
-const getColorHex = (colorName: string): string => {
-  const colorObj = itemData.colors.find(
-    (c) => c.name.toLowerCase() === colorName.toLowerCase()
-  );
-  return colorObj?.hex || "#CCCCCC"; // Default gray if not found
-};
-
-// Helper function to get Vietnamese color name
-const getColorDisplayName = (colorName: string): string => {
-  const colorObj = itemData.colors.find(
-    (c) => c.name.toLowerCase() === colorName.toLowerCase()
-  );
-  return colorObj?.name_vn || colorName; // Return Vietnamese name if available, fallback to English
-};
-
-// Helper function to get Vietnamese category/subcategory name
-const getCategoryVietnameseName = (categoryCode: string): string => {
-  // categoryCode format is like "top_Bandeau top"
-  // We need to find the item with this category_code and get its name_vn
-  for (const [mainCat, items] of Object.entries(itemData.category)) {
-    const foundItem = (
-      items as Array<{ name: string; name_vn: string; category_code: string }>
-    ).find((item) => item.category_code === categoryCode);
-    if (foundItem) {
-      return foundItem.name_vn;
-    }
-  }
-  return categoryCode; // Fallback to the code itself
-};
+// Photo guide images
+const photoGuideImages = [
+  {
+    id: 1,
+    url: "/photoguide/example1.jpg",
+    label: "Picture Example 1",
+    description: "Clear, well-lit garment on plain background",
+  },
+  {
+    id: 2,
+    url: "/photoguide/example2.jpg",
+    label: "Picture Example 2",
+    description: "Item laid flat, no wrinkles",
+  },
+  {
+    id: 3,
+    url: "/photoguide/example3.jpg",
+    label: "Picture Example 3",
+    description: "Full view of the garment",
+  },
+  {
+    id: 4,
+    url: "/photoguide/example4.jpg",
+    label: "Picture Example 4",
+    description: "Centered in frame",
+  },
+  {
+    id: 5,
+    url: "/photoguide/example5.jpg",
+    label: "Picture Example 5",
+    description: "No shadows or reflections",
+  },
+  {
+    id: 6,
+    url: "/photoguide/example6.jpg",
+    label: "Picture Example 6",
+    description: "High contrast for easy segmentation",
+  },
+];
 
 const WebcamDemo = () => {
   const { user } = useAuth();
   const router = useRouter();
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string>("");
-  const [isStreamActive, setIsStreamActive] = useState(false);
-  const [capturedImage, setCapturedImage] = useState<string | null>(null);
-  const [showFlash, setShowFlash] = useState(false);
-  const [cameraFacing, setCameraFacing] = useState<"user" | "environment">(
-    "user"
-  );
-  const [isMobile, setIsMobile] = useState(false);
-  const [captureSource, setCaptureSource] = useState<
-    "webcam" | "device" | null
-  >(null);
 
-  // Segmentation states
-  const [showSegment, setShowSegment] = useState(false);
-  const [segmentStatus, setSegmentStatus] = useState("Loading...");
-  const [points, setPoints] = useState<Point[]>([]);
-  const [isEncoded, setIsEncoded] = useState(false);
-  const [isDecoding, setIsDecoding] = useState(false);
-  const [modelReady, setModelReady] = useState(false);
-  const [scores, setScores] = useState<number[] | null>(null);
-  const [lastMask, setLastMask] = useState<ImageData | null>(null);
-  const [worker, setWorker] = useState<Worker | null>(null);
-  const [imageDims, setImageDims] = useState<{ w: number; h: number } | null>(
-    null
-  );
-  const [segmentedOutput, setSegmentedOutput] = useState<string | null>(null);
-  const [aiResult, setAiResult] = useState<string | null>(null); // AI-smoothed garment
-  const [aiError, setAiError] = useState<string | null>(null); // Error from AI API
-  const [isAIProcessing, setIsAIProcessing] = useState(false); // AI segmentation loading state
+  // Use our custom hooks
+  const webcam = useWebcam();
+  const segmentation = useImageSegmentation();
+  const itemForm = useItemForm();
 
-  // Image editor states
-  //const [showImageEditor, setShowImageEditor] = useState(false);
-
-  // Crop states
+  // Additional states
   const [showCropper, setShowCropper] = useState(false);
   const [croppedImage, setCroppedImage] = useState<string | null>(null);
   const cropperRef = useRef<CropperRef>(null);
-
-  // Save to wardrobe modal states
-  const [showSaveModal, setShowSaveModal] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [selectedSubCategory, setSelectedSubCategory] = useState("");
-  const [selectedSubCategoryVn, setSelectedSubCategoryVn] = useState("");
-  const [selectedCategoryCode, setSelectedCategoryCode] = useState("");
-  const [selectedSize, setSelectedSize] = useState("");
-  const [itemName, setItemName] = useState("");
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
-  const [sizeDropdownOpen, setSizeDropdownOpen] = useState(false);
-  const [colorDropdownOpen, setColorDropdownOpen] = useState(false);
-  const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
-  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
-
-  // Preload states
-  const [isPreloading, setIsPreloading] = useState(false);
-  const [preloadProgress, setPreloadProgress] = useState(0);
-  const [preloadMessage, setPreloadMessage] = useState("");
-  const [hasPreloaded, setHasPreloaded] = useState(false);
-
-  // Sidebar state for mobile
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const deviceCameraInputRef = useRef<HTMLInputElement>(null);
+  const [showPhotoGuideModal, setShowPhotoGuideModal] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  //const maskCanvasRef = useRef<HTMLCanvasElement>(null);
-  const imageContainerRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const deviceCameraInputRef = useRef<HTMLInputElement>(null);
-
-  // New state for photo guide carousel
-  const [currentGuideIndex, setCurrentGuideIndex] = useState(0);
-  const [showPhotoGuideModal, setShowPhotoGuideModal] = useState(false);
-
-  // Example images for photo guide carousel
-  const photoGuideImages = [
-    {
-      id: 1,
-      url: "/photoguide/example1.jpg", // Replace with your actual image paths
-      label: "Picture Example 1",
-      description: "Clear, well-lit garment on plain background",
-    },
-    {
-      id: 2,
-      url: "/photoguide/example2.jpg",
-      label: "Picture Example 2",
-      description: "Item laid flat, no wrinkles",
-    },
-    {
-      id: 3,
-      url: "/photoguide/example3.jpg",
-      label: "Picture Example 3",
-      description: "Full view of the garment",
-    },
-    {
-      id: 4,
-      url: "/photoguide/example4.jpg",
-      label: "Picture Example 4",
-      description: "Centered in frame",
-    },
-    {
-      id: 5,
-      url: "/photoguide/example5.jpg",
-      label: "Picture Example 5",
-      description: "No shadows or reflections",
-    },
-    {
-      id: 6,
-      url: "/photoguide/example6.jpg",
-      label: "Picture Example 6",
-      description: "High contrast for easy segmentation",
-    },
-  ];
-
-  // Check authentication before loading UI
+  // Check authentication
   useEffect(() => {
     const checkAuth = () => {
       const storedUser = localStorage.getItem("user");
@@ -217,222 +95,49 @@ const WebcamDemo = () => {
     checkAuth();
   }, []);
 
-  // Detect if user is on mobile device
-  useEffect(() => {
-    const checkMobile = () => {
-      const userAgent = navigator.userAgent.toLowerCase();
-      const mobileKeywords = [
-        "android",
-        "webos",
-        "iphone",
-        "ipad",
-        "ipod",
-        "blackberry",
-        "windows phone",
-      ];
-      return (
-        mobileKeywords.some((keyword) => userAgent.includes(keyword)) ||
-        window.innerWidth < 768
-      );
-    };
-    setIsMobile(checkMobile());
-  }, []);
-
-  // Function to enable video stream
-  const enableVideoStream = async (
-    facingMode: "user" | "environment" = cameraFacing
-  ) => {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      // Check if browser supports getUserMedia
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error(
-          "Camera API is not supported. Please use HTTPS or try a different browser. " +
-            "On mobile, camera access requires a secure context (HTTPS)."
-        );
-      }
-
-      // Stop existing stream if any
-      if (mediaStream) {
-        mediaStream.getTracks().forEach((track) => track.stop());
-      }
-
-      // Mobile-optimized constraints
-      const constraints = {
-        video: {
-          facingMode: { ideal: facingMode },
-          width: isMobile ? { ideal: 1920, max: 1920 } : { ideal: 1280 },
-          height: isMobile ? { ideal: 1080, max: 1080 } : { ideal: 720 },
-        },
-        audio: false,
-      };
-
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      setMediaStream(stream);
-      setIsStreamActive(true);
-      setCameraFacing(facingMode);
-    } catch (error: any) {
-      console.error("Error accessing camera:", error);
-      let errorMessage = error.message || "Unknown error occurred";
-
-      // Provide user-friendly error messages
-      if (error.name === "NotAllowedError") {
-        errorMessage =
-          "Camera access was denied. Please grant camera permissions and try again.";
-      } else if (error.name === "NotFoundError") {
-        errorMessage = "No camera found on your device.";
-      } else if (error.name === "NotReadableError") {
-        errorMessage = "Camera is already in use by another application.";
-      } else if (error.name === "OverconstrainedError") {
-        errorMessage = "Camera doesn't support the requested settings.";
-      }
-
-      setError(errorMessage);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Function to switch camera (mobile feature)
-  const switchCamera = async () => {
-    const newFacing = cameraFacing === "user" ? "environment" : "user";
-    await enableVideoStream(newFacing);
-  };
-
-  // Function to stop video stream
-  const stopVideoStream = () => {
-    if (mediaStream) {
-      mediaStream.getTracks().forEach((track) => {
-        track.stop();
-      });
-      setMediaStream(null);
-      setIsStreamActive(false);
-    }
-  };
-
-  // Function to capture photo from webcam
-  const capturePhoto = () => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-
-      // Set canvas dimensions to match video
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-
-      // Draw video frame to canvas
-      const context = canvas.getContext("2d");
-      if (context) {
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-        // Convert canvas to data URL
-        const imageDataUrl = canvas.toDataURL("image/png");
-        setCapturedImage(imageDataUrl);
-
-        // Show flash effect
-        setShowFlash(true);
-        setTimeout(() => setShowFlash(false), 200);
-      }
-    }
-  };
-
-  // Function to download captured photo
-  const downloadPhoto = () => {
-    if (capturedImage) {
-      const link = document.createElement("a");
-      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-      link.download = `webcam-capture-${timestamp}.png`;
-      link.href = capturedImage;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
-  // Function to clear captured photo
-  const clearPhoto = () => {
-    setCapturedImage(null);
-    setShowSegment(false);
-    setPoints([]);
-    setIsEncoded(false);
-    setLastMask(null);
-    setScores(null);
-    setImageDims(null);
-    setSegmentedOutput(null);
-    if (worker) worker.postMessage({ type: "reset" });
-  };
-
-  // Function to handle image upload from device
+  // Handle image upload
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Check if file is an image
     if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image file");
+      webcam.setError("Please select a valid image file");
       return;
     }
 
-    // Check file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      setError("Image file is too large. Please select an image under 10MB");
+      webcam.setError("Image file is too large. Please select an image under 10MB");
       return;
     }
 
     const reader = new FileReader();
     reader.onload = (event) => {
       const imageUrl = event.target?.result as string;
-      // Set as captured image - user can then click "Segment Photo" button
-      setCapturedImage(imageUrl);
-      // Reset segmentation states
-      setShowSegment(false);
-      setPoints([]);
-      setIsEncoded(false);
-      setLastMask(null);
-      setScores(null);
-      setSegmentedOutput(null);
-      if (worker) worker.postMessage({ type: "reset" });
+      webcam.setCapturedImage(imageUrl);
+      segmentation.resetSegmentation();
     };
     reader.readAsDataURL(file);
 
-    // Reset file input
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   };
 
-  // Function to trigger file input click
+  // Trigger file upload
   const triggerFileUpload = () => {
     fileInputRef.current?.click();
   };
 
-  // Function to trigger device camera (mobile)
-  const triggerDeviceCamera = () => {
-    deviceCameraInputRef.current?.click();
-  };
-
-  interface CleanGarmentResponse {
-    imageBase64?: string;
-    colors?: string[];
-    message?: string;
-    error?: string;
-  }
-
+  // AI Segmentation
   const startAISegmentation = async () => {
     try {
-      // Set loading state
-      setIsAIProcessing(true);
+      segmentation.setIsAIProcessing(true);
 
-      // DO NOT open the manual segmentation UI
-      setSegmentStatus("Processing garment with AI...");
-      setSegmentedOutput(null);
+      const payload = {
+        imageBase64: webcam.capturedImage,
+        ConstraintsJson: itemData
+      };
 
-      // Use the full data URL (like your working demo)
-      const payload = { imageBase64: capturedImage };
-
-      // Get authentication token
       const token = localStorage.getItem("accessToken");
       if (!token) {
         throw new Error("Authentication token not found. Please log in again.");
@@ -440,7 +145,6 @@ const WebcamDemo = () => {
 
       console.log("🤖 Sending AI garment segmentation request...");
 
-      // Call API with authentication using centralized endpoint
       const response = await fetch(API_ENDPOINTS.ITEM.GENERATE_CLEAN_GARMENT, {
         method: "POST",
         headers: {
@@ -451,7 +155,6 @@ const WebcamDemo = () => {
 
       console.log("📡 Response status:", response.status, response.statusText);
 
-      // Handle non-OK responses
       if (!response.ok) {
         const errorText = await response.text();
         console.error("❌ API error response:", errorText);
@@ -462,564 +165,169 @@ const WebcamDemo = () => {
         );
       }
 
-      // Parse response
-      const data: CleanGarmentResponse = await response.json();
+      const data = await response.json();
 
-      // Validate response data
-      if (!data.imageBase64) {
-        throw new Error(
-          data.error ||
-            data.message ||
-            "No processed image returned from server"
-        );
+      if (data.imageBase64) {
+        segmentation.setSegmentedOutput(`data:image/png;base64,${data.imageBase64}`);
+      } else {
+        // If no processed image, use the original captured image
+        segmentation.setSegmentedOutput(webcam.capturedImage);
       }
+      segmentation.setSegmentStatus("AI garment processing complete ✅");
 
-      // Success - set the segmented output
-      setSegmentedOutput(`data:image/png;base64,${data.imageBase64}`);
-      setSegmentStatus("AI garment processing complete ✅");
-
-      // Process colors from API response
+      // Process API responses for form
       if (data.colors && Array.isArray(data.colors) && data.colors.length > 0) {
-        console.log("🎨 Colors detected from garment:", data.colors);
-
-        // Filter colors: only keep colors that exist in item.json
-        const validColors = data.colors.filter((apiColor) => {
-          const colorExists = itemData.colors.some(
+        const validColors = data.colors.filter((apiColor: string) => {
+          return itemData.colors.some(
             (jsonColor) =>
               jsonColor.name.toLowerCase() === apiColor.toLowerCase()
           );
-          if (!colorExists) {
-            console.log(
-              `⚠️  Color "${apiColor}" not found in item.json, skipping...`
-            );
-          }
-          return colorExists;
         });
-
         if (validColors.length > 0) {
-          console.log("✅ Auto-selecting matched colors:", validColors);
-          setSelectedColors(validColors);
+          itemForm.setSelectedColors(validColors);
         } else {
-          console.log("ℹ️  No matching colors found in item.json");
+          console.warn("⚠️ AI returned colors not in our list:", data.colors);
         }
       }
 
-      console.log("✅ AI garment segmentation successful!");
-    } catch (error) {
-      console.error("❌ Error during AI segmentation:", error);
-
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "AI garment processing failed. Please try again.";
-
-      setError(errorMessage);
-      setSegmentStatus("AI garment processing failed ❌");
-      alert(errorMessage);
-    } finally {
-      // Clear loading state
-      setIsAIProcessing(false);
-    }
-  };
-
-  // Handle AI-Segmented Photo (Background Removal)
-  const handleAISegmentedPhoto = async () => {
-    if (!capturedImage) {
-      alert("Please capture or upload an image first.");
-      return;
-    }
-
-    if (!user) {
-      alert("User not found. Please log in again.");
-      return;
-    }
-
-    try {
-      setIsAIProcessing(true);
-      setSegmentStatus("Processing image with AI segmentation...");
-      setSegmentedOutput(null);
-
-      // Get access token from localStorage
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
-        throw new Error("Authentication token not found. Please log in again.");
+      if (data.name) {
+        itemForm.setItemName(data.name);
       }
 
-      // Convert data URL to File with improved error handling
-      let blob: Blob;
-      try {
-        const response = await fetch(capturedImage);
-        if (!response.ok) {
-          throw new Error("Failed to load captured image data");
-        }
-        blob = await response.blob();
-        if (blob.size === 0) {
-          throw new Error("Captured image is empty");
-        }
-      } catch (error) {
-        throw new Error(
-          `Failed to prepare image: ${
-            error instanceof Error ? error.message : "Unknown error"
-          }`
-        );
+      if (data.description) {
+        itemForm.setItemDescription(data.description);
       }
 
-      const file = new File([blob], "captured-image.png", {
-        type: "image/png",
-      });
+      // Process categories
+      if (data.categories && Array.isArray(data.categories) && data.categories.length > 0) {
+        console.log("🔍 Processing AI categories:", data.categories);
+        const validCategories: string[] = [];
+        for (const apiCategory of data.categories) {
+          console.log(`🔍 Checking category: "${apiCategory}"`);
+          // Handle both "MainCategory - SubCategory" format and direct matches
+          let categoryToCheck = apiCategory;
+          let mainCategoryHint = null;
 
-      const formData = new FormData();
-      formData.append("userId", user.id.toString());
-      formData.append("imageFile", file);
-
-      console.log(
-        "🤖 Sending AI-Segmented Photo request... (File size:",
-        file.size,
-        "bytes)"
-      );
-
-      // Call the REMOVE_BACKGROUND API endpoint with timeout
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 1200000); // 2 minute timeout
-
-      try {
-        const apiResponse = await fetch(API_ENDPOINTS.ITEM.REMOVE_BACKGROUND, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-          signal: controller.signal,
-        });
-
-        clearTimeout(timeoutId);
-        console.log("📡 Response status:", apiResponse.status);
-
-        if (!apiResponse.ok) {
-          const contentType = apiResponse.headers.get("content-type");
-          let errorMessage = `API error: ${apiResponse.status}`;
-
-          try {
-            if (contentType?.includes("application/json")) {
-              const errorData = await apiResponse.json();
-              errorMessage =
-                errorData.error || errorData.message || errorMessage;
-            } else {
-              const text = await apiResponse.text();
-              errorMessage = text || errorMessage;
+          // Check if it's in "MainCategory - SubCategory" format
+          if (apiCategory.includes(' - ')) {
+            const parts = apiCategory.split(' - ');
+            if (parts.length === 2) {
+              mainCategoryHint = parts[0].trim();
+              categoryToCheck = parts[1].trim();
+              console.log(`🔍 Parsed as: main="${mainCategoryHint}", sub="${categoryToCheck}"`);
             }
-          } catch (e) {
-            // If response body can't be parsed, use status message
-            errorMessage = `API error: ${apiResponse.status} ${apiResponse.statusText}`;
           }
 
-          throw new Error(errorMessage);
-        }
+          let found = false;
+          for (const [mainCat, items] of Object.entries(itemData.category)) {
+            // If we have a main category hint, prioritize that category
+            if (mainCategoryHint && mainCat.toLowerCase() !== mainCategoryHint.toLowerCase()) {
+              continue;
+            }
 
-        const contentType = apiResponse.headers.get("content-type");
-        if (!contentType?.includes("application/json")) {
-          const text = await apiResponse.text();
-          throw new Error(
-            `Invalid response format. Expected JSON but got: ${text.substring(
-              0,
-              100
-            )}`
-          );
-        }
-
-        const data = await apiResponse.json();
-
-        // Check if response indicates success
-        if (!data.success || !data.data?.imageBase64) {
-          throw new Error(
-            data.error ||
-              data.message ||
-              "No processed image returned from server"
-          );
-        }
-
-        // Validate base64 data
-        if (!data.data.imageBase64 || data.data.imageBase64.length === 0) {
-          throw new Error("Processed image data is empty");
-        }
-
-        // Success - set the segmented output
-        setSegmentedOutput(`data:image/png;base64,${data.data.imageBase64}`);
-        setSegmentStatus("AI segmentation complete ✅");
-
-        console.log("✅ AI-Segmented Photo successful!");
-      } catch (fetchError) {
-        clearTimeout(timeoutId);
-
-        // Handle abort/timeout specifically
-        if (
-          fetchError instanceof DOMException &&
-          fetchError.name === "AbortError"
-        ) {
-          throw new Error(
-            "Request timed out after 2 minutes. The image processing is taking too long. Please try again or use a smaller/simpler image."
-          );
-        }
-
-        throw fetchError;
-      }
-    } catch (error) {
-      console.error("❌ Error during AI segmentation:", error);
-
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "AI segmentation failed. Please try again.";
-
-      setError(errorMessage);
-      setSegmentStatus("AI segmentation failed ❌");
-      alert(errorMessage);
-    } finally {
-      setIsAIProcessing(false);
-    }
-  };
-
-  // Add point on image click
-  const handleImageClick = (
-    e: React.MouseEvent<HTMLDivElement, MouseEvent>
-  ) => {
-    if (!isEncoded || !imageDims || !showSegment) return;
-    const rect = (e.target as HTMLDivElement).getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-    const label = e.button === 2 ? 0 : 1;
-    setPoints((prev) => [...prev, { point: [x, y], label }]);
-  };
-
-  // Send decode request to worker when points change
-  useEffect(() => {
-    if (worker && isEncoded && points.length > 0 && showSegment) {
-      setIsDecoding(true);
-      worker.postMessage({ type: "decode", data: points });
-    }
-  }, [points, isEncoded, worker, showSegment]);
-
-  // Generate segmented output
-  const handleGenerateSegment = async () => {
-    if (!lastMask || !capturedImage || !imageDims) return;
-    const img = new window.Image();
-    img.crossOrigin = "anonymous";
-    img.onload = async () => {
-      const w = imageDims.w,
-        h = imageDims.h;
-      const imageCanvas = document.createElement("canvas");
-      imageCanvas.width = w;
-      imageCanvas.height = h;
-      const imageCtx = imageCanvas.getContext("2d")!;
-      imageCtx.drawImage(img, 0, 0, w, h);
-      const imagePixelData = imageCtx.getImageData(0, 0, w, h);
-      const cutCanvas = document.createElement("canvas");
-      cutCanvas.width = w;
-      cutCanvas.height = h;
-      const cutCtx = cutCanvas.getContext("2d")!;
-      const cutPixelData = cutCtx.getImageData(0, 0, w, h);
-      for (let i = 3; i < lastMask.data.length; i += 4) {
-        if (lastMask.data[i] > 0) {
-          for (let j = 0; j < 4; ++j) {
-            const offset = i - j;
-            cutPixelData.data[offset] = imagePixelData.data[offset];
+            const item = (items as any[]).find((item: any) =>
+              item.category_code.toLowerCase() === categoryToCheck.toLowerCase() ||
+              item.name.toLowerCase() === categoryToCheck.toLowerCase() ||
+              item.category_code.toLowerCase() === apiCategory.toLowerCase()
+            );
+            if (item) {
+              console.log(`✅ Found match: "${apiCategory}" -> "${item.name}" (${item.category_code})`);
+              validCategories.push(item.category_code);
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            console.log(`❌ No match found for: "${apiCategory}"`);
           }
         }
+
+        if (validCategories.length > 0) {
+          const firstCategoryCode = validCategories[0];
+          for (const [mainCat, items] of Object.entries(itemData.category)) {
+            const item = (items as any[]).find((item: any) => item.category_code === firstCategoryCode);
+            if (item) {
+              itemForm.setSelectedCategory(mainCat);
+              itemForm.setSelectedSubCategory(item.name);
+              itemForm.setSelectedSubCategoryVn(item.name);
+              itemForm.setSelectedCategoryCode(firstCategoryCode);
+              break;
+            }
+          }
+        }
+      } else if (data.categories && Array.isArray(data.categories) && data.categories.length > 0) {
+        // AI returned categories but none were valid - alert user
+        console.warn("⚠️ AI returned categories not in our list:", data.categories);
+        alert("The AI suggested categories that aren't in our system. Please select a category manually.");
       }
-      cutCtx.putImageData(cutPixelData, 0, 0);
-      // Set the segmented output as data URL
-      setSegmentedOutput(cutCanvas.toDataURL());
-    };
-    img.src = capturedImage;
-  };
 
-  // Download segmented output
-  const downloadSegmentedOutput = () => {
-    if (!segmentedOutput) return;
-    const link = document.createElement("a");
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    link.download = `segmented-${timestamp}.png`;
-    link.href = segmentedOutput;
-    link.click();
-  };
-
-  // Open cropper modal
-  const openCropper = () => {
-    setShowCropper(true);
-  };
-
-  // Close cropper modal
-  const closeCropper = () => {
-    setShowCropper(false);
-  };
-
-  // Apply crop and save result
-  const applyCrop = () => {
-    if (cropperRef.current) {
-      const canvas = cropperRef.current.getCanvas();
-      if (canvas) {
-        const croppedDataUrl = canvas.toDataURL();
-        setCroppedImage(croppedDataUrl);
-
-        // If we have segmented output, replace it with cropped version
-        if (segmentedOutput) {
-          setSegmentedOutput(croppedDataUrl);
+      // Process sizes
+      if (data.sizes && Array.isArray(data.sizes) && data.sizes.length > 0) {
+        const validSizes = data.sizes.filter((apiSize: string) => {
+          return itemData.sizes.women.includes(apiSize);
+        });
+        if (validSizes.length > 0) {
+          itemForm.setSelectedSizes(validSizes);
+          itemForm.setSelectedSize(validSizes[0]);
         } else {
-          // If cropping from captured photo, replace the captured image
-          setCapturedImage(croppedDataUrl);
+          console.warn("⚠️ AI returned sizes not in our list:", data.sizes);
         }
-
-        setShowCropper(false);
-      }
-    }
-  };
-
-  // Download cropped image
-  const downloadCroppedImage = () => {
-    if (!croppedImage) return;
-    const link = document.createElement("a");
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    link.download = `cropped-${timestamp}.png`;
-    link.href = croppedImage;
-    link.click();
-  };
-
-  // Toggle category expansion
-  const toggleCategoryExpansion = (categoryName: string) => {
-    setExpandedCategories((prev) =>
-      prev.includes(categoryName)
-        ? prev.filter((name) => name !== categoryName)
-        : [...prev, categoryName]
-    );
-  };
-
-  // Handle category selection
-  const handleCategorySelect = (
-    category: string,
-    subcategory: string,
-    categoryCode: string
-  ) => {
-    setSelectedCategory(category);
-    setSelectedSubCategory(subcategory);
-    setSelectedCategoryCode(categoryCode);
-    // Always update item name with Vietnamese name from category code
-    const vietnameseName = getCategoryVietnameseName(categoryCode);
-    setItemName(vietnameseName);
-    setSelectedSubCategoryVn(vietnameseName);
-    setCategoryDropdownOpen(false);
-  };
-
-  // Handle size selection
-  const handleSizeSelect = (size: string) => {
-    setSelectedSize(size);
-    setSizeDropdownOpen(false);
-  };
-
-  // Handle color selection (multi-select)
-  const toggleColorSelection = (color: string) => {
-    setSelectedColors((prev) =>
-      prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color]
-    );
-  };
-
-  // Remove color tag
-  const removeColor = (color: string) => {
-    setSelectedColors((prev) => prev.filter((c) => c !== color));
-  };
-
-  // Handle season selection (multi-select)
-  const toggleSeasonSelection = (season: string) => {
-    setSelectedSeasons((prev) =>
-      prev.includes(season)
-        ? prev.filter((s) => s !== season)
-        : [...prev, season]
-    );
-  };
-
-  // Remove season tag
-  const removeSeason = (season: string) => {
-    setSelectedSeasons((prev) => prev.filter((s) => s !== season));
-  };
-
-  // Handle save to wardrobe
-  const handleSaveToWardrobe = async () => {
-    if (
-      !selectedCategory ||
-      !selectedSubCategory ||
-      !selectedSize ||
-      !itemName.trim()
-    ) {
-      alert("Please fill in all required fields (Category, Size, and Name)");
-      return;
-    }
-
-    if (!user?.id) {
-      alert("Please login to save items to wardrobe");
-      return;
-    }
-
-    if (!segmentedOutput) {
-      alert("No image to save");
-      return;
-    }
-
-    setIsSaving(true);
-
-    try {
-      // Get access token from localStorage
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
-        throw new Error("Authentication token not found. Please login again.");
       }
 
-      // Convert base64 image to blob
-      const response = await fetch(segmentedOutput);
-      const blob = await response.blob();
-
-      // Create FormData matching ItemCreateRequest model
-      const formData = new FormData();
-
-      // Required fields
-      formData.append("UserId", user.id.toString());
-      formData.append("CategoryName", selectedCategoryCode); // Using category_code (e.g., "top_T-shirt")
-      formData.append("ImageFile", blob, `segmented-${Date.now()}.png`);
-      formData.append("IsFavorite", "false");
-      formData.append("Size", selectedSize); // Size as singular string
-      formData.append("ItemName", itemName.trim()); // Add the item name
-      formData.append("Comment", itemName.trim()); // Using Comment field as name holder
-
-      // Optional: Colors (as List<string>)
-      if (selectedColors.length > 0) {
-        selectedColors.forEach((color) => {
-          formData.append("Colors", color);
+      // Process seasons
+      if (data.seasons && Array.isArray(data.seasons) && data.seasons.length > 0) {
+        const validSeasons = data.seasons.filter((apiSeason: string) => {
+          return itemData.seasons.includes(apiSeason);
         });
+        if (validSeasons.length > 0) {
+          itemForm.setSelectedSeasons(validSeasons);
+        } else {
+          console.warn("⚠️ AI returned seasons not in our list:", data.seasons);
+        }
       }
 
-      // Optional: Seasons (as List<string>)
-      if (selectedSeasons.length > 0) {
-        selectedSeasons.forEach((season) => {
-          formData.append("Seasons", season);
+      // Process occasions
+      if (data.occasions && Array.isArray(data.occasions) && data.occasions.length > 0) {
+        const validOccasions = data.occasions.filter((apiOccasion: string) => {
+          return itemData.occasions.some(
+            (jsonOccasion) => jsonOccasion.name.toLowerCase() === apiOccasion.toLowerCase()
+          );
         });
+        if (validOccasions.length > 0) {
+          itemForm.setSelectedOccasions(validOccasions);
+        } else {
+          console.warn("⚠️ AI returned occasions not in our list:", data.occasions);
+        }
       }
 
-      console.log("📦 Sending item data:", {
-        UserId: user.id,
-        CategoryName: selectedCategoryCode,
-        Size: selectedSize,
-        ItemName: itemName.trim(),
-        Comment: itemName.trim(),
-        Colors: selectedColors,
-        Seasons: selectedSeasons,
-        IsFavorite: false,
-      });
-
-      // Call API with authentication token
-      const apiResponse = await fetch(API_ENDPOINTS.ITEM.CREATE_ITEM, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          // Note: Do not set Content-Type for FormData - browser sets it automatically with boundary
-        },
-        body: formData,
-      });
-
-      if (!apiResponse.ok) {
-        const errorText = await apiResponse.text();
-        throw new Error(errorText || "Failed to save item");
-      }
-
-      // Success - close modal and reset
-      setShowSaveModal(false);
-      setSelectedCategory("");
-      setSelectedSubCategory("");
-      setSelectedCategoryCode("");
-      setSelectedSize("");
-      setItemName("");
-      setSelectedColors([]);
-      setSelectedSeasons([]);
-      setSegmentedOutput(null);
-      setCapturedImage(null);
-
-      alert("Item saved to wardrobe successfully!");
-
-      // Navigate back to wardrobe items tab
-      router.push("/wardrobe?tab=Items");
     } catch (error) {
-      console.error("Error saving to wardrobe:", error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Failed to save item to wardrobe. Please try again."
-      );
+      console.error("Error in AI segmentation:", error);
+      segmentation.setAiError(error instanceof Error ? error.message : "AI processing failed");
     } finally {
-      setIsSaving(false);
+      segmentation.setIsAIProcessing(false);
     }
   };
 
-  // Close save modal
-  const closeSaveModal = () => {
-    setShowSaveModal(false);
-    setCategoryDropdownOpen(false);
-    setSizeDropdownOpen(false);
-    setColorDropdownOpen(false);
-    setSeasonDropdownOpen(false);
-    setExpandedCategories([]);
-    setItemName("");
+  // Handle segmented photo (alias for AI segmentation)
+  const handleAISegmentedPhoto = startAISegmentation;
+
+  // Clear photo
+  const clearPhoto = () => {
+    webcam.clearPhoto();
+    segmentation.resetSegmentation();
   };
 
-  // Preload model function
-  const handlePreloadModel = () => {
-    if (!worker || isPreloading) return;
-    setIsPreloading(true);
-    setPreloadProgress(0);
-    setPreloadMessage("Starting preload...");
-    worker.postMessage({ type: "preload" });
-  };
-
-  // Effect to set video source when mediaStream changes
-  useEffect(() => {
-    if (videoRef.current && mediaStream) {
-      videoRef.current.srcObject = mediaStream;
-    }
-  }, [mediaStream]);
-
-  // Cleanup effect
-  useEffect(() => {
-    return () => {
-      if (mediaStream) {
-        mediaStream.getTracks().forEach((track) => {
-          track.stop();
-        });
-      }
-    };
-  }, [mediaStream]);
-
-  // Header action handlers
+  // Header and sidebar handlers
   const handleHeaderAction = (action: string) => {
     console.log(`Header action: ${action}`);
-    // You can implement specific actions here
   };
 
-  // Sidebar action handlers
   const handleSidebarAction = (action: string, itemId?: string) => {
     console.log(`Sidebar action: ${action}`, itemId);
-    // You can implement specific actions here
   };
 
-  // Add carousel navigation functions:
-  const nextGuideImage = () => {
-    setCurrentGuideIndex((prev) => (prev + 1) % photoGuideImages.length);
-  };
-
-  const prevGuideImage = () => {
-    setCurrentGuideIndex((prev) =>
-      prev === 0 ? photoGuideImages.length - 1 : prev - 1
-    );
-  };
-
-  const goToGuideImage = (index: number) => {
-    setCurrentGuideIndex(index);
-  };
+  // Modal states
+  const [showSaveModal, setShowSaveModal] = useState(false);
 
   return (
     <div className="flex flex-col h-screen bg-base-100">
@@ -1081,7 +389,7 @@ const WebcamDemo = () => {
               <div
                 className="mx-auto px-4"
                 style={{
-                  maxWidth: showSegment && capturedImage ? "95%" : "1200px",
+                  maxWidth: segmentation.showSegment && webcam.capturedImage ? "95%" : "1200px",
                 }}
               >
                 {/* Hero Section - Tablet/Desktop only */}
@@ -1105,7 +413,7 @@ const WebcamDemo = () => {
                     Add New Item
                   </h1>
                   <p className="text-lg text-base-content/60 max-w-2xl mx-auto">
-                    Capture or upload garment photo to your virutal wardrobe
+                    Capture or upload garment photo to your virtual wardrobe
                   </p>
                 </div>
 
@@ -1144,7 +452,7 @@ const WebcamDemo = () => {
                           </p>
                         </div>
                       </div>
-                      {/* Photo Guide Button - Small, on the right */}
+                      {/* Photo Guide Button */}
                       <button
                         onClick={() => setShowPhotoGuideModal(true)}
                         className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 text-accent-content rounded-lg font-medium text-sm sm:text-base transition-all shadow-md hover:shadow-lg flex-shrink-0"
@@ -1171,7 +479,7 @@ const WebcamDemo = () => {
                   {/* Main Content Area */}
                   <div className="p-4 sm:p-6">
                     {/* Mobile indicator */}
-                    {isMobile && (
+                    {webcam.isMobile && (
                       <div className="mb-4 bg-accent/10 border-2 border-accent rounded-xl p-3 sm:p-4">
                         <div className="flex items-center justify-center text-accent text-xs sm:text-sm">
                           <div className="w-8 h-8 bg-accent/20 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
@@ -1197,7 +505,7 @@ const WebcamDemo = () => {
                     )}
 
                     {/* Error message */}
-                    {error && (
+                    {webcam.error && (
                       <div className="mb-4 bg-error/10 border-2 border-error rounded-xl p-4 sm:p-5">
                         <div className="flex space-x-3 sm:space-x-4">
                           <div className="flex-shrink-0">
@@ -1220,24 +528,24 @@ const WebcamDemo = () => {
                               Webcam Access Error
                             </h3>
                             <p className="text-xs sm:text-sm text-error">
-                              {error}
+                              {webcam.error}
                             </p>
                           </div>
                         </div>
                       </div>
                     )}
 
-                    {/* Video display - Visually hidden when photo is captured, but kept in DOM */}
+                    {/* Video display */}
                     <div
                       className={`flex justify-center w-full ${
-                        capturedImage ? "hidden" : ""
+                        webcam.capturedImage ? "hidden" : ""
                       }`}
                     >
                       <div className="relative bg-base-300 rounded-2xl overflow-hidden w-full max-w-3xl shadow-2xl border border-base-300">
-                        {isStreamActive ? (
+                        {webcam.isStreamActive ? (
                           <>
                             <video
-                              ref={videoRef}
+                              ref={webcam.videoRef}
                               autoPlay
                               playsInline
                               muted
@@ -1245,17 +553,16 @@ const WebcamDemo = () => {
                               style={{ maxHeight: "600px", minHeight: "400px" }}
                             />
                             {/* Flash effect */}
-                            {showFlash && (
+                            {webcam.showFlash && (
                               <div className="absolute inset-0 bg-white animate-pulse z-10" />
                             )}
 
-                            {/* Control buttons overlay - Bottom center */}
+                            {/* Control buttons overlay */}
                             <div className="absolute bottom-4 sm:bottom-6 left-0 right-0 flex justify-center items-center gap-3 sm:gap-4 px-4">
-                              {/* Flip Camera (Mobile only) */}
-                              {isMobile && (
+                              {webcam.isMobile && (
                                 <button
-                                  onClick={switchCamera}
-                                  disabled={isLoading}
+                                  onClick={webcam.switchCamera}
+                                  disabled={webcam.isLoading}
                                   className="p-3 sm:p-3.5 bg-base-100/95 hover:bg-base-100 text-base-content rounded-full shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-110 hover:shadow-2xl backdrop-blur-sm border border-base-300"
                                   title="Flip Camera"
                                 >
@@ -1275,10 +582,9 @@ const WebcamDemo = () => {
                                 </button>
                               )}
 
-                              {/* Capture Photo Button */}
                               <button
-                                onClick={capturePhoto}
-                                disabled={isLoading}
+                                onClick={webcam.capturePhoto}
+                                disabled={webcam.isLoading}
                                 className="p-4 sm:p-5 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 text-accent-content rounded-full shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-110 hover:shadow-2xl border border-accent-content/20"
                                 title="Capture Photo"
                               >
@@ -1303,9 +609,8 @@ const WebcamDemo = () => {
                                 </svg>
                               </button>
 
-                              {/* Stop Stream Button */}
                               <button
-                                onClick={stopVideoStream}
+                                onClick={webcam.stopVideoStream}
                                 className="p-3 sm:p-3.5 bg-base-100/95 hover:bg-base-100 text-base-content rounded-full shadow-xl transition-all hover:scale-110 hover:shadow-2xl backdrop-blur-sm border border-base-300"
                                 title="Stop Camera"
                               >
@@ -1335,20 +640,19 @@ const WebcamDemo = () => {
                       </div>
                     </div>
 
-                    {/* Control buttons - Below video */}
-                    {!capturedImage && (
+                    {/* Control buttons */}
+                    {!webcam.capturedImage && (
                       <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4 mt-4 sm:mt-6">
-                        {!isStreamActive ? (
+                        {!webcam.isStreamActive ? (
                           <>
                             <button
                               onClick={() => {
-                                enableVideoStream();
-                                setCaptureSource("webcam");
+                                webcam.enableVideoStream();
                               }}
-                              disabled={isLoading}
+                              disabled={webcam.isLoading}
                               className="px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-accent to-error hover:from-accent/90 hover:to-error/90 text-accent-content rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transform hover:scale-105"
                             >
-                              {isLoading ? (
+                              {webcam.isLoading ? (
                                 <>
                                   <svg
                                     className="animate-spin h-5 w-5 sm:h-6 sm:w-6"
@@ -1432,13 +736,14 @@ const WebcamDemo = () => {
                       className="hidden"
                     />
 
-                    {/* Hidden canvas for capturing */}
-                    <canvas ref={canvasRef} className="hidden" />
-                    {/* Captured image display and download - Replaces webcam view - Hidden when segmented output is shown */}
-                    {capturedImage && !segmentedOutput && (
+                    {/* Hidden canvas */}
+                    <canvas ref={webcam.canvasRef} className="hidden" />
+
+                    {/* Captured image display */}
+                    {webcam.capturedImage && !segmentation.segmentedOutput && (
                       <div className="flex justify-center">
                         <div className="bg-base-100 rounded-2xl shadow-2xl p-4 sm:p-6 border border-base-300 w-full max-w-4xl">
-                          {/* Header with gradient */}
+                          {/* Header */}
                           <div className="bg-success/10 px-4 sm:px-5 py-3 sm:py-4 rounded-xl mb-4 sm:mb-6 border border-success/20">
                             <div className="flex justify-between items-center">
                               <div className="flex items-center space-x-3">
@@ -1449,7 +754,7 @@ const WebcamDemo = () => {
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
                                   >
-                                    {showSegment ? (
+                                    {segmentation.showSegment ? (
                                       <path
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
@@ -1468,12 +773,12 @@ const WebcamDemo = () => {
                                 </div>
                                 <div>
                                   <h3 className="text-base sm:text-lg font-bold text-base-content">
-                                    {showSegment
+                                    {segmentation.showSegment
                                       ? "Segment Photo"
                                       : "Photo Captured"}
                                   </h3>
                                   <p className="text-xs sm:text-sm text-base-content/60">
-                                    {showSegment
+                                    {segmentation.showSegment
                                       ? "Click to mark the garment"
                                       : "Ready for processing"}
                                   </p>
@@ -1502,28 +807,27 @@ const WebcamDemo = () => {
                           </div>
 
                           {/* Segmentation status */}
-                          {showSegment && (
+                          {segmentation.showSegment && (
                             <div className="mb-3 sm:mb-4 bg-info/10 border border-info/20 rounded-lg px-3 sm:px-4 py-2 sm:py-3">
                               <p className="text-xs sm:text-sm text-info font-medium">
-                                {segmentStatus}
+                                {segmentation.segmentStatus}
                               </p>
                             </div>
                           )}
 
                           <div className="mb-4 sm:mb-6 w-full flex justify-center">
-                            {!showSegment ? (
+                            {!segmentation.showSegment ? (
                               <div className="relative w-full rounded-xl overflow-hidden shadow-lg">
                                 <img
-                                  src={capturedImage}
+                                  src={webcam.capturedImage}
                                   alt="Captured"
                                   className="w-full rounded-xl border border-base-300"
                                 />
 
                                 {/* AI Processing Overlay */}
-                                {isAIProcessing && (
+                                {segmentation.isAIProcessing && (
                                   <div className="absolute inset-0 bg-base-content/90 backdrop-blur-sm flex items-center justify-center rounded-xl">
                                     <div className="text-center px-4">
-                                      {/* Spinning wheel with gradient */}
                                       <div className="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4 sm:mb-6">
                                         <div className="absolute inset-0 border-4 border-base-100/20 rounded-full"></div>
                                         <div className="absolute inset-0 border-4 border-t-transparent border-r-transparent border-base-100 rounded-full animate-spin"></div>
@@ -1558,35 +862,35 @@ const WebcamDemo = () => {
                               <div
                                 className="relative w-full"
                                 style={{
-                                  maxWidth: imageDims
-                                    ? Math.min(imageDims.w, 800)
+                                  maxWidth: segmentation.imageDims
+                                    ? Math.min(segmentation.imageDims.w, 800)
                                     : 800,
                                   border: "2px dashed var(--bc)",
                                   borderRadius: "8px",
                                 }}
                               >
                                 <div
-                                  ref={imageContainerRef}
+                                  ref={segmentation.imageContainerRef}
                                   style={{
-                                    backgroundImage: `url(${capturedImage})`,
+                                    backgroundImage: `url(${webcam.capturedImage})`,
                                     backgroundSize: "contain",
                                     backgroundRepeat: "no-repeat",
                                     backgroundPosition: "center",
                                     width: "100%",
-                                    paddingBottom: imageDims
-                                      ? `${(imageDims.h / imageDims.w) * 100}%`
+                                    paddingBottom: segmentation.imageDims
+                                      ? `${(segmentation.imageDims.h / segmentation.imageDims.w) * 100}%`
                                       : "100%",
                                     position: "relative",
-                                    cursor: isEncoded
+                                    cursor: segmentation.isEncoded
                                       ? "crosshair"
                                       : "not-allowed",
                                     maxHeight: "600px",
                                   }}
-                                  onClick={handleImageClick}
+                                  onClick={segmentation.handleImageClick}
                                   onContextMenu={(e) => e.preventDefault()}
                                 >
                                   {/* Points overlay */}
-                                  {points.map((pt, idx) => (
+                                  {segmentation.points.map((pt, idx) => (
                                     <span
                                       key={idx}
                                       style={{
@@ -1612,12 +916,10 @@ const WebcamDemo = () => {
                           </div>
 
                           {/* Action buttons */}
-                          {!showSegment ? (
+                          {!segmentation.showSegment ? (
                             <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
                               <button
-                                onClick={() => {
-                                  setShowCropper(true);
-                                }}
+                                onClick={() => setShowCropper(true)}
                                 className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105"
                               >
                                 <svg
@@ -1630,7 +932,7 @@ const WebcamDemo = () => {
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
                                     strokeWidth={2}
-                                    d="M4 16l2.586-2.586a2 2 0 012.828 0L16 20m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                                   />
                                 </svg>
                                 Crop Image
@@ -1656,13 +958,14 @@ const WebcamDemo = () => {
                                 <span className=" sm:inline">AI Gen Ảnh </span>
                                 <span className="sm:hidden">AI Gen Ảnh </span>
                               </button>
+
                               <button
                                 onClick={handleAISegmentedPhoto}
-                                disabled={isAIProcessing}
+                                disabled={segmentation.isAIProcessing}
                                 className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-accent to-accent/80 hover:from-accent/90 hover:to-accent/70 text-accent-content rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 font-semibold text-sm sm:text-base transform hover:scale-105 relative"
                                 title="Use AI to segment the photo background"
                               >
-                                {isAIProcessing ? (
+                                {segmentation.isAIProcessing ? (
                                   <>
                                     <svg
                                       className="w-4 h-4 sm:w-5 sm:h-5 animate-spin"
@@ -1721,10 +1024,9 @@ const WebcamDemo = () => {
                           ) : (
                             <div>
                               <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
-                                // ...existing code...
                                 <button
-                                  onClick={handleGenerateSegment}
-                                  disabled={!lastMask}
+                                  onClick={segmentation.handleGenerateSegment}
+                                  disabled={!segmentation.lastMask}
                                   className="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 flex items-center justify-center gap-2"
                                 >
                                   <svg
@@ -1743,7 +1045,7 @@ const WebcamDemo = () => {
                                   Tạo phân đoạn
                                 </button>
                                 <button
-                                  onClick={() => setShowSegment(false)}
+                                  onClick={() => segmentation.setShowSegment(false)}
                                   className="px-4 sm:px-6 py-2.5 sm:py-3 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base transform hover:scale-105 border border-base-300"
                                 >
                                   Quay lại Ảnh chụp
@@ -1753,7 +1055,7 @@ const WebcamDemo = () => {
                           )}
 
                           {/* Model Not Preloaded Warning */}
-                          {!showSegment && !hasPreloaded && (
+                          {!segmentation.showSegment && !segmentation.hasPreloaded && (
                             <div className="mt-4 bg-warning/10 border border-warning/20 rounded-lg p-3">
                               <div className="flex items-start">
                                 <svg
@@ -1783,8 +1085,8 @@ const WebcamDemo = () => {
                       </div>
                     )}
 
-                    {/* Segmented Output Display - Replaces captured photo view */}
-                    {segmentedOutput && (
+                    {/* Segmented Output Display */}
+                    {segmentation.segmentedOutput && (
                       <div className="flex justify-center">
                         <div className="bg-base-100 rounded-lg shadow-md p-6 border-2 border-accent w-full max-w-4xl">
                           <div className="flex justify-between items-center mb-4">
@@ -1792,7 +1094,7 @@ const WebcamDemo = () => {
                               Segmented Output
                             </h3>
                             <button
-                              onClick={() => setSegmentedOutput(null)}
+                              onClick={() => segmentation.setSegmentedOutput(null)}
                               className="text-base-content/60 hover:text-base-content transition-colors"
                               title="Clear output and return to captured photo"
                             >
@@ -1814,7 +1116,7 @@ const WebcamDemo = () => {
 
                           <div className="mb-4 bg-base-200 p-4 rounded-lg border border-base-300">
                             <img
-                              src={segmentedOutput}
+                              src={segmentation.segmentedOutput}
                               alt="Segmented"
                               className="w-full rounded-lg border border-base-300 shadow-sm"
                             />
@@ -1822,114 +1124,11 @@ const WebcamDemo = () => {
 
                           <div className="flex justify-center gap-3 flex-wrap">
                             <button
-                              onClick={openCropper}
-                              className="px-6 py-2 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg transition-colors flex items-center"
-                            >
-                              <svg
-                                className="w-5 h-5 mr-2"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M14.121 15.536c-1.171 1.952-3.07 1.952-4.242 0-1.172-1.953-1.172-5.119 0-7.072 1.171-1.952 3.07-1.952 4.242 0M8 10.5h4m-4 3h4m9-1.5a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                              </svg>
-                              Crop Image
-                            </button>
-
-                            <button
                               onClick={() => setShowSaveModal(true)}
-                              className="px-6 py-2 bg-gradient-to-r from-accent to-accent/80 hover:from-accent/90 hover:to-accent/70 text-accent-content rounded-lg transition-colors flex items-center"
+                              className="px-6 py-3 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg transition-all shadow-md hover:shadow-lg font-semibold flex items-center justify-center gap-2 transform hover:scale-105"
                             >
                               <svg
-                                className="w-5 h-5 mr-2"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                                />
-                              </svg>
-                              Save to Wardrobe
-                            </button>
-
-                            <button
-                              onClick={() => setSegmentedOutput(null)}
-                              className="px-6 py-2 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-colors border border-base-300"
-                            >
-                              Back to Captured Photo
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Cropper Modal */}
-                    {showCropper && (segmentedOutput || capturedImage) && (
-                      <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-base-content/30 p-4">
-                        <div className="bg-base-100 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col border border-base-300">
-                          {/* Modal Header */}
-                          <div className="flex justify-between items-center p-4 border-b border-base-300">
-                            <h3 className="text-xl font-semibold text-base-content">
-                              Crop Image
-                            </h3>
-                            <button
-                              onClick={closeCropper}
-                              className="text-base-content/60 hover:text-base-content transition-colors"
-                              title="Close cropper"
-                            >
-                              <svg
-                                className="w-6 h-6"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M6 18L18 6M6 6l12 12"
-                                />
-                              </svg>
-                            </button>
-                          </div>
-
-                          {/* Cropper Area */}
-                          <div className="flex-1 overflow-auto p-4 bg-base-200">
-                            <div className="w-full h-[500px]">
-                              <Cropper
-                                ref={cropperRef}
-                                src={segmentedOutput || capturedImage}
-                                className="w-full h-full"
-                                stencilProps={{
-                                  grid: true,
-                                }}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Modal Footer */}
-                          <div className="flex justify-end gap-3 p-4 border-t border-base-300 bg-base-100">
-                            <button
-                              onClick={closeCropper}
-                              className="px-6 py-2 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-colors border border-base-300"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              onClick={applyCrop}
-                              className="px-6 py-2 bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-content rounded-lg transition-colors flex items-center"
-                            >
-                              <svg
-                                className="w-5 h-5 mr-2"
+                                className="w-5 h-5"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"
@@ -1941,500 +1140,13 @@ const WebcamDemo = () => {
                                   d="M5 13l4 4L19 7"
                                 />
                               </svg>
-                              Apply Crop
+                              Save to Wardrobe
                             </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Save to Wardrobe Modal */}
-                    {showSaveModal && segmentedOutput && (
-                      <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-base-content/30 p-4 sm:p-6 md:p-8">
-                        <div className="bg-base-100 rounded-2xl sm:rounded-3xl w-full max-w-lg sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[95vh] flex flex-col shadow-2xl border border-base-300">
-                          {/* Modal Header */}
-                          <div className="flex justify-between items-center p-4 sm:p-5 md:p-6 border-b border-base-300 bg-base-200 relative">
                             <button
-                              onClick={closeSaveModal}
-                              className="text-base-content/60 hover:text-base-content transition-colors p-1"
+                              onClick={() => segmentation.setSegmentedOutput(null)}
+                              className="px-6 py-3 bg-base-300 hover:bg-base-300/80 text-base-content rounded-lg transition-all shadow-md hover:shadow-lg font-semibold transform hover:scale-105 border border-base-300"
                             >
-                              <svg
-                                className="w-6 h-6 sm:w-7 sm:h-7"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M6 18L18 6M6 6l12 12"
-                                />
-                              </svg>
-                            </button>
-                            <h3 className="text-lg sm:text-xl md:text-2xl font-semibold text-base-content absolute left-1/2 transform -translate-x-1/2">
-                              Add Item
-                            </h3>
-                          </div>
-
-                          {/* Modal Content */}
-                          <div className="flex-1 overflow-auto p-4 sm:p-5 md:p-6 lg:p-8">
-                            {/* Image Preview */}
-                            <div className="mb-4 sm:mb-5 md:mb-6 flex justify-center">
-                              <img
-                                src={segmentedOutput}
-                                alt="Preview"
-                                className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain rounded-lg border-2 border-base-300 shadow-sm"
-                              />
-                            </div>
-
-                            {/* Name Input Field */}
-                            <div className="mb-4 sm:mb-5">
-                              <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
-                                Name <span className="text-error">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                value={itemName}
-                                onChange={(e) =>
-                                  setItemName(e.target.value.trim())
-                                }
-                                placeholder="Enter item name..."
-                                className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-base-content border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-base-100 hover:bg-base-200 transition-colors"
-                              />
-                              {itemName && (
-                                <p className="text-xs sm:text-sm text-base-content/60 mt-1">
-                                  {itemName.length} characters
-                                </p>
-                              )}
-                            </div>
-
-                            {/* Category Dropdown */}
-                            <div className="mb-4 sm:mb-5">
-                              <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
-                                Category
-                              </label>
-                              <div className="relative">
-                                <button
-                                  onClick={() =>
-                                    setCategoryDropdownOpen(
-                                      !categoryDropdownOpen
-                                    )
-                                  }
-                                  className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:border-base-300 hover:bg-base-200 transition-colors"
-                                >
-                                  <span
-                                    className={
-                                      selectedSubCategoryVn
-                                        ? "text-base-content"
-                                        : "text-base-content/50"
-                                    }
-                                  >
-                                    {selectedSubCategoryVn || "Select category"}
-                                  </span>
-                                  <svg
-                                    className={`w-5 h-5 text-base-content/60 transition-transform ${
-                                      categoryDropdownOpen ? "rotate-180" : ""
-                                    }`}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M19 9l-7 7-7-7"
-                                    />
-                                  </svg>
-                                </button>
-
-                                {/* Category Dropdown Menu */}
-                                {categoryDropdownOpen && (
-                                  <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-64 sm:max-h-72 md:max-h-80 overflow-auto">
-                                    {CATEGORY_DATA.map((category) => {
-                                      const isExpanded =
-                                        expandedCategories.includes(
-                                          category.name
-                                        );
-                                      return (
-                                        <div key={category.name}>
-                                          {/* Parent Category - Clickable to expand/collapse */}
-                                          <button
-                                            onClick={() =>
-                                              toggleCategoryExpansion(
-                                                category.name
-                                              )
-                                            }
-                                            className="w-full px-4 sm:px-5 py-2 sm:py-2.5 font-semibold text-sm sm:text-base text-base-content bg-base-200 border-b border-base-300 hover:bg-base-300 transition-colors flex justify-between items-center"
-                                          >
-                                            <span>{category.name}</span>
-                                            <svg
-                                              className={`w-5 h-5 text-base-content/60 transition-transform ${
-                                                isExpanded ? "rotate-180" : ""
-                                              }`}
-                                              fill="none"
-                                              viewBox="0 0 24 24"
-                                              stroke="currentColor"
-                                            >
-                                              <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M19 9l-7 7-7-7"
-                                              />
-                                            </svg>
-                                          </button>
-
-                                          {/* Subcategories - Only shown when expanded */}
-                                          {isExpanded &&
-                                            category.subcategories.map(
-                                              (subcategory) => (
-                                                <button
-                                                  key={
-                                                    subcategory.category_code
-                                                  }
-                                                  onClick={() =>
-                                                    handleCategorySelect(
-                                                      category.name,
-                                                      subcategory.name,
-                                                      subcategory.category_code
-                                                    )
-                                                  }
-                                                  className={`w-full px-6 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors ${
-                                                    selectedSubCategory ===
-                                                    subcategory.name
-                                                      ? "bg-accent/10 text-accent font-medium"
-                                                      : "text-base-content"
-                                                  }`}
-                                                >
-                                                  {(subcategory as any)
-                                                    .name_vn ||
-                                                    subcategory.name}
-                                                </button>
-                                              )
-                                            )}
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Size Dropdown */}
-                            <div className="mb-4 sm:mb-5">
-                              <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
-                                Size
-                              </label>
-                              <div className="relative">
-                                <button
-                                  onClick={() =>
-                                    setSizeDropdownOpen(!sizeDropdownOpen)
-                                  }
-                                  className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:bg-base-200 transition-colors"
-                                >
-                                  <span
-                                    className={
-                                      selectedSize
-                                        ? "text-base-content"
-                                        : "text-base-content/50"
-                                    }
-                                  >
-                                    {selectedSize || "Select size"}
-                                  </span>
-                                  <svg
-                                    className={`w-5 h-5 sm:w-6 sm:h-6 text-base-content/60 transition-transform ${
-                                      sizeDropdownOpen ? "rotate-180" : ""
-                                    }`}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M19 9l-7 7-7-7"
-                                    />
-                                  </svg>
-                                </button>
-
-                                {/* Size Dropdown Menu */}
-                                {sizeDropdownOpen && (
-                                  <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
-                                    {SIZE_DATA.map((size) => (
-                                      <button
-                                        key={size}
-                                        onClick={() => handleSizeSelect(size)}
-                                        className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors ${
-                                          selectedSize === size
-                                            ? "bg-accent/10 text-accent font-medium"
-                                            : "text-base-content"
-                                        }`}
-                                      >
-                                        {size}
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Color Dropdown with Multi-Select */}
-                            <div className="mb-4 sm:mb-5">
-                              <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
-                                Colors (Optional)
-                              </label>
-
-                              {/* Selected Colors Tags */}
-                              {selectedColors.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mb-2">
-                                  {selectedColors.map((color) => (
-                                    <span
-                                      key={color}
-                                      className="inline-flex items-center gap-2 px-3 py-1 bg-accent/10 text-accent text-sm rounded-full"
-                                    >
-                                      <div
-                                        className="w-3 h-3 rounded-full border border-gray-400 flex-shrink-0"
-                                        style={{
-                                          backgroundColor: getColorHex(color),
-                                          borderColor:
-                                            getColorHex(color) === "transparent"
-                                              ? "#999"
-                                              : undefined,
-                                        }}
-                                      />
-                                      {getColorDisplayName(color)}
-                                      <button
-                                        onClick={() => removeColor(color)}
-                                        className="hover:bg-accent/20 rounded-full p-0.5"
-                                      >
-                                        <X size={14} />
-                                      </button>
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-
-                              <div className="relative">
-                                <button
-                                  onClick={() =>
-                                    setColorDropdownOpen(!colorDropdownOpen)
-                                  }
-                                  className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:bg-base-200 transition-colors"
-                                >
-                                  <span className="text-base-content">
-                                    {selectedColors.length > 0
-                                      ? `${selectedColors.length} color(s) selected`
-                                      : "Select colors"}
-                                  </span>
-                                  <svg
-                                    className={`w-5 h-5 sm:w-6 sm:h-6 text-base-content/60 transition-transform ${
-                                      colorDropdownOpen ? "rotate-180" : ""
-                                    }`}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M19 9l-7 7-7-7"
-                                    />
-                                  </svg>
-                                </button>
-
-                                {/* Color Dropdown Menu */}
-                                {colorDropdownOpen && (
-                                  <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
-                                    {COLOR_DATA.map((color) => (
-                                      <button
-                                        key={color}
-                                        onClick={() =>
-                                          toggleColorSelection(color)
-                                        }
-                                        className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors flex items-center justify-between ${
-                                          selectedColors.includes(color)
-                                            ? "bg-accent/10 text-accent font-medium"
-                                            : "text-base-content"
-                                        }`}
-                                      >
-                                        <div className="flex items-center gap-2">
-                                          <div
-                                            className="w-4 h-4 rounded-full border border-gray-400 flex-shrink-0"
-                                            style={{
-                                              backgroundColor:
-                                                getColorHex(color),
-                                              borderColor:
-                                                getColorHex(color) ===
-                                                "transparent"
-                                                  ? "#999"
-                                                  : undefined,
-                                            }}
-                                          />
-                                          <span>
-                                            {getColorDisplayName(color)}
-                                          </span>
-                                        </div>
-                                        {selectedColors.includes(color) && (
-                                          <svg
-                                            className="w-5 h-5"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
-                                          >
-                                            <path
-                                              strokeLinecap="round"
-                                              strokeLinejoin="round"
-                                              strokeWidth={2}
-                                              d="M5 13l4 4L19 7"
-                                            />
-                                          </svg>
-                                        )}
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Season Dropdown with Multi-Select */}
-                            <div className="mb-4 sm:mb-5">
-                              <label className="block text-sm sm:text-base font-medium text-base-content mb-2">
-                                Seasons (Optional)
-                              </label>
-
-                              {/* Selected Seasons Tags */}
-                              {selectedSeasons.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mb-2">
-                                  {selectedSeasons.map((season) => (
-                                    <span
-                                      key={season}
-                                      className="inline-flex items-center gap-1 px-3 py-1 bg-success/10 text-success text-sm rounded-full"
-                                    >
-                                      {season}
-                                      <button
-                                        onClick={() => removeSeason(season)}
-                                        className="hover:bg-success/20 rounded-full p-0.5"
-                                      >
-                                        <X size={14} />
-                                      </button>
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-
-                              <div className="relative">
-                                <button
-                                  onClick={() =>
-                                    setSeasonDropdownOpen(!seasonDropdownOpen)
-                                  }
-                                  className="w-full px-4 py-2.5 sm:py-3 text-sm sm:text-base text-left border border-base-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent flex justify-between items-center bg-base-100 hover:bg-base-200 transition-colors"
-                                >
-                                  <span className="text-base-content">
-                                    {selectedSeasons.length > 0
-                                      ? `${selectedSeasons.length} season(s) selected`
-                                      : "Select seasons"}
-                                  </span>
-                                  <svg
-                                    className={`w-5 h-5 sm:w-6 sm:h-6 text-base-content/60 transition-transform ${
-                                      seasonDropdownOpen ? "rotate-180" : ""
-                                    }`}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M19 9l-7 7-7-7"
-                                    />
-                                  </svg>
-                                </button>
-
-                                {/* Season Dropdown Menu */}
-                                {seasonDropdownOpen && (
-                                  <div className="absolute z-10 w-full mt-1 sm:mt-2 bg-base-100 border border-base-300 rounded-lg shadow-lg max-h-48 sm:max-h-56 md:max-h-64 overflow-auto">
-                                    {SEASON_DATA.map((season) => (
-                                      <button
-                                        key={season}
-                                        onClick={() =>
-                                          toggleSeasonSelection(season)
-                                        }
-                                        className={`w-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base text-left hover:bg-base-200 transition-colors flex items-center justify-between ${
-                                          selectedSeasons.includes(season)
-                                            ? "bg-success/10 text-success font-medium"
-                                            : "text-base-content"
-                                        }`}
-                                      >
-                                        <span>{season}</span>
-                                        {selectedSeasons.includes(season) && (
-                                          <svg
-                                            className="w-5 h-5"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
-                                          >
-                                            <path
-                                              strokeLinecap="round"
-                                              strokeLinejoin="round"
-                                              strokeWidth={2}
-                                              d="M5 13l4 4L19 7"
-                                            />
-                                          </svg>
-                                        )}
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Modal Footer - Apply Button */}
-                          <div className="p-4 sm:p-5 md:p-6 border-t border-base-300 bg-base-100">
-                            <button
-                              onClick={handleSaveToWardrobe}
-                              disabled={
-                                isSaving ||
-                                !selectedCategory ||
-                                !selectedSubCategory ||
-                                !selectedSize ||
-                                !itemName.trim()
-                              }
-                              className="w-full py-3 sm:py-3.5 md:py-4 text-base sm:text-lg font-semibold bg-gradient-to-r from-success to-success/80 text-success-content rounded-lg hover:shadow-lg active:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md flex items-center justify-center gap-2"
-                            >
-                              {isSaving ? (
-                                <>
-                                  <svg
-                                    className="animate-spin h-5 w-5 sm:h-6 sm:w-6"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <circle
-                                      className="opacity-25"
-                                      cx="12"
-                                      cy="12"
-                                      r="10"
-                                      stroke="currentColor"
-                                      strokeWidth="4"
-                                      fill="none"
-                                    />
-                                    <path
-                                      className="opacity-75"
-                                      fill="currentColor"
-                                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                    ></path>
-                                  </svg>
-                                  <span>Saving...</span>
-                                </>
-                              ) : (
-                                "Apply"
-                              )}
+                              Try Again
                             </button>
                           </div>
                         </div>
@@ -2445,189 +1157,59 @@ const WebcamDemo = () => {
               </div>
             </div>
           </div>
-
-          {/* Photo Guide Modal */}
-          {showPhotoGuideModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-base-content/30 p-4 sm:p-6">
-              <div className="bg-base-100 rounded-2xl w-full max-w-2xl max-h-[95vh] flex flex-col shadow-2xl border border-base-300 overflow-hidden">
-                {/* Modal Header */}
-                <div className="flex justify-between items-center p-4 sm:p-6 border-b border-base-300 bg-base-200">
-                  <h2 className="text-xl sm:text-2xl font-bold text-base-content">
-                    📸 Photo Guide
-                  </h2>
-                  <button
-                    onClick={() => setShowPhotoGuideModal(false)}
-                    className="text-base-content/60 hover:text-base-content transition-colors p-1"
-                  >
-                    <svg
-                      className="w-6 h-6"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M6 18L18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
-                </div>
-
-                {/* Modal Content */}
-                <div className="flex-1 overflow-auto p-4 sm:p-6">
-                  {/* Subtitle */}
-                  <p className="text-center text-base-content/60 mb-6 text-sm sm:text-base">
-                    Swipe to see examples of good garment photos
-                  </p>
-
-                  {/* Carousel Container */}
-                  <div className="relative max-w-lg mx-auto">
-                    {/* Image Display */}
-                    <div className="relative overflow-hidden rounded-xl shadow-lg bg-base-100 border border-base-300">
-                      {/* Using padding-bottom trick for 950:1420 aspect ratio (149.47%) */}
-                      <div
-                        className="relative w-full"
-                        style={{ paddingBottom: "149.47%" }}
-                      >
-                        {/* Images */}
-                        {photoGuideImages.map((image, index) => (
-                          <div
-                            key={image.id}
-                            className={`absolute inset-0 transition-all duration-500 ease-in-out ${
-                              index === currentGuideIndex
-                                ? "opacity-100 translate-x-0"
-                                : index < currentGuideIndex
-                                ? "opacity-0 -translate-x-full"
-                                : "opacity-0 translate-x-full"
-                            }`}
-                          >
-                            {/* Actual Image */}
-                            <img
-                              src={image.url}
-                              alt={image.label}
-                              className="absolute inset-0 w-full h-full object-contain bg-base-200"
-                              onError={(e) => {
-                                const target =
-                                  e.currentTarget as HTMLImageElement;
-                                target.style.display = "none";
-                                const fallback =
-                                  target.nextElementSibling as HTMLElement;
-                                if (fallback)
-                                  fallback.classList.remove("hidden");
-                              }}
-                            />
-
-                            {/* Overlay with description */}
-                            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/60 to-transparent p-4 sm:p-5">
-                              <p className="text-white font-bold text-base sm:text-lg mb-1.5">
-                                {image.label}
-                              </p>
-                              <p className="text-white/95 text-sm sm:text-base leading-snug">
-                                {image.description}
-                              </p>
-                            </div>
-
-                            {/* Fallback placeholder */}
-                            <div className="hidden absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-base-300 p-6">
-                              <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mb-4">
-                                <svg
-                                  className="w-12 h-12 text-accent"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                  />
-                                </svg>
-                              </div>
-                              <p className="text-lg font-bold text-base-content mb-2 text-center">
-                                {image.label}
-                              </p>
-                              <p className="text-sm text-base-content/60 text-center max-w-xs">
-                                {image.description}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Navigation Arrows */}
-                      <button
-                        onClick={prevGuideImage}
-                        className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-base-100/90 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10 border border-base-300"
-                        aria-label="Previous image"
-                      >
-                        <svg
-                          className="w-5 h-5 sm:w-6 sm:h-6 text-base-content"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M15 19l-7-7 7-7"
-                          />
-                        </svg>
-                      </button>
-
-                      <button
-                        onClick={nextGuideImage}
-                        className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-base-100/90 hover:bg-base-100 rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10 border border-base-300"
-                        aria-label="Next image"
-                      >
-                        <svg
-                          className="w-5 h-5 sm:w-6 sm:h-6 text-base-content"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 5l7 7-7 7"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-
-                    {/* Dot Indicators */}
-                    <div className="flex justify-center items-center gap-2 mt-6">
-                      {photoGuideImages.map((_, index) => (
-                        <button
-                          key={index}
-                          onClick={() => goToGuideImage(index)}
-                          className={`transition-all duration-300 rounded-full ${
-                            index === currentGuideIndex
-                              ? "w-8 sm:w-10 h-2 sm:h-2.5 bg-accent"
-                              : "w-2 sm:w-2.5 h-2 sm:h-2.5 bg-base-300 hover:bg-base-300/80"
-                          }`}
-                          aria-label={`Go to image ${index + 1}`}
-                        />
-                      ))}
-                    </div>
-
-                    {/* Counter */}
-                    <div className="text-center mt-4">
-                      <span className="text-xs sm:text-sm text-base-content/60 font-medium">
-                        {currentGuideIndex + 1} / {photoGuideImages.length}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Modals */}
+      <PhotoGuideModal
+        isOpen={showPhotoGuideModal}
+        onClose={() => setShowPhotoGuideModal(false)}
+        images={photoGuideImages}
+      />
+
+      <SaveItemModal
+        isOpen={showSaveModal}
+        onClose={() => setShowSaveModal(false)}
+        segmentedOutput={segmentation.segmentedOutput}
+        setSegmentedOutput={segmentation.setSegmentedOutput}
+        capturedImage={webcam.capturedImage}
+        setCapturedImage={webcam.setCapturedImage}
+        selectedCategory={itemForm.selectedCategory}
+        setSelectedCategory={itemForm.setSelectedCategory}
+        selectedSubCategory={itemForm.selectedSubCategory}
+        setSelectedSubCategory={itemForm.setSelectedSubCategory}
+        selectedSubCategoryVn={itemForm.selectedSubCategoryVn}
+        setSelectedSubCategoryVn={itemForm.setSelectedSubCategoryVn}
+        selectedCategoryCode={itemForm.selectedCategoryCode}
+        setSelectedCategoryCode={itemForm.setSelectedCategoryCode}
+        selectedSize={itemForm.selectedSize}
+        setSelectedSize={itemForm.setSelectedSize}
+        itemName={itemForm.itemName}
+        setItemName={itemForm.setItemName}
+        itemDescription={itemForm.itemDescription}
+        setItemDescription={itemForm.setItemDescription}
+        selectedColors={itemForm.selectedColors}
+        setSelectedColors={itemForm.setSelectedColors}
+        selectedSeasons={itemForm.selectedSeasons}
+        setSelectedSeasons={itemForm.setSelectedSeasons}
+        selectedSizes={itemForm.selectedSizes}
+        setSelectedSizes={itemForm.setSelectedSizes}
+        selectedOccasions={itemForm.selectedOccasions}
+        setSelectedOccasions={itemForm.setSelectedOccasions}
+        categoryDropdownOpen={itemForm.categoryDropdownOpen}
+        setCategoryDropdownOpen={itemForm.setCategoryDropdownOpen}
+        sizeDropdownOpen={itemForm.sizeDropdownOpen}
+        setSizeDropdownOpen={itemForm.setSizeDropdownOpen}
+        colorDropdownOpen={itemForm.colorDropdownOpen}
+        setColorDropdownOpen={itemForm.setColorDropdownOpen}
+        seasonDropdownOpen={itemForm.seasonDropdownOpen}
+        setSeasonDropdownOpen={itemForm.setSeasonDropdownOpen}
+        occasionDropdownOpen={itemForm.occasionDropdownOpen}
+        setOccasionDropdownOpen={itemForm.setOccasionDropdownOpen}
+        expandedCategories={itemForm.expandedCategories}
+        setExpandedCategories={itemForm.setExpandedCategories}
+        resetForm={itemForm.resetForm}
+      />
     </div>
   );
 };

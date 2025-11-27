@@ -174,7 +174,9 @@ export const SaveItemModal: React.FC<SaveItemModalProps> = ({
       }
 
       if (selectedOccasions.length > 0) {
-        selectedOccasions.forEach((occasion) => {
+        // Deduplicate occasions before sending to API
+        const uniqueOccasions = Array.from(new Set(selectedOccasions));
+        uniqueOccasions.forEach((occasion) => {
           formData.append("Occasions", occasion);
         });
       }

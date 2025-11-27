@@ -18,10 +18,12 @@ export interface Item {
   isPublic: boolean;
   isFavorite: boolean;
   comment: string | null;
+  description?: string; // New attribute
   createdAt: string;
   updatedAt: string | null;
   itemSeasons: string[]; // Changed from ItemSeason[] to string[]
   itemColors: string[];  // Changed from ItemColor[] to string[]
+  itemOccasions?: string[]; // New attribute
   size: string;
 }
 

@@ -42,6 +42,10 @@ const CATEGORY_DATA = flattenCategoryData();
 const COLOR_DATA = itemData.colors.map((c) => c.name);
 const SIZE_DATA = itemData.sizes.women;
 const SEASON_DATA = itemData.seasons;
+// Deduplicate occasions - sometimes the JSON has duplicates
+const OCCASION_DATA = Array.from(
+  new Set((itemData.occasions as any[]).map((o) => o.name))
+).sort();
 
 // Helper function to get hex code for a color name
 const getColorHex = (colorName: string): string => {
@@ -57,21 +61,6 @@ const getColorDisplayName = (colorName: string): string => {
     (c) => c.name.toLowerCase() === colorName.toLowerCase()
   );
   return colorObj?.name_vn || colorName; // Return Vietnamese name if available, fallback to English
-};
-
-// Helper function to get Vietnamese category/subcategory name
-const getCategoryVietnameseName = (categoryCode: string): string => {
-  // categoryCode format is like "top_Bandeau top"
-  // We need to find the item with this category_code and get its name_vn
-  for (const [mainCat, items] of Object.entries(itemData.category)) {
-    const foundItem = (
-      items as Array<{ name: string; name_vn: string; category_code: string }>
-    ).find((item) => item.category_code === categoryCode);
-    if (foundItem) {
-      return foundItem.name_vn;
-    }
-  }
-  return categoryCode; // Fallback to the code itself
 };
 
 const EditItemModal: React.FC<EditItemModalProps> = ({
@@ -104,14 +93,19 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>(
     item.itemSeasons || []
   );
+  const [selectedOccasions, setSelectedOccasions] = useState<string[]>(
+    item.itemOccasions || []
+  );
   const [isFavorite, setIsFavorite] = useState(item.isFavorite);
   const [comment, setComment] = useState(item.comment || "");
+  const [description, setDescription] = useState(item.description || "");
 
   // Dropdown states
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [sizeDropdownOpen, setSizeDropdownOpen] = useState(false);
   const [colorDropdownOpen, setColorDropdownOpen] = useState(false);
   const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
+  const [occasionDropdownOpen, setOccasionDropdownOpen] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
 
   // Loading state
@@ -134,14 +128,14 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
       // Auto-expand the category that contains the current subcategory
       setExpandedCategories([category.name]);
       
-      // Find and set the Vietnamese name for the current category
+      // Find and set the subcategory
       const subcategory = category.subcategories.find(
         (sub) => sub.category_code === categoryCode
       );
       if (subcategory) {
-        const vietnameseName = getCategoryVietnameseName(categoryCode);
-        setSelectedSubCategoryVn(vietnameseName);
         setSelectedSubCategory(subcategory.name);
+        // Use the subcategory name directly as Vietnamese name (comes from response data)
+        setSelectedSubCategoryVn(subcategory.name);
         setSelectedCategoryCode(categoryCode);
       }
     }
@@ -165,9 +159,8 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
     setSelectedCategory(categoryName);
     setSelectedSubCategory(subcategory);
     setSelectedCategoryCode(categoryCode);
-    const vietnameseName = getCategoryVietnameseName(categoryCode);
-    setItemName(vietnameseName);
-    setSelectedSubCategoryVn(vietnameseName);
+    // Use subcategory name directly (comes from response data)
+    setSelectedSubCategoryVn(subcategory);
     setCategoryDropdownOpen(false);
   };
 
@@ -201,14 +194,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  // Initialize Vietnamese category name on modal open
-  useEffect(() => {
-    if (isOpen && item && selectedCategoryCode) {
-      // Re-ensure the Vietnamese name is set when modal opens
-      const vietnameseName = getCategoryVietnameseName(selectedCategoryCode);
-      setSelectedSubCategoryVn(vietnameseName);
-    }
-  }, [isOpen, selectedCategoryCode]);
+
 
   // Color handlers
   const toggleColorSelection = (color: string) => {
@@ -232,6 +218,19 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
 
   const removeSeason = (season: string) => {
     setSelectedSeasons((prev) => prev.filter((s) => s !== season));
+  };
+
+  // Occasion handlers
+  const toggleOccasionSelection = (occasion: string) => {
+    setSelectedOccasions((prev) =>
+      prev.includes(occasion)
+        ? prev.filter((o) => o !== occasion)
+        : [...prev, occasion]
+    );
+  };
+
+  const removeOccasion = (occasion: string) => {
+    setSelectedOccasions((prev) => prev.filter((o) => o !== occasion));
   };
 
   // Get subcategories for selected category
@@ -263,6 +262,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
       formData.append("ItemName", itemName.trim());
       formData.append("Comment", itemName.trim());
 
+      // Add description if provided
+      if (description.trim()) {
+        formData.append("Description", description.trim());
+      }
+
       // Add colors if selected
       if (selectedColors.length > 0) {
         selectedColors.forEach((color) => {
@@ -277,14 +281,25 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
         });
       }
 
+      // Add occasions if selected
+      if (selectedOccasions.length > 0) {
+        // Deduplicate occasions before sending to API
+        const uniqueOccasions = Array.from(new Set(selectedOccasions));
+        uniqueOccasions.forEach((occasion) => {
+          formData.append("Occasions", occasion);
+        });
+      }
+
       console.log("📦 Updating item:", {
         ItemId: item.id,
         CategoryName: selectedCategoryCode,
         Size: selectedSize,
         ItemName: itemName.trim(),
         Comment: itemName.trim(),
+        Description: description.trim(),
         Colors: selectedColors,
         Seasons: selectedSeasons,
+        Occasions: selectedOccasions,
         IsFavorite: isFavorite,
       });
 
@@ -853,6 +868,108 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
                         theme === "dark"
                           ? "hover:text-green-300"
                           : "hover:text-green-900"
+                      }
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Description */}
+          <div>
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
+              Description (Optional)
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none ${
+                theme === "dark"
+                  ? "bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400"
+                  : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400"
+              }`}
+              rows={3}
+              placeholder="Enter item description"
+            />
+          </div>
+
+          {/* Occasions Selection */}
+          <div>
+            <label
+              className={`block text-sm font-medium mb-2 ${getTextColor(
+                theme === "dark"
+              )}`}
+            >
+              Occasions (Optional)
+            </label>
+            <div className="relative">
+              <button
+                onClick={() => setOccasionDropdownOpen(!occasionDropdownOpen)}
+                className={`w-full px-4 py-3 text-left rounded-xl transition-colors ${
+                  theme === "dark"
+                    ? "bg-gray-700 border border-gray-600 hover:bg-gray-600 text-gray-100"
+                    : "bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-900"
+                }`}
+              >
+                {selectedOccasions.length > 0
+                  ? `${selectedOccasions.length} occasion${
+                      selectedOccasions.length > 1 ? "s" : ""
+                    } selected`
+                  : "Select occasions"}
+              </button>
+              {occasionDropdownOpen && (
+                <div
+                  className={`absolute z-10 w-full mt-2 rounded-xl shadow-lg max-h-60 overflow-y-auto ${
+                    theme === "dark"
+                      ? "bg-gray-700 border border-gray-600"
+                      : "bg-white border border-gray-200"
+                  }`}
+                >
+                  {OCCASION_DATA.map((occasion) => (
+                    <button
+                      key={occasion}
+                      onClick={() => toggleOccasionSelection(occasion)}
+                      className={`w-full px-4 py-3 text-left flex items-center justify-between transition-colors ${
+                        theme === "dark"
+                          ? "text-gray-100 hover:bg-gray-600"
+                          : "text-gray-900 hover:bg-gray-50"
+                      }`}
+                    >
+                      <span>{occasion}</span>
+                      {selectedOccasions.includes(occasion) && (
+                        <Check size={16} className="text-purple-500" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* Selected Occasions Tags */}
+            {selectedOccasions.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {selectedOccasions.map((occasion) => (
+                  <span
+                    key={occasion}
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm ${
+                      theme === "dark"
+                        ? "bg-purple-900 text-purple-100"
+                        : "bg-purple-100 text-purple-700"
+                    }`}
+                  >
+                    {occasion}
+                    <button
+                      onClick={() => removeOccasion(occasion)}
+                      className={
+                        theme === "dark"
+                          ? "hover:text-purple-300"
+                          : "hover:text-purple-900"
                       }
                     >
                       <X size={14} />

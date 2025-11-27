@@ -36,7 +36,10 @@ export const CATEGORY_DATA = flattenCategoryData();
 export const COLOR_DATA = itemData.colors.map((c) => c.name);
 export const SIZE_DATA = itemData.sizes.women; // Default to women, can add gender selection later
 export const SEASON_DATA = itemData.seasons;
-export const OCCASION_DATA = itemData.occasions.map((o: any) => o.name);
+// Deduplicate occasions - sometimes the JSON has duplicates
+export const OCCASION_DATA = Array.from(
+  new Set(itemData.occasions.map((o: any) => o.name))
+).sort();
 
 // Helper function to get hex code for a color name
 export const getColorHex = (colorName: string): string => {

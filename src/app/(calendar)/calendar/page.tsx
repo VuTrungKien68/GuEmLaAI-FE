@@ -8,7 +8,7 @@ import {
   Event as CalendarEvent,
 } from "./types";
 import { DailyForecast } from "@/app/types/weather";
-import { Header, ResponsiveNavigation } from "@/app/components";
+import { Header, ResponsiveNavigation, NavigationSidebar } from "@/app/components";
 import { Cloud, RefreshCw } from "lucide-react";
 import DayContentGrid from "./components/DayContentGrid";
 import CalendarWithUpcoming from "./components/CalendarWithUpcoming";
@@ -305,6 +305,8 @@ const App: React.FC = () => {
       <ResponsiveNavigation />
 
       <div className="flex flex-1 overflow-hidden">
+          {/* Desktop Sidebar */}
+        <NavigationSidebar />
         {isMobileSidebarOpen && (
           <div
             className="fixed inset-0 backdrop-blur-sm bg-opacity-50 z-40 lg:hidden"

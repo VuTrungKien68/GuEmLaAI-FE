@@ -4,12 +4,9 @@ import React, { useState, useRef, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Play,
-  FileText,
   Clock,
   Palette,
   Shirt,
-  Camera,
-  RefreshCw,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -47,36 +44,17 @@ const ResponsiveNavigation: React.FC = () => {
 
   const navItems: NavItem[] = [
     { id: "home", icon: <Play size={18} />, label: "Home", link: "/" },
+   {
+      id: "tryon",
+      icon: <Shirt size={18} />,
+      label: "Try-On",
+      link: "/generate",
+    },
     {
-      id: "workshop",
-      icon: <FileText size={18} />,
-      label: "Workshop",
-      subItems: [
-        {
-          id: "tryon",
-          icon: <Shirt size={16} />,
-          label: "Try-On",
-          link: "/generate",
-        },
-        {
-          id: "product-to-model",
-          icon: <Camera size={16} />,
-          label: "Product to Model",
-          link: "/workshop/product-to-model",
-        },
-        {
-          id: "model-swap",
-          icon: <RefreshCw size={16} />,
-          label: "Model Swap",
-          link: "/workshop/model-swap",
-        },
-        {
-          id: "suggest",
-          icon: <Sparkles size={16} />,
-          label: "Outfit Suggest",
-          link: "/suggest",
-        },
-      ],
+      id: "suggest",
+      icon: <Sparkles size={18} />,
+      label: "Outfit Suggest",
+      link: "/suggest",
     },
     {
       id: "wardrobe",

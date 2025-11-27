@@ -17,6 +17,7 @@ interface WardrobeTabsContentProps {
   compactMode?: boolean;
   selectedItems?: Item[];
   selectedOutfit?: Outfit | null;
+    maxSelectable?: number;
 }
 
 export default function WardrobeTabsContent({
@@ -27,6 +28,7 @@ export default function WardrobeTabsContent({
   compactMode = false,
   selectedItems = [],
   selectedOutfit = null,
+  maxSelectable = 4,
 }: WardrobeTabsContentProps) {
   const router = useRouter();
   const { isMobile } = useResponsive();
@@ -154,6 +156,17 @@ export default function WardrobeTabsContent({
   }, [userId]);
 
   const handleItemClick = (item: Item) => {
+     // Prevent selecting more items if limit is reached
+    if (selectedItems.length >= maxSelectable) {
+      alert(`You can select a maximum of ${maxSelectable} items for one try-on.`);
+      return;
+    }
+    
+    // Prevent selecting items when an outfit is already selected
+    if (selectedOutfit) {
+      alert("You cannot select individual items when an outfit is already selected. Please remove the outfit first.");
+      return;
+    }
     if (onItemSelect) {
       onItemSelect(item);
     }

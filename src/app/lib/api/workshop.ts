@@ -51,6 +51,7 @@ export interface SaveTryOnOutfitRequest {
   HistoryBoardId: number;
   Name?: string;
   Comment?: string;
+  TotalClothingItems?: number;
   Seasons?: string[];
   IsFavorite?: boolean;
   ClothingItemIds?: number[];

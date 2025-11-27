@@ -4,12 +4,9 @@ import React, { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Play,
-  FileText,
   Clock,
   Palette,
   Shirt,
-  Camera,
-  RefreshCw,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -37,35 +34,16 @@ const NavigationSidebar: React.FC = () => {
   const navItems: NavItem[] = [
     { id: "home", icon: <Play size={18} />, label: "Home", link: "/" },
     {
-      id: "workshop",
-      icon: <FileText size={18} />,
-      label: "Workshop",
-      subItems: [
-        {
-          id: "tryon",
-          icon: <Shirt size={16} />,
-          label: "Try-On",
-          link: "/generate",
-        },
-        {
-          id: "product-to-model",
-          icon: <Camera size={16} />,
-          label: "Product to Model",
-          link: "/workshop/product-to-model",
-        },
-        {
-          id: "model-swap",
-          icon: <RefreshCw size={16} />,
-          label: "Model Swap",
-          link: "/workshop/model-swap",
-        },
-        {
-          id: "suggest",
-          icon: <Sparkles size={16} />,
-          label: "Outfit Suggest",
-          link: "/suggest",
-        },
-      ],
+      id: "tryon",
+      icon: <Shirt size={18} />,
+      label: "Try-On",
+      link: "/generate",
+    },
+    {
+      id: "suggest",
+      icon: <Sparkles size={18} />,
+      label: "Outfit Suggest",
+      link: "/suggest",
     },
     {
       id: "wardrobe",
@@ -125,6 +103,7 @@ const NavigationSidebar: React.FC = () => {
 
   return (
     <aside
+    id="navigation-sidebar"
       className={`relative bg-base-200 border-r border-base-300 flex-col transition-all duration-300 ease-in-out overflow-hidden ${
         isMinimized ? "w-16" : "w-64"
       } hidden lg:flex`}

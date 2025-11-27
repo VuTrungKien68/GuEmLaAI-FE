@@ -1,29 +1,31 @@
 @import "tailwindcss";
+
 @plugin "daisyui" {
   themes: light --default, dark --prefersdark;
 }
+
 /**
  * HOW THE FUCK DID I FORGET TO ADD DAISY UI ??????
  */
 
 /* Custom styles for collection cards per theme */
 [data-theme="light"] .collection-card {
-  background-color: rgb(226, 232, 240); 
+  background-color: rgb(226, 232, 240);
 }
 
 
 [data-theme="dark"] .collection-card {
-  background-color: rgb(51, 65, 85); 
+  background-color: rgb(51, 65, 85);
 }
 
 
 [data-theme="light"] .login-button {
-  background-color: rgb(226, 232, 240); 
+  background-color: rgb(226, 232, 240);
 }
 
 
 [data-theme="dark"] .login-button {
-  background-color: rgb(51, 65, 85); 
+  background-color: rgb(51, 65, 85);
 }
 
 /* 360-degree rotation animation for theme toggle icon */
@@ -31,6 +33,7 @@
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -38,4 +41,199 @@
 
 .rotate-360-spin {
   animation: rotate-360 0.6s ease-in-out;
+}
+
+/* ========================================
+   Shepherd.js Tour Styles - Simple & Working
+   ======================================== */
+
+/* Modal overlay - dark background */
+.shepherd-modal-overlay-container {
+  fill: rgba(0, 0, 0, 0.5) !important;
+}
+
+/* The tooltip/popup box */
+.shepherd-element {
+  background-color: #ffffff !important;
+  border-radius: 8px !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3) !important;
+  max-width: 400px !important;
+  z-index: 10000 !important;
+  border: none !important;
+}
+
+/* Dark mode support */
+[data-theme="dark"] .shepherd-element {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+
+/* Header section */
+.shepherd-header {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-radius: 8px 8px 0 0 !important;
+  padding: 16px 20px !important;
+}
+
+[data-theme="dark"] .shepherd-header {
+  background-color: #334155 !important;
+  border-bottom-color: #475569 !important;
+}
+
+/* Title */
+.shepherd-title {
+  color: #1e293b !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+}
+
+[data-theme="dark"] .shepherd-title {
+  color: #f1f5f9 !important;
+}
+
+/* Close button */
+.shepherd-cancel-icon {
+  background: transparent !important;
+  border: none !important;
+  color: #94a3b8 !important;
+  cursor: pointer !important;
+  font-size: 24px !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+}
+
+.shepherd-cancel-icon:hover {
+  color: #ef4444 !important;
+}
+
+/* Content text area */
+.shepherd-text {
+  color: #475569 !important;
+  padding: 20px !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+}
+
+[data-theme="dark"] .shepherd-text {
+  color: #cbd5e1 !important;
+}
+
+.shepherd-text p {
+  margin: 0 0 8px 0 !important;
+}
+
+.shepherd-text ul {
+  margin: 8px 0 !important;
+  padding-left: 20px !important;
+}
+
+.shepherd-text li {
+  margin: 4px 0 !important;
+}
+
+/* Footer with buttons */
+.shepherd-footer {
+  background-color: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  border-radius: 0 0 8px 8px !important;
+  padding: 16px 20px !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+}
+
+[data-theme="dark"] .shepherd-footer {
+  background-color: #334155 !important;
+  border-top-color: #475569 !important;
+}
+
+/* Primary button */
+.shepherd-button {
+  background-color: #3b82f6 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  padding: 10px 20px !important;
+  transition: background-color 0.2s !important;
+}
+
+.shepherd-button:hover {
+  background-color: #2563eb !important;
+}
+
+/* Secondary button (Back, Skip) */
+.shepherd-button-secondary {
+  background-color: #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+[data-theme="dark"] .shepherd-button-secondary {
+  background-color: #475569 !important;
+  color: #e2e8f0 !important;
+}
+
+.shepherd-button-secondary:hover {
+  background-color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .shepherd-button-secondary:hover {
+  background-color: #64748b !important;
+}
+
+/* Arrow/pointer */
+.shepherd-arrow,
+.shepherd-arrow::before {
+  position: absolute !important;
+  width: 16px !important;
+  height: 16px !important;
+  z-index: -1 !important;
+}
+
+.shepherd-arrow::before {
+  content: '' !important;
+  transform: rotate(45deg) !important;
+  background-color: #ffffff !important;
+}
+
+[data-theme="dark"] .shepherd-arrow::before {
+  background-color: #1e293b !important;
+}
+
+.shepherd-element[data-popper-placement^='top']>.shepherd-arrow {
+  bottom: -8px !important;
+}
+
+.shepherd-element[data-popper-placement^='bottom']>.shepherd-arrow {
+  top: -8px !important;
+}
+
+.shepherd-element[data-popper-placement^='left']>.shepherd-arrow {
+  right: -8px !important;
+}
+
+.shepherd-element[data-popper-placement^='right']>.shepherd-arrow {
+  left: -8px !important;
+}
+
+/* Target element highlight - this creates the spotlight effect */
+.shepherd-target {
+  position: relative !important;
+  z-index: 9999 !important;
+}
+
+/* Preserve fixed positioning for the help button during tour */
+#tour-help-button.shepherd-target {
+  position: fixed !important;
+  bottom: 24px !important;
+  right: 24px !important;
+}
+
+.shepherd-enabled.shepherd-target {
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.5) !important;
+  border-radius: 4px !important;
 }

@@ -193,6 +193,33 @@ const CalendarWithUpcoming: React.FC<CalendarWithUpcomingProps> = ({
     }));
   };
 
+   const hasContentOnDate = (date: Date): boolean => {
+    const dateStr = formatDateForComparison(date);
+    const dayData = calendarData[dateStr];
+    
+    if (!dayData) return false;
+    
+    return (
+      dayData.items.length > 0 ||
+      dayData.outfit !== null ||
+      dayData.events.length > 0
+    );
+  };
+
+  const getContentIndicators = (date: Date): { hasItems: boolean; hasOutfit: boolean; hasEvents: boolean } => {
+    const dateStr = formatDateForComparison(date);
+    const dayData = calendarData[dateStr];
+    
+    if (!dayData) return { hasItems: false, hasOutfit: false, hasEvents: false };
+    
+    return {
+      hasItems: dayData.items.length > 0,
+      hasOutfit: dayData.outfit !== null,
+      hasEvents: dayData.events.length > 0,
+    };
+  };
+
+
   const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const monthYear = displayDate.toLocaleDateString("en-US", {
     month: "long",
@@ -248,13 +275,15 @@ const CalendarWithUpcoming: React.FC<CalendarWithUpcomingProps> = ({
               const isTodayDate = isToday(date);
               const isNotCurrentMonth = !isCurrentMonth(date);
               const dayForecast = getForecastForDate(date);
+               const contentIndicators = getContentIndicators(date);
+              const hasContent = hasContentOnDate(date);
 
               return (
                 <button
                   key={index}
                   onClick={() => onDateSelect(date)}
                   className={`
-                    p-1 md:p-2 border border-base-300 flex flex-col items-center justify-start transition-all duration-200 ease-in-out text-xs md:text-sm
+                   p-1 md:p-2 border border-base-300 flex flex-col items-center justify-start gap-1 transition-all duration-200 ease-in-out text-xs md:text-sm relative
                     ${
                       isSelected
                         ? "bg-gradient-to-br from-accent to-error text-accent-content border-accent shadow-md"
@@ -272,6 +301,42 @@ const CalendarWithUpcoming: React.FC<CalendarWithUpcomingProps> = ({
                   <span className="font-bold leading-tight">
                     {date.getDate()}
                   </span>
+                  {/* Content Indicator Dots */}
+                  {hasContent && (
+                    <div className="flex gap-0.5 justify-center">
+                      {contentIndicators.hasItems && (
+                        <div
+                          className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                            isSelected || isTodayDate
+                              ? "bg-accent-content/70"
+                              : "bg-blue-500"
+                          }`}
+                          title="Has items"
+                        />
+                      )}
+                      {contentIndicators.hasOutfit && (
+                        <div
+                          className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                            isSelected || isTodayDate
+                              ? "bg-accent-content/70"
+                              : "bg-purple-500"
+                          }`}
+                          title="Has outfit"
+                        />
+                      )}
+                      {contentIndicators.hasEvents && (
+                        <div
+                          className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                            isSelected || isTodayDate
+                              ? "bg-accent-content/70"
+                              : "bg-green-500"
+                          }`}
+                          title="Has events"
+                        />
+                      )}
+                    </div>
+                  )}
+
                 </button>
               );
             })}

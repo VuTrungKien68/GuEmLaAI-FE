@@ -10,10 +10,12 @@ import {
   RefreshCw,
   ArrowRight,
   TrendingUp,
+  HelpCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { NewPublicCollectionsSection } from "./NewPublicCollectionsSection";
 import ResponsiveNavigation from "./ResponsiveNavigation";
+import { useHomepageTour } from "../hooks/useHomepageTour";
 
 interface FeatureCard {
   id: string;
@@ -26,14 +28,31 @@ interface FeatureCard {
 
 const HomePage: React.FC = () => {
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
+   const { isReady, startTour } = useHomepageTour();
 
   return (
-    <main className="bg-base-100 text-base-content min-h-screen">
+     <main className="bg-base-100 text-base-content min-h-screen relative">
       {/* Responsive Navigation */}
       <ResponsiveNavigation />
 
+       {/* Tour Help Button Container - Fixed Position at bottom right */}
+      <div 
+        id="tour-help-button"
+        className="fixed bottom-6 right-6 z-[100]"
+        style={{ position: 'fixed', bottom: '24px', right: '24px' }}
+      >
+        <button
+          onClick={startTour}
+          className="btn btn-circle btn-lg bg-accent hover:bg-accent/90 text-accent-content shadow-lg hover:shadow-xl transition-all duration-300 group border-0"
+          title="Start Guide Tour"
+          aria-label="Start guide tour"
+        >
+          <HelpCircle className="w-6 h-6 group-hover:scale-110 transition-transform" />
+        </button>
+      </div>
+
       {/* Hero Banner Section */}
-      <section className="relative overflow-hidden border-b border-base-300 z-0">
+       <section id="hero-banner" className="relative overflow-hidden border-b border-base-300 z-0">
         <div className="absolute inset-0 bg-gradient-hero opacity-40"></div>
 
         {/* Animated background elements */}
@@ -91,7 +110,9 @@ const HomePage: React.FC = () => {
         <NewPublicCollectionsSection />
       </div>
 
-      <WeatherOutfitSection />
+      <div id="weather-outfit-section">
+        <WeatherOutfitSection />
+      </div>
       
       {/* Footer Section */}
       <footer className="bg-base-200 border-t border-base-300 mt-12 sm:mt-16 lg:mt-20">

@@ -10,6 +10,9 @@ import WardrobeTabsContent from "../../../components/shared/WardrobeTabsContent"
 import { OutfitLayer } from "./types";
 import { Item, Outfit } from "../../../types";
 
+
+const MAX_PENDING_GARMENTS = 4;
+
 interface WardrobeSidebarProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
@@ -178,6 +181,7 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
               compactMode={true}
               selectedItems={pendingGarments}
               selectedOutfit={selectedOutfit}
+               maxSelectable={MAX_PENDING_GARMENTS}
             />
           </div>
         </div>
@@ -197,6 +201,7 @@ const WardrobeSidebar: React.FC<WardrobeSidebarProps> = ({
                 compactMode={true}
                 selectedItems={pendingGarments}
                 selectedOutfit={selectedOutfit}
+                maxSelectable={MAX_PENDING_GARMENTS}
               />
             </div>
           </div>

@@ -249,9 +249,12 @@ const TryOnComponent: React.FC = () => {
   }, [currentOutfitIndex, lastSavedOutfitIndex, activeOutfitLayers.length, pendingGarments, selectedOutfit]);
 
   const canSaveOutfit = useMemo(() => {
-    // Can save if we have a generated outfit with no unsaved changes
-    return activeOutfitLayers.length >= MIN_LAYERS_TO_SAVE && !hasUnsavedChanges;
-  }, [activeOutfitLayers.length, hasUnsavedChanges]);
+     // TEMPORARILY DISABLED: Removed hasUnsavedChanges check to allow saving after multiple attempts
+    // Can save if we have a generated outfit with minimum layers
+    return activeOutfitLayers.length >= MIN_LAYERS_TO_SAVE;
+    // Original logic (commented out):
+    // return activeOutfitLayers.length >= MIN_LAYERS_TO_SAVE && !hasUnsavedChanges;
+  }, [activeOutfitLayers.length]);
 
   const ensureToken = useCallback(() => {
     const token = getAccessToken();
@@ -746,7 +749,7 @@ const TryOnComponent: React.FC = () => {
         ? [
           {
             garment: {
-              id: `outfit-${selectedOutfit.id}`,
+              id: selectedOutfit.id.toString(),
               name: selectedOutfit.name || "Outfit",
               url: selectedOutfit.imageUrl!,
             },
@@ -755,7 +758,7 @@ const TryOnComponent: React.FC = () => {
         ]
         : pendingGarments.map((item, index) => {
           const garmentInfo: WardrobeItem = {
-            id: `item-${item.id}`,
+            id: item.id.toString(),
             name: item.categoryName || `Item #${item.id}`,
             url: item.imageUrl!,
           };
@@ -967,32 +970,58 @@ const TryOnComponent: React.FC = () => {
 
     try {
       const token = ensureToken();
+      
+       // Log all layers for debugging
+      console.log("📋 ALL ACTIVE OUTFIT LAYERS:", {
+        totalLayers: activeOutfitLayers.length,
+        layers: activeOutfitLayers.map((layer, idx) => ({
+          index: idx,
+          garment: layer.garment ? {
+            id: layer.garment.id,
+            name: layer.garment.name,
+            url: layer.garment.url,
+          } : "BASE_MODEL",
+          hasPoseImages: Object.keys(layer.poseImages).length > 0,
+        })),
+      });
 
-      // Collect all clothing item IDs from associated items
-      const clothingItemIds = associatedItems.map((item) => item.id);
+      // Collect all clothing item IDs from the active outfit layers (excluding base model at index 0)
+      const clothingItemIds = activeOutfitLayers
+        .slice(1) // Skip the base model (first layer)
+        .map((layer) => {
+          if (!layer.garment) return null;
+          
+          // Parse the numeric ID from the garment id string
+          const numericId = parseInt(layer.garment.id, 10);
+          return isNaN(numericId) ? null : numericId;
+        })
+        .filter((id): id is number => id !== null);
 
       // Use currentHistoryBoardId if available, otherwise generate a temporary one
       // The backend should return this, but we create a fallback if it doesn't
-      const historyBoardId = currentHistoryBoardId || Math.floor(Date.now() / 1000);
+     const historyBoardId = currentHistoryBoardId || Math.floor(Date.now() / 1000);
 
       console.log("📤 SAVE OUTFIT: Preparing to save outfit with:", {
         HistoryBoardId: historyBoardId,
         Name: outfitName || "Unnamed Outfit",
         ClothingItemIds: clothingItemIds,
+        TotalClothingItems: clothingItemIds.length,
         Seasons: selectedSeasons,
         IsFavorite: outfitIsFavorite,
         ActiveOutfitLayers: activeOutfitLayers.length,
       });
 
+      const requestPayload = {
+        HistoryBoardId: historyBoardId,
+        Name: outfitName || undefined,
+        Comment: outfitComment || undefined,
+        Seasons: selectedSeasons.length > 0 ? selectedSeasons : undefined,
+        IsFavorite: outfitIsFavorite,
+        ClothingItemIds: clothingItemIds.length > 0 ? clothingItemIds : undefined,
+      };
+
       const response = await saveTryOnAsOutfit(
-        {
-          HistoryBoardId: historyBoardId,
-          Name: outfitName || undefined,
-          Comment: outfitComment || undefined,
-          Seasons: selectedSeasons.length > 0 ? selectedSeasons : undefined,
-          IsFavorite: outfitIsFavorite,
-          ClothingItemIds: clothingItemIds.length > 0 ? clothingItemIds : undefined,
-        },
+        requestPayload,
         token
       );
 

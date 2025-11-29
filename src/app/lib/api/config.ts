@@ -112,6 +112,7 @@ export const API_ENDPOINTS = {
     GET_REFERRAL_INFO: `${API_BASE_URLS.BACKEND}/api/Referral/referral-info`,
     APPLY_REFERRAL: `${API_BASE_URLS.BACKEND}/api/Referral/apply-referral`,
     GET_MODEL_USER: `${API_BASE_URLS.BACKEND}/api/UserProfile/loadModelPicture`,
+    GET_WARDROBE_RAW: (userId: number) => `${API_BASE_URLS.BACKEND}/api/User/item-descriptions/${userId}/raw`,
   },
 
   CREDIT: {

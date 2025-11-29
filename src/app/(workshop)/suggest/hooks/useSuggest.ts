@@ -1,7 +1,19 @@
 import { useState, useEffect } from "react";
-import { API } from "../../../lib/api";
+import { API, fetchWardrobeWithCache } from "../../../lib/api";
 import { urlToBase64 } from "../utils/imageHelper";
 import { fetchModelImageUrl } from "../utils/modelImageHelper";
+
+const GENERATION_MESSAGES = [
+    "Rendering your outfits—this can take up to a minute, please stay on the page.",
+    "Generating try-on images, hang tight for 30-60 seconds.",
+    "Putting the look together... this may take a minute or two.",
+    "Styling and rendering now. Thanks for your patience!",
+];
+
+const pickGenerationMessage = (progress?: string) => {
+    const base = GENERATION_MESSAGES[Math.floor(Math.random() * GENERATION_MESSAGES.length)];
+    return progress ? `${base} ${progress}`.trim() : base;
+};
 
 export function useSuggest() {
     const [generatedImage, setGeneratedImage] = useState<string[] | null>(null);
@@ -32,24 +44,37 @@ export function useSuggest() {
         setStatusLabel("Thinking");
 
         const token = localStorage.getItem("accessToken");
+        const userRaw = localStorage.getItem("user");
+        const user = userRaw ? JSON.parse(userRaw) : null;
+        const userId = user?.id ?? user?.userId;
 
         try {
-            // 1️⃣ Ask FastAPI to suggest outfit items
+            if (!userId) {
+                throw new Error("Please login again to use wardrobe suggestions.");
+            }
+
+            const wardrobeSnapshot = await fetchWardrobeWithCache(userId, token);
+
+            // Ask FastAPI to suggest outfit items
             const res = await fetch(API.ENDPOINTS.WORKSHOP.SUGGEST, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ query: input }),
+                body: JSON.stringify({
+                    query: input,
+                    wardrobe: wardrobeSnapshot?.wardrobe,
+                    wardrobe_version: wardrobeSnapshot?.version,
+                }),
             });
 
             if (!res.ok) throw new Error(`Server error: ${res.status}`);
             const data = await res.json();
 
-            console.log("🧩 Raw selected_ids:", data.selected_ids);
+            console.log("Raw selected_ids:", data.selected_ids);
 
-            // ✅ Parse selected_ids robustly
+            // Parse selected_ids robustly
             let outfitSets: number[][] = [];
 
             if (Array.isArray(data.selected_ids)) {
@@ -74,11 +99,11 @@ export function useSuggest() {
                         )
                         : [];
                 } catch {
-                    console.warn("⚠️ Could not parse selected_ids string");
+                    console.warn("Could not parse selected_ids string");
                 }
             }
 
-            console.log("📦 Parsed outfitSets:", outfitSets);
+            console.log("Parsed outfitSets:", outfitSets);
 
             if ((!outfitSets.length || !outfitSets[0].length) && data.suggestion) {
                 setStatusLabel(data.suggestion);
@@ -96,7 +121,7 @@ export function useSuggest() {
 
             const modelImageUrl = await fetchModelImageUrl(token);
 
-            // 2️⃣ Fetch the corresponding item image URLs
+            // Fetch the corresponding item image URLs
             const allItemIds = [...new Set(outfitSets.flat())];
             const imagePromises = [
                 Promise.resolve(modelImageUrl),
@@ -118,21 +143,22 @@ export function useSuggest() {
 
             setOutfitDetails(outfitImageSets);
 
-            // =====================================================================================
-            // 4️⃣ Convert each outfit + model → base64
+            // Convert each outfit + model to base64 sequentially
             const tryOnResults: string[] = [];
 
-            console.log("⚡ Starting sequential try-ons...");
+            console.log("Starting sequential try-ons...");
             const totalStart = performance.now();
 
             for (let i = 0; i < outfitImageSets.length; i++) {
                 const start = performance.now();
-                setStatusLabel(`Generating images (${i + 1}/${outfitImageSets.length})`);
+                setStatusLabel(
+                    pickGenerationMessage(`(${i + 1}/${outfitImageSets.length})`)
+                );
 
                 const urlsForTryOn = [modelImageUrl, ...outfitImageSets[i]];
                 const base64Images = await Promise.all(urlsForTryOn.map(urlToBase64));
 
-                console.log(`🧠 Sending Try-On #${i + 1} with ${base64Images.length} images`);
+                console.log(`Sending Try-On #${i + 1} with ${base64Images.length} images`);
 
                 const tryOnRes = await fetch(API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON, {
                     method: "POST",
@@ -152,24 +178,27 @@ export function useSuggest() {
 
                 if (!tryOnRes.ok) {
                     const err = await tryOnRes.json();
-                    console.error(`❌ Try-on ${i + 1} failed after ${duration}s:`, err);
+                    console.error(`Try-on ${i + 1} failed after ${duration}s:`, err);
                     continue;
                 }
 
                 const tryOnData = await tryOnRes.json();
-                console.log(`✅ Try-on ${i + 1} success after ${duration}s:`, tryOnData.imageUrl);
+                console.log(`Try-on ${i + 1} success after ${duration}s:`, tryOnData.imageUrl);
                 tryOnResults.push(tryOnData.imageUrl);
             }
 
             const totalEnd = performance.now();
             const totalDuration = ((totalEnd - totalStart) / 1000).toFixed(2);
-            console.log(`⏱ Total Try-On time: ${totalDuration}s`);
+            console.log(`Total Try-On time: ${totalDuration}s`);
 
-            // 5️⃣ Display both results
+            // Display both results
             setGeneratedImage(tryOnResults);
             setStatusLabel(`Done in ${totalDuration}s`);
         } catch (err) {
-            console.error("❌ Error:", err);
+            console.error("Error:", err);
+            if (err instanceof Error && err.message) {
+                setStatusLabel(err.message);
+            }
         } finally {
             setIsLoading(false);
             setThinkingDots("");

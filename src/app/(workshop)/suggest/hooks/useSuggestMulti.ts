@@ -1,7 +1,16 @@
 import { useState, useEffect } from "react";
-import { API } from "../../../lib/api";
+import { API, fetchWardrobeWithCache } from "../../../lib/api";
 import { urlToBase64 } from "../utils/imageHelper";
-import { fetchModelImageUrl } from "../utils/modelImageHelper";
+
+const GENERATION_MESSAGES = [
+    "Rendering your outfits—this can take a minute, please keep this tab open.",
+    "Generating try-on images, hang tight for 30-90 seconds.",
+    "Putting the looks together... thanks for waiting a bit.",
+    "Styling and rendering now. It may take a minute or so.",
+];
+
+const pickGenerationMessage = () =>
+    GENERATION_MESSAGES[Math.floor(Math.random() * GENERATION_MESSAGES.length)];
 
 interface SuggestTask {
     id: string;
@@ -53,6 +62,9 @@ export function useSuggestMulti() {
         if (!query.trim()) return;
         const id = crypto.randomUUID();
         const token = localStorage.getItem("accessToken");
+        const userRaw = localStorage.getItem("user");
+        const user = userRaw ? JSON.parse(userRaw) : null;
+        const userId = user?.id ?? user?.userId;
 
         // Create new task
         setTasks((prev) => [
@@ -72,14 +84,24 @@ export function useSuggestMulti() {
         ]);
 
         try {
-            // 1️⃣ Ask FastAPI to suggest outfit items
+            if (!userId) {
+                throw new Error("Please login again to use wardrobe suggestions.");
+            }
+
+            const wardrobeSnapshot = await fetchWardrobeWithCache(userId, token);
+
+            // Ask FastAPI to suggest outfit items
             const res = await fetch(API.ENDPOINTS.WORKSHOP.SUGGEST, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ query }),
+                body: JSON.stringify({
+                    query,
+                    wardrobe: wardrobeSnapshot?.wardrobe,
+                    wardrobe_version: wardrobeSnapshot?.version,
+                }),
             });
 
             if (!res.ok) throw new Error(`Server error: ${res.status}`);
@@ -112,7 +134,7 @@ export function useSuggestMulti() {
                         )
                         : [];
                 } catch {
-                    console.warn("⚠️ Could not parse selected_ids string");
+                    console.warn("Could not parse selected_ids string");
                 }
             }
 
@@ -136,40 +158,38 @@ export function useSuggestMulti() {
                 throw new Error("No matching outfits found.");
             }
 
-            const modelImageUrl = await fetchModelImageUrl(token);
+            const modelImageName = user?.model_image || user?.modelImage || user?.modelPicture;
+
+            if (!modelImageName) {
+                throw new Error("No model picture found. Please upload one before using try-on.");
+            }
+
+            const modelPresignRes = await fetch(
+                `${API.ENDPOINTS.WASABI.GET_PRESIGNED_URL(modelImageName)}?folder=items`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!modelPresignRes.ok) {
+                throw new Error("Failed to load model picture. Please re-upload it and try again.");
+            }
+
+            const modelPresignData = await modelPresignRes.json();
+            const modelImageUrl = modelPresignData.url;
+
+            console.log("Model image URL:", modelImageUrl);
 
             const originalModelBase64 = await urlToBase64(modelImageUrl);
             let enhancedModelBase64 = originalModelBase64;
 
-            try {
-                const enhanceRes = await fetch(API.ENDPOINTS.WORKSHOP.GEMINI_MODEL_ENHANCE, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({
-                        images: [`data:image/jpeg;base64,${originalModelBase64}`],
-                    }),
-                });
-
-                if (enhanceRes.ok) {
-                    const enhanceData = await enhanceRes.json();
-                    if (enhanceData?.imageBase64) {
-                        enhancedModelBase64 = enhanceData.imageBase64;
-                    }
-                } else {
-                    console.warn("Gemini model enhancement failed, using original model image.");
-                }
-            } catch (enhanceErr) {
-                console.warn("Unable to enhance model image, using original.", enhanceErr);
-            }
-
-            // 2️⃣ Fetch the corresponding item image URLs
+            // Fetch the corresponding item image URLs
             const allItemIds = [...new Set(outfitSets.flat())];
 
             const imagePromises = [
-                Promise.resolve(modelImageUrl), // 👈 model image first
+                Promise.resolve(modelImageUrl), // model image first
                 ...allItemIds.map(async (id: number) => {
                     const itemRes = await fetch(API.ENDPOINTS.ITEM.GET_ITEM(id), {
                         headers: { Authorization: `Bearer ${token}` },
@@ -180,7 +200,7 @@ export function useSuggestMulti() {
             ];
             const urls = await Promise.all(imagePromises);
 
-            // ✨ Build outfits → image URLs per set
+            // Build outfits + image URLs per set
             const modelUrl = urls[0];
             const itemUrls = urls.slice(1);
 
@@ -188,18 +208,16 @@ export function useSuggestMulti() {
                 set.map((id) => itemUrls[allItemIds.indexOf(id)])
             );
 
-            console.log("👗 Outfit 1 images:", outfitImageSets[0]);
-            console.log("🧥 Outfit 2 images:", outfitImageSets[1]);
+            console.log("Outfit 1 images:", outfitImageSets[0]);
+            console.log("Outfit 2 images:", outfitImageSets[1]);
 
-            // =====================================================================================
-
-            // 4️⃣ Convert each outfit + model → base64 and call Gemini Try-On in parallel
+            // Convert each outfit + model to base64 and call Gemini Try-On in parallel
             const totalStart = performance.now();
 
             setTasks((prev) =>
                 prev.map((t) =>
                     t.id === id
-                        ? { ...t, statusLabel: `Generating images...` }
+                        ? { ...t, statusLabel: pickGenerationMessage() }
                         : t
                 )
             );
@@ -211,11 +229,11 @@ export function useSuggestMulti() {
                     const base64Images = [enhancedModelBase64, ...garmentBase64s];
                     const garmentIds = outfitSets[index] ?? [];
                     console.log(
-                        `🧾 Try-On #${index + 1} garment item IDs:`,
+                        `Try-On #${index + 1} garment item IDs:`,
                         garmentIds.length ? garmentIds.join(", ") : "(none)"
                     );
 
-                    console.log(`🧠 Sending Try-On #${index + 1} with ${base64Images.length} images`);
+                    console.log(`Sending Try-On #${index + 1} with ${base64Images.length} images`);
 
                     const tryOnRes = await fetch(API.ENDPOINTS.WORKSHOP.GEMINI_TRY_ON, {
                         method: "POST",
@@ -226,7 +244,6 @@ export function useSuggestMulti() {
                         body: JSON.stringify({
                             images: base64Images,
                             clothingItemIds: outfitSets[index],
-                            // prompt: "Place the clothing items onto the person in the first image. Produce a single photorealistic, full-body image showing the model wearing the garments. Preserve the model's full face and head — do NOT crop, cut off, blur, mask, replace, or obscure the face; keep the original head pose, facial features, skin tone, hair, and expression. Do NOT crop above the forehead or below the chin; include at least 8–12% vertical padding above the head. Fit garments naturally to the model's body and pose; match lighting, shadows, seams, and edges. Do not add, remove, or move people or objects. Keep the same aspect ratio and show the entire body. Important: render the final image with a uniform color background across the entire image — do NOT produce gradients, two-tone backgrounds, shadows, tints, or any semi-transparent pixels. If any semi-transparent pixels would result, composite them over pure white. Ensure hair and garment edges are clean, anti-aliased against white, and free of halos. Do not add overlays, text, borders, or watermarks. Return either a base64 PNG string or a public URL to a PNG file with a pure white background.",
                             output: {
                                 preferred_format: "image/png",
                                 transparent_background: false,
@@ -240,17 +257,17 @@ export function useSuggestMulti() {
 
                     if (!tryOnRes.ok) {
                         const err = await tryOnRes.json();
-                        console.error(`❌ Try-on ${index + 1} failed after ${duration}s:`, err);
+                        console.error(`Try-on ${index + 1} failed after ${duration}s:`, err);
                         throw new Error(`Try-on ${index + 1} failed`);
                     }
 
                     const tryOnData = await tryOnRes.json();
-                    console.log(`✅ Try-on ${index + 1} success after ${duration}s:`, tryOnData.imageUrl);
+                    console.log(`Try-on ${index + 1} success after ${duration}s:`, tryOnData.imageUrl);
 
                     return tryOnData.imageUrl;
                 } catch (error) {
                     const end = performance.now();
-                    console.error(`❌ Try-on ${index + 1} error after ${((end - start) / 1000).toFixed(2)}s:`, error);
+                    console.error(`Try-on ${index + 1} error after ${((end - start) / 1000).toFixed(2)}s:`, error);
                     return null;
                 }
             });
@@ -261,7 +278,7 @@ export function useSuggestMulti() {
             const totalEnd = performance.now();
             const totalDuration = ((totalEnd - totalStart) / 1000).toFixed(2);
 
-            console.log(`⏱ All try-ons completed in ${totalDuration}s`);
+            console.log(`All try-ons completed in ${totalDuration}s`);
 
             setTasks((prev) =>
                 prev.map((t) =>
@@ -286,13 +303,13 @@ export function useSuggestMulti() {
                             ...t,
                             isLoading: false,
                             error: err.message,
-                            statusLabel: "Error occurred",
+                            statusLabel: err?.message || "Error occurred",
                             thinkingDots: "",
                         }
                         : t
                 )
             );
-            console.error("❌ Error:", err);
+            console.error("Error:", err);
         }
     };
 
@@ -307,4 +324,3 @@ export function useSuggestMulti() {
         clearTasks
     };
 }
-

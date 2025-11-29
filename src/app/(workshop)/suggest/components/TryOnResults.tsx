@@ -5,6 +5,13 @@ import { Sparkles, X, Copy, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+const LOADING_VARIANTS = [
+    "Rendering your outfits\u2014this may take up to a minute.",
+    "Generating try-on looks, please keep this tab open.",
+    "Stitching the pieces together. Thanks for waiting!",
+    "Almost there\u2014making sure the outfits look sharp.",
+];
+
 function OutfitDetailModal({
     isOpen,
     onClose,
@@ -138,11 +145,13 @@ function OutfitDetailModal({
 
                         {/* Right: full-size outfit image */}
                         <div className="relative bg-white p-4 flex justify-center items-center flex-1">
-                            <img
-                                src={imageUrl}
-                                alt="Full Outfit"
-                                className="max-h-[80vh] rounded-xl object-contain"
-                            />
+                            <div className="w-full max-w-4xl max-h-[80vh] flex justify-center">
+                                <img
+                                    src={imageUrl}
+                                    alt="Full Outfit"
+                                    className="max-h-[80vh] max-w-full rounded-xl shadow-lg object-contain bg-white"
+                                />
+                            </div>
                             <button
                                 onClick={onClose}
                                 className="absolute top-4 right-4 bg-white/80 hover:bg-white rounded-full p-2 shadow"
@@ -183,6 +192,28 @@ export function TryOnResults({
     handleRegenerate: () => void;
 }) {
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+    const [cycleIndex, setCycleIndex] = useState(0);
+
+    useEffect(() => {
+        if (!isLoading) {
+            setCycleIndex(0);
+            return;
+        }
+        setCycleIndex(0);
+        const id = setInterval(
+            () =>
+                setCycleIndex((prev) =>
+                    (prev + 1) % (LOADING_VARIANTS.length + 1)
+                ),
+            4500
+        );
+        return () => clearInterval(id);
+    }, [isLoading, statusLabel]);
+
+    const loadingText =
+        cycleIndex === 0
+            ? statusLabel
+            : LOADING_VARIANTS[(cycleIndex - 1) % LOADING_VARIANTS.length];
 
     return (
         <main className={`flex-1 flex flex-col items-center justify-center p-8 relative ${isLoading ? "opacity-70 blur-[0.5px] pointer-events-none" : ""
@@ -203,24 +234,27 @@ export function TryOnResults({
                         transition={{ duration: 1.2, repeat: Infinity }}
                         className="text-gray-600 text-lg"
                     >
-                        {statusLabel}
-                        {thinkingDots}
+                        {loadingText}
                     </motion.div>
                 </div>
             ) : generatedImage && generatedImage.length > 0 ? (
                 <>
                     <div className="flex flex-wrap justify-center gap-8 overflow-y-auto max-h-[70vh] p-4">
                         {generatedImage.map((imgUrl, index) => (
-                            <motion.img
+                            <motion.div
                                 key={index}
-                                src={imgUrl}
-                                alt={`Generated try-on result ${index + 1}`}
-                                className="rounded-xl shadow-lg w-80 max-h-[32rem] object-contain cursor-pointer hover:scale-105 transition-transform bg-white"
+                                className="w-80 aspect-[3/4] rounded-xl shadow-lg overflow-hidden bg-white cursor-pointer"
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 transition={{ duration: 0.5 }}
                                 onClick={() => setSelectedIndex(index)}
-                            />
+                            >
+                                <img
+                                    src={imgUrl}
+                                    alt={`Generated try-on result ${index + 1}`}
+                                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
+                                />
+                            </motion.div>
                         ))}
                     </div>
 

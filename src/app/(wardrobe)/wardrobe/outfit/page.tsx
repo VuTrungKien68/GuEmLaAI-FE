@@ -23,6 +23,44 @@ const getTextColor = (isDark: boolean): string =>
 const getSecondaryTextColor = (isDark: boolean): string =>
   isDark ? "text-gray-300" : "text-gray-600";
 
+/**
+ * Extract just the filename from a URL (handles presigned URLs and regular URLs)
+ * Example: "https://s3.../items/85551188-b2fe-4ee6-98fb-fc7669b17226.webp?X-Amz-..." 
+ *       -> "85551188-b2fe-4ee6-98fb-fc7669b17226.webp"
+ */
+const extractFilenameFromUrl = (url: string): string => {
+  if (!url) return url;
+  
+  try {
+    // Check if it's a presigned S3/Wasabi URL
+    const s3Pattern = /https?:\/\/[^/]+\/[^/]+\/items\/([a-f0-9-]+\.\w+)/i;
+    const match = url.match(s3Pattern);
+    
+    if (match && match[1]) {
+      console.log(`🔧 Extracted filename from presigned URL: ${match[1]}`);
+      return match[1];
+    }
+    
+    // Fallback: try to get filename from path (without query params)
+    const urlWithoutParams = url.split('?')[0];
+    const parts = urlWithoutParams.split('/');
+    const lastPart = parts[parts.length - 1];
+    
+    // Check if it looks like a valid filename (UUID format with extension)
+    const uuidPattern = /^[a-f0-9-]+\.\w+$/i;
+    if (uuidPattern.test(lastPart)) {
+      console.log(`🔧 Extracted filename from URL path: ${lastPart}`);
+      return lastPart;
+    }
+    
+    // If not a presigned URL or can't extract, return original
+    return url;
+  } catch (error) {
+    console.error('Error extracting filename from URL:', error);
+    return url;
+  }
+};
+
 const OutfitPage = () => {
   const { user } = useAuth();
   const { theme } = useTheme();
@@ -602,10 +640,12 @@ const OutfitPage = () => {
           });
 
           // Use imagePreview (which contains the name attribute) for src
+          // Extract just the filename if it's a presigned URL to avoid double-nesting
           if (metadata.imagePreview) {
-            cleanObj.src = metadata.imagePreview;
-            cleanObj.name = metadata.imagePreview; // Also set name attribute
-            console.log(`✅ Set src and name to: ${metadata.imagePreview}`);
+            const cleanFilename = extractFilenameFromUrl(metadata.imagePreview);
+            cleanObj.src = cleanFilename;
+            cleanObj.name = cleanFilename; // Also set name attribute
+            console.log(`✅ Set src and name to: ${cleanFilename} (from: ${metadata.imagePreview})`);
           } else {
             delete cleanObj.src;
             delete cleanObj.name;
@@ -619,6 +659,18 @@ const OutfitPage = () => {
             delete cleanObj.itemId;
           }
 
+          return cleanObj;
+        }
+
+        // Fallback: Even without metadata, clean the src if it's a presigned URL
+        if ((obj.type === "image" || obj.type === "Image") && obj.src) {
+          const cleanObj = { ...obj };
+          const cleanFilename = extractFilenameFromUrl(obj.src);
+          if (cleanFilename !== obj.src) {
+            cleanObj.src = cleanFilename;
+            cleanObj.name = cleanFilename;
+            console.log(`🔧 Cleaned src without metadata: ${cleanFilename} (from: ${obj.src})`);
+          }
           return cleanObj;
         }
 

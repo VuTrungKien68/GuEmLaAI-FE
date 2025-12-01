@@ -72,16 +72,19 @@ export default function SuggestPage() {
   const persistModelToUser = useCallback(
     (fileName?: string, imageUrl?: string) => {
       if (!fileName) return;
-      setUser((prev) => {
-        if (!prev) return prev;
-        const updated = {
-          ...prev,
-          modelPicture: fileName,
-          modelPictureUrl: imageUrl || prev.modelPictureUrl,
-        };
-        localStorage.setItem("user", JSON.stringify(updated));
-        return updated;
-      });
+      // Get current user from localStorage to maintain all existing data
+      const storedUser = localStorage.getItem("user");
+      const currentUser = storedUser ? JSON.parse(storedUser) : null;
+      
+      if (!currentUser) return;
+      
+      const updated = {
+        ...currentUser,
+        modelPicture: fileName,
+        modelPictureUrl: imageUrl || currentUser.modelPictureUrl,
+      };
+      setUser(updated);
+      localStorage.setItem("user", JSON.stringify(updated));
     },
     [setUser]
   );

@@ -1,0 +1,311 @@
+'use client'
+
+import React from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import IconButton from '@mui/material/IconButton'
+import Button from '@mui/material/Button'
+import type { OutfitLayer } from '../types'
+import { Trash2Icon, RotateCcwIcon } from './icons'
+import type { Item, Outfit } from '@/types/wardrobe.type'
+import { useTranslation } from '@/@core/hooks/useTranslation'
+
+interface OutfitStackProps {
+  outfitHistory: OutfitLayer[]
+  onRemoveGarment: (index: number) => void
+  onResetOutfit: () => void
+  pendingGarments?: Item[]
+  selectedOutfit?: Outfit | null
+  onRemovePendingGarment?: (itemId: number) => void
+  onRemoveOutfit?: () => void
+}
+
+const OutfitStack: React.FC<OutfitStackProps> = ({
+  outfitHistory,
+  onRemoveGarment,
+  onResetOutfit,
+  pendingGarments = [],
+  selectedOutfit = null,
+  onRemovePendingGarment,
+  onRemoveOutfit
+}) => {
+  const { t } = useTranslation()
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', mb: 2, pb: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Button
+          onClick={onResetOutfit}
+          size='small'
+          variant='outlined'
+          startIcon={<RotateCcwIcon style={{ width: 16, height: 16 }} />}
+          sx={{ fontSize: '0.75rem' }}
+        >
+          {t('tryOn.outfitStack.reset')}
+        </Button>
+      </Box>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {/* Generated outfit layers */}
+        {outfitHistory.map((layer, index) => (
+          <Box
+            key={layer.garment?.id || `base-${index}`}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderRadius: 2,
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              p: 1.5
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', overflow: 'hidden', flex: 1 }}>
+              <Box
+                sx={{
+                  mr: 1.5,
+                  flexShrink: 0,
+                  width: 24,
+                  height: 24,
+                  borderRadius: '50%',
+                  bgcolor: 'action.hover',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  color: 'text.secondary'
+                }}
+              >
+                {index + 1}
+              </Box>
+              {layer.garment && (
+                <Box
+                  component='img'
+                  src={layer.garment.url}
+                  alt={layer.garment.name}
+                  sx={{
+                    mr: 1.5,
+                    width: 48,
+                    height: 48,
+                    flexShrink: 0,
+                    borderRadius: 1,
+                    objectFit: 'cover'
+                  }}
+                />
+              )}
+              <Typography
+                variant='body2'
+                sx={{
+                  fontWeight: 600,
+                  color: 'text.primary',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  flex: 1
+                }}
+                title={layer.garment?.name}
+              >
+                {layer.garment ? layer.garment.name : t('tryOn.outfitStack.baseModel')}
+              </Typography>
+            </Box>
+            {index > 0 && (
+              <IconButton
+                onClick={() => onRemoveGarment(index)}
+                size='small'
+                sx={{
+                  flexShrink: 0,
+                  color: 'text.secondary',
+                  '&:hover': {
+                    bgcolor: 'error.lighterOpacity',
+                    color: 'error.main'
+                  }
+                }}
+                aria-label={t('tryOn.outfitStack.removeLayer')}
+              >
+                <Trash2Icon style={{ width: 20, height: 20 }} />
+              </IconButton>
+            )}
+          </Box>
+        ))}
+
+        {/* Selected Outfit (not yet generated) */}
+        {selectedOutfit && (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderRadius: 2,
+              border: '2px solid',
+              borderColor: 'primary.main',
+              bgcolor: 'primary.lighterOpacity',
+              p: 1.5
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', overflow: 'hidden', flex: 1 }}>
+              <Box
+                sx={{
+                  mr: 1.5,
+                  flexShrink: 0,
+                  width: 24,
+                  height: 24,
+                  borderRadius: '50%',
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.75rem',
+                  fontWeight: 700
+                }}
+              >
+                {outfitHistory.length}
+              </Box>
+              {selectedOutfit.imageUrl && (
+                <Box
+                  component='img'
+                  src={selectedOutfit.imageUrl}
+                  alt={selectedOutfit.name || 'Outfit'}
+                  sx={{
+                    mr: 1.5,
+                    width: 48,
+                    height: 48,
+                    flexShrink: 0,
+                    borderRadius: 1,
+                    objectFit: 'cover'
+                  }}
+                />
+              )}
+              <Typography
+                variant='body2'
+                sx={{
+                  fontWeight: 600,
+                  color: 'text.primary',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  flex: 1
+                }}
+                title={selectedOutfit.name || 'Outfit'}
+              >
+                {selectedOutfit.name || t('tryOn.outfitStack.outfit')}
+              </Typography>
+            </Box>
+            {onRemoveOutfit && (
+              <IconButton
+                onClick={onRemoveOutfit}
+                size='small'
+                sx={{
+                  flexShrink: 0,
+                  color: 'text.secondary',
+                  '&:hover': {
+                    bgcolor: 'error.lighterOpacity',
+                    color: 'error.main'
+                  }
+                }}
+                aria-label={t('tryOn.outfitStack.removeOutfit')}
+              >
+                <Trash2Icon style={{ width: 20, height: 20 }} />
+              </IconButton>
+            )}
+          </Box>
+        )}
+
+        {/* Pending garments */}
+        {!selectedOutfit &&
+          pendingGarments.map((item, index) => (
+            <Box
+              key={`pending-${item.id}`}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderRadius: 2,
+                border: '1px solid',
+                borderColor: 'primary.main',
+                bgcolor: 'primary.lighterOpacity',
+                p: 1.5
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', overflow: 'hidden', flex: 1 }}>
+                <Box
+                  sx={{
+                    mr: 1.5,
+                    flexShrink: 0,
+                    width: 24,
+                    height: 24,
+                    borderRadius: '50%',
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '0.75rem',
+                    fontWeight: 700
+                  }}
+                >
+                  {outfitHistory.length + index}
+                </Box>
+                {item.imageUrl && (
+                  <Box
+                    component='img'
+                    src={item.imageUrl}
+                    alt={item.categoryName || 'Item'}
+                    sx={{
+                      mr: 1.5,
+                      width: 48,
+                      height: 48,
+                      flexShrink: 0,
+                      borderRadius: 1,
+                      objectFit: 'cover'
+                    }}
+                  />
+                )}
+                <Typography
+                  variant='body2'
+                  sx={{
+                    fontWeight: 600,
+                    color: 'text.primary',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    flex: 1
+                  }}
+                  title={item.categoryName || `Item #${item.id}`}
+                >
+                  {item.categoryName || `Item #${item.id}`}
+                </Typography>
+              </Box>
+              {onRemovePendingGarment && (
+                <IconButton
+                  onClick={() => onRemovePendingGarment(item.id)}
+                  size='small'
+                  sx={{
+                    flexShrink: 0,
+                    color: 'text.secondary',
+                    '&:hover': {
+                      bgcolor: 'error.lighterOpacity',
+                      color: 'error.main'
+                    }
+                  }}
+                  aria-label={t('tryOn.outfitStack.removePendingItem')}
+                >
+                  <Trash2Icon style={{ width: 20, height: 20 }} />
+                </IconButton>
+              )}
+            </Box>
+          ))}
+
+        {outfitHistory.length === 1 && pendingGarments.length === 0 && !selectedOutfit && (
+          <Typography variant='body2' color='text.secondary' sx={{ pt: 2, textAlign: 'center' }}>
+            {t('tryOn.outfitStack.empty')}
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  )
+}
+
+export default OutfitStack
+

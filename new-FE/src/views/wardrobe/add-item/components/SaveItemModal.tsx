@@ -1,0 +1,619 @@
+'use client'
+
+import React, { useState, useEffect } from 'react'
+import Dialog from '@mui/material/Dialog'
+import DialogTitle from '@mui/material/DialogTitle'
+import DialogContent from '@mui/material/DialogContent'
+import DialogActions from '@mui/material/DialogActions'
+import Button from '@mui/material/Button'
+import TextField from '@mui/material/TextField'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import MenuItem from '@mui/material/MenuItem'
+import Select from '@mui/material/Select'
+import FormControl from '@mui/material/FormControl'
+import InputLabel from '@mui/material/InputLabel'
+import Chip from '@mui/material/Chip'
+import IconButton from '@mui/material/IconButton'
+import CircularProgress from '@mui/material/CircularProgress'
+import Menu from '@mui/material/Menu'
+import MenuList from '@mui/material/MenuList'
+import { useTranslation } from '@/@core/hooks/useTranslation'
+import { showErrorToast } from '@/services/toast.service'
+
+interface CategoryData {
+  name: string
+  subcategories: { name: string; name_vn?: string; category_code: string }[]
+}
+
+interface SaveItemModalProps {
+  open: boolean
+  onClose: () => void
+  onSave: (data: {
+    categoryCode: string
+    size: string
+    sizes: string[]
+    itemName: string
+    description: string
+    colors: string[]
+    seasons: string[]
+    occasions: string[]
+  }) => void
+  imageUrl: string
+  categoryData: CategoryData[]
+  sizeData: string[]
+  colorData: string[]
+  seasonData: string[]
+  occasionData: string[]
+  getColorHex: (colorName: string) => string
+  getColorDisplayName: (colorName: string) => string
+  getCategoryVietnameseName: (categoryCode: string) => string
+  initialValues?: {
+    itemName?: string
+    description?: string
+    categoryCode?: string
+    size?: string
+    sizes?: string[]
+    colors?: string[]
+    seasons?: string[]
+    occasions?: string[]
+  }
+}
+
+const SaveItemModal: React.FC<SaveItemModalProps> = ({
+  open,
+  onClose,
+  onSave,
+  imageUrl,
+  categoryData,
+  sizeData,
+  colorData,
+  seasonData,
+  occasionData,
+  getColorHex,
+  getColorDisplayName,
+  getCategoryVietnameseName,
+  initialValues
+}) => {
+  const { t } = useTranslation()
+  const [itemName, setItemName] = useState(initialValues?.itemName || '')
+  const [description, setDescription] = useState(initialValues?.description || '')
+  const [selectedCategoryCode, setSelectedCategoryCode] = useState(initialValues?.categoryCode || '')
+  const [selectedCategoryDisplay, setSelectedCategoryDisplay] = useState('')
+  const [selectedSize, setSelectedSize] = useState(initialValues?.size || '')
+  const [selectedSizes, setSelectedSizes] = useState<string[]>(initialValues?.sizes || [])
+  const [selectedColors, setSelectedColors] = useState<string[]>(initialValues?.colors || [])
+  const [selectedSeasons, setSelectedSeasons] = useState<string[]>(initialValues?.seasons || [])
+  const [selectedOccasions, setSelectedOccasions] = useState<string[]>(initialValues?.occasions || [])
+  const [isSaving, setIsSaving] = useState(false)
+  const [categoryMenuAnchor, setCategoryMenuAnchor] = useState<null | HTMLElement>(null)
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([])
+
+  // Update state when initialValues change (e.g., when AI returns data)
+  useEffect(() => {
+    if (initialValues) {
+      if (initialValues.itemName) setItemName(initialValues.itemName)
+      if (initialValues.description) setDescription(initialValues.description)
+      if (initialValues.categoryCode) setSelectedCategoryCode(initialValues.categoryCode)
+      if (initialValues.size) setSelectedSize(initialValues.size)
+      if (initialValues.sizes) setSelectedSizes(initialValues.sizes)
+      if (initialValues.colors) setSelectedColors(initialValues.colors)
+      if (initialValues.seasons) setSelectedSeasons(initialValues.seasons)
+      if (initialValues.occasions) setSelectedOccasions(initialValues.occasions)
+    }
+  }, [initialValues])
+
+  // Update selectedCategoryDisplay when selectedCategoryCode changes
+  useEffect(() => {
+    if (selectedCategoryCode) {
+      const vietnameseName = getCategoryVietnameseName(selectedCategoryCode)
+      setSelectedCategoryDisplay(vietnameseName)
+    }
+  }, [selectedCategoryCode, getCategoryVietnameseName])
+
+  const handleClose = () => {
+    if (!isSaving) {
+      setItemName('')
+      setDescription('')
+      setSelectedCategoryCode('')
+      setSelectedCategoryDisplay('')
+      setSelectedSize('')
+      setSelectedSizes([])
+      setSelectedColors([])
+      setSelectedSeasons([])
+      setSelectedOccasions([])
+      setCategoryMenuAnchor(null)
+      setExpandedCategories([])
+      onClose()
+    }
+  }
+
+  const handleCategoryMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setCategoryMenuAnchor(event.currentTarget)
+  }
+
+  const handleCategoryMenuClose = () => {
+    setCategoryMenuAnchor(null)
+    setExpandedCategories([])
+  }
+
+  const toggleCategoryExpansion = (categoryName: string) => {
+    setExpandedCategories(prev =>
+      prev.includes(categoryName) ? prev.filter(name => name !== categoryName) : [...prev, categoryName]
+    )
+  }
+
+  const handleCategorySelect = (categoryCode: string) => {
+    setSelectedCategoryCode(categoryCode)
+    const vietnameseName = getCategoryVietnameseName(categoryCode)
+
+    setSelectedCategoryDisplay(vietnameseName)
+
+    // Auto-fill item name if empty
+    if (!itemName.trim()) {
+      setItemName(vietnameseName)
+    }
+
+    handleCategoryMenuClose()
+  }
+
+  const removeColor = (color: string) => {
+    setSelectedColors(prev => prev.filter(c => c !== color))
+  }
+
+  const removeSeason = (season: string) => {
+    setSelectedSeasons(prev => prev.filter(s => s !== season))
+  }
+
+  const removeOccasion = (occasion: string) => {
+    setSelectedOccasions(prev => prev.filter(o => o !== occasion))
+  }
+
+  const getOccasionLabel = (occasion: string) => t(`tryOn.wardrobe.addItem.occasions.${occasion}`) || occasion
+
+  const handleSave = () => {
+    // GuEmLaAI validation: category, name, description, colors, seasons, occasions are required
+    if (
+      !selectedCategoryCode ||
+      !selectedSize ||
+      !itemName.trim() ||
+      !description.trim() ||
+      selectedColors.length === 0 ||
+      selectedSeasons.length === 0 ||
+      selectedOccasions.length === 0
+    ) {
+      showErrorToast(
+        t('tryOn.wardrobe.addItem.saveModal.validationError') ||
+          'Please fill in all required fields (Category, Name, Description, Colors, Seasons, and Occasions)'
+      )
+      return
+    }
+
+    setIsSaving(true)
+    onSave({
+      categoryCode: selectedCategoryCode,
+      size: selectedSize,
+      sizes: selectedSizes,
+      itemName: itemName.trim(),
+      description: description.trim(),
+      colors: selectedColors,
+      seasons: selectedSeasons,
+      occasions: selectedOccasions
+    })
+    setIsSaving(false)
+  }
+
+  const canSave =
+    selectedCategoryCode &&
+    selectedSize &&
+    itemName.trim() &&
+    description.trim() &&
+    selectedColors.length > 0 &&
+    selectedSeasons.length > 0 &&
+    selectedOccasions.length > 0
+
+  return (
+    <Dialog open={open} onClose={handleClose} maxWidth='md' fullWidth>
+      <DialogTitle>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{t('tryOn.wardrobe.addItem.saveModal.title') || 'Add Item'}</span>
+          <IconButton onClick={handleClose} size='small' disabled={isSaving}>
+            <i className='tabler-x' />
+          </IconButton>
+        </Box>
+      </DialogTitle>
+      <DialogContent dividers>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {/* Image Preview */}
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+            <Box
+              component='img'
+              src={imageUrl}
+              alt='Preview'
+              sx={{
+                width: { xs: 128, sm: 160, md: 192 },
+                height: { xs: 128, sm: 160, md: 192 },
+                objectFit: 'contain',
+                borderRadius: 2,
+                border: 2,
+                borderColor: 'divider'
+              }}
+            />
+          </Box>
+
+          {/* Name Input */}
+          <TextField
+            label={t('tryOn.wardrobe.addItem.saveModal.name') || 'Name'}
+            required
+            fullWidth
+            value={itemName}
+            onChange={e => setItemName(e.target.value)}
+            placeholder={t('tryOn.wardrobe.addItem.saveModal.namePlaceholder') || 'Enter item name...'}
+            helperText={itemName ? `${itemName.length} characters` : ''}
+          />
+
+          {/* Description Input */}
+          <TextField
+            label={t('tryOn.wardrobe.addItem.saveModal.description') || 'Description'}
+            required
+            fullWidth
+            multiline
+            rows={3}
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+            placeholder={t('tryOn.wardrobe.addItem.saveModal.descriptionPlaceholder') || 'Enter item description...'}
+            helperText={description ? `${description.length} characters` : ''}
+          />
+
+          {/* Category Selection - Nested Menu with Collapse */}
+          <FormControl fullWidth required>
+            <InputLabel>{t('tryOn.wardrobe.addItem.saveModal.category') || 'Category'}</InputLabel>
+            <Select
+              value={selectedCategoryCode}
+              onClick={handleCategoryMenuOpen}
+              label={t('tryOn.wardrobe.addItem.saveModal.category') || 'Category'}
+              renderValue={() =>
+                selectedCategoryDisplay || t('tryOn.wardrobe.addItem.saveModal.selectCategory') || 'Select category...'
+              }
+              open={false}
+              MenuProps={{
+                anchorEl: categoryMenuAnchor,
+                open: Boolean(categoryMenuAnchor),
+                onClose: handleCategoryMenuClose,
+                PaperProps: {
+                  sx: {
+                    maxHeight: '30vh',
+                    width: 'auto',
+                    minWidth: 250
+                  }
+                },
+                MenuListProps: {
+                  sx: {
+                    maxHeight: '30vh',
+                    overflow: 'auto'
+                  }
+                }
+              }}
+            />
+            <Menu
+              anchorEl={categoryMenuAnchor}
+              open={Boolean(categoryMenuAnchor)}
+              onClose={handleCategoryMenuClose}
+              PaperProps={{
+                sx: {
+                  maxHeight: '30vh',
+                  width: 'auto',
+                  minWidth: 250
+                }
+              }}
+            >
+              <MenuList sx={{ maxHeight: '30vh', overflow: 'auto' }}>
+                {categoryData.flatMap(category => {
+                  const isExpanded = expandedCategories.includes(category.name)
+
+                  return [
+                    <MenuItem
+                      key={`category-${category.name}`}
+                      onClick={e => {
+                        e.stopPropagation()
+
+                        toggleCategoryExpansion(category.name)
+                      }}
+                      sx={{
+                        fontWeight: 600,
+                        bgcolor: isExpanded ? 'action.selected' : 'transparent',
+                        '&:hover': {
+                          bgcolor: 'action.hover'
+                        }
+                      }}
+                    >
+                      <Box
+                        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
+                      >
+                        <span>{category.name}</span>
+                        <i className={`tabler-chevron-${isExpanded ? 'up' : 'down'}`} style={{ marginLeft: 8 }} />
+                      </Box>
+                    </MenuItem>,
+                    ...(isExpanded
+                      ? category.subcategories.map(subcategory => (
+                          <MenuItem
+                            key={subcategory.category_code}
+                            onClick={() => handleCategorySelect(subcategory.category_code)}
+                            selected={selectedCategoryCode === subcategory.category_code}
+                            sx={{ pl: 4 }}
+                          >
+                            <Box>
+                              <Typography variant='body2'>{subcategory.name_vn || subcategory.name}</Typography>
+                              {subcategory.name_vn && subcategory.name !== subcategory.name_vn && (
+                                <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>
+                                  {subcategory.name}
+                                </Typography>
+                              )}
+                            </Box>
+                          </MenuItem>
+                        ))
+                      : [])
+                  ]
+                })}
+              </MenuList>
+            </Menu>
+          </FormControl>
+
+          {/* Size Selection */}
+          <FormControl fullWidth required>
+            <InputLabel>{t('tryOn.wardrobe.addItem.saveModal.size') || 'Size'}</InputLabel>
+            <Select
+              value={selectedSize}
+              onChange={e => setSelectedSize(e.target.value)}
+              label={t('tryOn.wardrobe.addItem.saveModal.size') || 'Size'}
+              MenuProps={{
+                PaperProps: {
+                  sx: {
+                    maxHeight: '30vh'
+                  }
+                },
+                MenuListProps: {
+                  sx: {
+                    maxHeight: '30vh',
+                    overflow: 'auto'
+                  }
+                }
+              }}
+            >
+              {sizeData.map(size => (
+                <MenuItem key={size} value={size}>
+                  {size}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          {/* Color Selection */}
+          <Box>
+            <Typography variant='subtitle2' gutterBottom>
+              {t('tryOn.wardrobe.addItem.saveModal.colors') || 'Colors (Optional)'}
+            </Typography>
+            {selectedColors.length > 0 && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                {selectedColors.map(color => (
+                  <Chip
+                    key={color}
+                    label={getColorDisplayName(color)}
+                    onDelete={() => removeColor(color)}
+                    size='small'
+                    sx={{
+                      bgcolor: getColorHex(color) === 'transparent' ? 'grey.300' : getColorHex(color),
+                      color: getColorHex(color) === 'transparent' ? 'text.primary' : 'white',
+                      '& .MuiChip-deleteIcon': {
+                        color: getColorHex(color) === 'transparent' ? 'text.primary' : 'white'
+                      }
+                    }}
+                  />
+                ))}
+              </Box>
+            )}
+            <FormControl fullWidth>
+              <Select
+                multiple
+                value={selectedColors}
+                onChange={e => {
+                  const value = e.target.value as string[]
+
+                  setSelectedColors(value)
+                }}
+                renderValue={selected => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map(value => (
+                      <Chip
+                        key={value}
+                        label={getColorDisplayName(value)}
+                        size='small'
+                        sx={{
+                          bgcolor: getColorHex(value) === 'transparent' ? 'grey.300' : getColorHex(value),
+
+                          color: getColorHex(value) === 'transparent' ? 'text.primary' : 'white'
+                        }}
+                      />
+                    ))}
+                  </Box>
+                )}
+                displayEmpty
+                MenuProps={{
+                  PaperProps: {
+                    sx: {
+                      maxHeight: '30vh'
+                    }
+                  },
+                  MenuListProps: {
+                    sx: {
+                      maxHeight: '30vh',
+                      overflow: 'auto'
+                    }
+                  }
+                }}
+              >
+                {colorData.map(color => (
+                  <MenuItem key={color} value={color}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box
+                        sx={{
+                          width: 16,
+                          height: 16,
+                          borderRadius: '50%',
+                          bgcolor: getColorHex(color) === 'transparent' ? 'grey.300' : getColorHex(color),
+                          border: 1,
+                          borderColor: 'divider'
+                        }}
+                      />
+                      <span>{getColorDisplayName(color)}</span>
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+
+          {/* Season Selection */}
+          <Box>
+            <Typography variant='subtitle2' gutterBottom>
+              {t('tryOn.wardrobe.addItem.saveModal.seasons') || 'Seasons (Optional)'}
+            </Typography>
+            {selectedSeasons.length > 0 && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                {selectedSeasons.map(season => (
+                  <Chip
+                    key={season}
+                    label={season}
+                    onDelete={() => removeSeason(season)}
+                    size='small'
+                    color='success'
+                    variant='outlined'
+                  />
+                ))}
+              </Box>
+            )}
+            <FormControl fullWidth>
+              <Select
+                multiple
+                value={selectedSeasons}
+                onChange={e => {
+                  const value = e.target.value as string[]
+
+                  setSelectedSeasons(value)
+                }}
+                renderValue={selected => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map(value => (
+                      <Chip key={value} label={value} size='small' color='success' variant='outlined' />
+                    ))}
+                  </Box>
+                )}
+                displayEmpty
+                MenuProps={{
+                  PaperProps: {
+                    sx: {
+                      maxHeight: '30vh'
+                    }
+                  },
+                  MenuListProps: {
+                    sx: {
+                      maxHeight: '30vh',
+                      overflow: 'auto'
+                    }
+                  }
+                }}
+              >
+                {seasonData.map(season => (
+                  <MenuItem key={season} value={season}>
+                    {season}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+
+          {/* Occasion Selection */}
+          <Box>
+            <Typography variant='subtitle2' gutterBottom required>
+              {t('tryOn.wardrobe.addItem.saveModal.occasions') || 'Occasions *'}
+            </Typography>
+            {selectedOccasions.length > 0 && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                {selectedOccasions.map(occasion => (
+                  <Chip
+                    key={occasion}
+                    label={getOccasionLabel(occasion)}
+                    onDelete={() => removeOccasion(occasion)}
+                    size='small'
+                    color='warning'
+                    variant='outlined'
+                  />
+                ))}
+              </Box>
+            )}
+            <FormControl fullWidth required>
+              <Select
+                multiple
+                value={selectedOccasions}
+                onChange={e => {
+                  const value = e.target.value as string[]
+                  setSelectedOccasions(value)
+                }}
+                renderValue={selected => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map(value => (
+                      <Chip
+                        key={value}
+                        label={getOccasionLabel(value)}
+                        size='small'
+                        color='warning'
+                        variant='outlined'
+                      />
+                    ))}
+                  </Box>
+                )}
+                displayEmpty
+                MenuProps={{
+                  PaperProps: {
+                    sx: {
+                      maxHeight: '30vh'
+                    }
+                  },
+                  MenuListProps: {
+                    sx: {
+                      maxHeight: '30vh',
+                      overflow: 'auto'
+                    }
+                  }
+                }}
+              >
+                {occasionData.map(occasion => (
+                  <MenuItem key={occasion} value={occasion}>
+                    {getOccasionLabel(occasion)}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={handleClose} disabled={isSaving}>
+          {t('common.cancel') || 'Cancel'}
+        </Button>
+        <Button
+          variant='contained'
+          onClick={handleSave}
+          disabled={!canSave || isSaving}
+          startIcon={isSaving ? <CircularProgress size={20} /> : <i className='tabler-device-floppy' />}
+        >
+          {isSaving
+            ? t('tryOn.wardrobe.addItem.saveModal.saving') || 'Saving...'
+            : t('tryOn.wardrobe.addItem.saveModal.save') || 'Save'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+export default SaveItemModal

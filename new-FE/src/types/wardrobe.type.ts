@@ -18,6 +18,7 @@ export interface WardrobeItem {
   updatedAt: string | null
   itemSeasons: string[]
   itemColors: string[]
+  itemOccasions?: string[]
   size: string
 }
 
@@ -46,7 +47,7 @@ export interface HistoryBoard {
 }
 
 /**
- * Get User Boards Response
+ * Get User Boards Responses
  */
 export interface GetUserBoardsResponse {
   boards: Board[]
@@ -87,6 +88,15 @@ export interface Outfit {
   outfitSeasons: string[]
   jsonTemplate?: string | null
   itemIds?: (string | number)[]
+  poseImages?: string[]
+  itemImages?: ItemData[]
+}
+
+export interface ItemData {
+  id: number
+  imageUrl: string
+  name: string
+  categoryCode: string
 }
 
 /**
@@ -178,6 +188,7 @@ export interface UpdateItemRequest {
   comment?: string
   seasons?: string[]
   colors?: string[]
+  occasions?: string[]
   size?: string
 }
 

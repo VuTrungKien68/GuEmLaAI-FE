@@ -603,6 +603,7 @@
           "background": "Removing Background..."
         },
         "saveModal": {
+          "itemName": "Item Name",
           "title": "Add Item",
           "name": "Name",
           "namePlaceholder": "Enter item name...",
@@ -611,8 +612,9 @@
           "category": "Category",
           "selectCategory": "Select category...",
           "size": "Size",
-          "colors": "Colors (Optional)",
-          "seasons": "Seasons (Optional)",
+          "colors": "Colors",
+          "seasons": "Seasons ",
+          "occasions": "Occasions",
           "selected": "Selected",
           "saving": "Saving...",
           "save": "Save"

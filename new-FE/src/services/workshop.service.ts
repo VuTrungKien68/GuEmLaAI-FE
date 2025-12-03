@@ -10,13 +10,14 @@ export interface GeminiTryOnRequest {
 export interface TryOnResponse {
   imageUrl: string
   fileName: string
-  imageBase64?: string
   mimeType?: string
   historyBoardId?: number
 }
 
 export interface GeminiImageResponse {
-  imageBase64: string
+  imageUrl: string
+  ImageBase64?: string
+  fileName?: string
   mimeType?: string
 }
 
@@ -27,8 +28,7 @@ export interface ModelPictureRequest {
 export interface ModelPictureResponse {
   fileName: string
   imageUrl: string
-  imageBase64: string
-  mimeType?: string
+
 }
 
 class WorkshopService {
@@ -36,6 +36,7 @@ class WorkshopService {
    * Gemini Try-On API - Multi image try-on
    */
   async geminiTryOn(data: GeminiTryOnRequest, endpoint: string = '/Workshop/multiTryOn'): Promise<TryOnResponse> {
+    console.log('🎬 WorkshopService.geminiTryOn called with:')
     const response = await ClientApi.post<TryOnResponse>(endpoint, data)
 
     return response.getRaw().data
@@ -77,6 +78,19 @@ class WorkshopService {
    * Save try-on result as outfit
    */
   async saveTryOnOutfit(data: SaveTryOnOutfitRequest): Promise<SaveTryOnOutfitResponse> {
+    console.log('💾 WorkshopService.saveTryOnOutfit called with:')
+    console.log('  HistoryBoardId:', data.HistoryBoardId)
+    console.log('  Name:', data.Name)
+    console.log('  Comment:', data.Comment)
+    console.log('  Seasons:', data.Seasons)
+    console.log('  IsFavorite:', data.IsFavorite)
+    console.log('  modelFileName:', data.modelFileName)
+    console.log('  ClothingItemIds:', data.ClothingItemIds)
+    console.log('  ClothingItemIds type:', typeof data.ClothingItemIds)
+    if (data.ClothingItemIds) {
+      console.log('  ClothingItemIds.length:', data.ClothingItemIds.length)
+      console.log('  ClothingItemIds values:', data.ClothingItemIds.map((id, idx) => `[${idx}]: ${id} (type: ${typeof id})`).join(', '))
+    }
     const response = await ClientApi.post<SaveTryOnOutfitResponse>('/Outfit/save-from-tryon', data)
 
     return response.getRaw().data

@@ -603,19 +603,21 @@
           "background": "Removing Background..."
         },
         "saveModal": {
-          "title": "Add Item",
-          "name": "Name",
-          "namePlaceholder": "Enter item name...",
+          "itemName": "Tên món đồ",
+          "title": "Thêm món đồ",
+          "name": "Tên",
+          "namePlaceholder": "Nhập tên món đồ...",
           "description": "Mô tả",
           "descriptionPlaceholder": "Nhập mô tả sản phẩm...",
-          "category": "Category",
+          "category": "Danh mục",
           "selectCategory": "Chọn danh mục...",
-          "size": "Size",
-          "colors": "Colors (Optional)",
-          "seasons": "Seasons (Optional)",
-          "selected": "Selected",
-          "saving": "Saving...",
-          "save": "Save"
+          "size": "Kích thước",
+          "colors": "Màu sắc",
+          "seasons": "Mùa ",
+          "occasions": "Dịp",
+          "selected": "Đã chọn",
+          "saving": "Đang lưu...",
+          "save": "Lưu"
         },
         "occasions": {
           "Casual": "Hàng ngày",

@@ -291,16 +291,21 @@ const WardrobeView: React.FC = () => {
   }
 
   const handleOutfitCardClick = async (outfit: Outfit) => {
-    setSelectedOutfit(outfit)
-    setShowOutfitModal(true)
-
     try {
       setOutfitDetailLoading(true)
+      console.log('🔄 Fetching outfit details before opening modal:', outfit.id)
       const detail = await wardrobeService.getOutfit(outfit.id)
+      console.log('✅ Outfit details loaded:', detail)
+      console.log('✅ poseImages in WardrobeView:', detail?.poseImages)
+      console.log('✅ About to set selected outfit with poseImages:', detail?.poseImages)
       setSelectedOutfit(detail)
+      setShowOutfitModal(true)
     } catch (err) {
       console.error('Error fetching outfit detail:', err)
       showErrorToast(t('tryOn.wardrobe.errors.fetchOutfitDetail') || 'Failed to load outfit details')
+      // Fallback: show modal with initial data if fetch fails
+      setSelectedOutfit(outfit)
+      setShowOutfitModal(true)
     } finally {
       setOutfitDetailLoading(false)
     }
@@ -317,7 +322,7 @@ const WardrobeView: React.FC = () => {
         categoryName: item.categoryName,
         size: item.size,
         isFavorite: !item.isFavorite,
-        comment: item.comment,
+        comment: item.comment || '',
         colors: item.itemColors,
         seasons: item.itemSeasons
       })
@@ -516,7 +521,6 @@ const WardrobeView: React.FC = () => {
             setSelectedOutfit(null)
           }}
           outfit={selectedOutfit}
-          items={items}
           onDeleteSuccess={async () => {
             await fetchOutfits(outfitsPage)
           }}

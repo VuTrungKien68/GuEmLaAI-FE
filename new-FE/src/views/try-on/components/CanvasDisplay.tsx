@@ -254,53 +254,6 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                   </Typography>
                 )}
               </Box>
-
-      {associatedItems.length > 0 && (
-        <Paper
-          elevation={3}
-          sx={{
-            position: 'absolute',
-            right: 16,
-            top: 16,
-            zIndex: 30,
-            maxHeight: 320,
-            overflowY: 'auto',
-            p: 2,
-            borderRadius: 2,
-            minWidth: 200
-          }}
-        >
-          <Typography variant='subtitle2' sx={{ mb: 1 }}>
-            {t('tryOn.canvas.itemsUsed') || 'Items used'}
-          </Typography>
-          {isLoadingItems ? (
-            <Box sx={{ py: 2, display: 'flex', justifyContent: 'center' }}>
-              <CircularProgress size={20} />
-            </Box>
-          ) : (
-            <Grid container spacing={1}>
-              {associatedItems.map(item => (
-                <Grid item xs={6} key={item.id}>
-                  <Box
-                    sx={{
-                      borderRadius: 1,
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      overflow: 'hidden',
-                      bgcolor: 'background.paper'
-                    }}
-                  >
-                    <Box component='img' src={item.imageUrl || item.imagePreview} alt={item.name} sx={{ width: '100%', display: 'block' }} />
-                    <Typography variant='caption' sx={{ display: 'block', textAlign: 'center', px: 0.5, py: 0.5 }} noWrap>
-                      {item.name}
-                    </Typography>
-                  </Box>
-                </Grid>
-              ))}
-            </Grid>
-          )}
-        </Paper>
-      )}
             </motion.div>
           )}
         </AnimatePresence>

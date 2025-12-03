@@ -26,9 +26,10 @@ import Typography from '@mui/material/Typography'
 import { AnimatePresence, motion } from 'framer-motion'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { POSE_INSTRUCTIONS } from '../constants'
-import type { HistoryBoardImage, ItemTemplate, OutfitLayer, TryOnWardrobeItem } from '../types'
+import type { HistoryBoardImage, ItemTemplate, OutfitLayer, TryOnWardrobeItem, PoseImage } from '../types'
+import { extractFileNameFromUrl } from '../types'
 import { getFriendlyErrorMessage } from '../utils/errorUtils'
-import { fileToDataUrl, imageUrlToDataUrl, toDataUrl } from '../utils/imageUtils'
+import { fileToDataUrl } from '../utils/imageUtils'
 import { useMediaQuery } from '../utils/useMediaQuery'
 import CanvasDisplay from './CanvasDisplay'
 import EnlargedImageModal from './EnlargedImageModal'
@@ -46,7 +47,7 @@ const DAILY_LIMITS = {
 }
 
 const MIN_LAYERS_TO_SAVE = 2
-const MAX_PENDING_GARMENTS = 3
+const MAX_PENDING_GARMENTS = 4
 const SEASON_DATA: string[] = (itemData as { seasons?: string[] })?.seasons ?? ['Spring', 'Summer', 'Autumn', 'Winter']
 
 const getAccessToken = (): string | null => {
@@ -89,6 +90,7 @@ const TryOnComponent: React.FC = () => {
 
   const [modelImageUrl, setModelImageUrl] = useState<string | null>(null)
   const [modelFileName, setModelFileName] = useState<string | null>(null)
+  const [poseImageFileNames, setPoseImageFileNames] = useState<string[]>([])
   const [outfitHistory, setOutfitHistory] = useState<OutfitLayer[]>([])
   const [currentOutfitIndex, setCurrentOutfitIndex] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
@@ -118,6 +120,7 @@ const TryOnComponent: React.FC = () => {
   const [outfitIsFavorite, setOutfitIsFavorite] = useState(false)
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([])
   const [isSavingOutfit, setIsSavingOutfit] = useState(false)
+  const [generatedPoseImages, setGeneratedPoseImages] = useState<Array<{ poseInstruction: string; imageUrl: string }>>([])
 
   const activeOutfitLayers = useMemo(
     () => outfitHistory.slice(0, currentOutfitIndex + 1),
@@ -129,7 +132,8 @@ const TryOnComponent: React.FC = () => {
     const currentLayer = outfitHistory[currentOutfitIndex]
     if (!currentLayer) return modelImageUrl
     const poseInstruction = POSE_INSTRUCTIONS[currentPoseIndex]
-    return currentLayer.poseImages[poseInstruction] || Object.values(currentLayer.poseImages)[0] || modelImageUrl
+    const poseImage = currentLayer.poseImages[poseInstruction] || Object.values(currentLayer.poseImages)[0]
+    return poseImage?.url || modelImageUrl
   }, [outfitHistory, currentOutfitIndex, currentPoseIndex, modelImageUrl])
 
   const availablePoseKeys = useMemo(() => {
@@ -147,17 +151,23 @@ const TryOnComponent: React.FC = () => {
   }, [t])
 
   const persistModelPicture = useCallback(
-    async (imageDataUrl: string) => {
+    async (base64Data: string | undefined) => {
       try {
         setError(t('tryOn.savingModel'))
-        const response = await workshopService.saveModelPicture({ ImageBase64: imageDataUrl })
-        const profile = await userService.getUserProfile()
+        
+        if (!base64Data) {
+          throw new Error('No image data available to save')
+        }
+        
+        const response = await workshopService.saveModelPicture({ 
+          ImageBase64: base64Data
+        })
 
         if (user) {
           const updatedUser = {
             ...user,
-            modelPicture: profile.modelPicture || response.fileName,
-            modelPictureUrl: profile.modelPictureUrl
+            modelPicture: response.fileName,
+            modelPictureUrl: response.imageUrl
           }
           setUser(updatedUser)
           if (typeof window !== 'undefined') {
@@ -190,7 +200,11 @@ const TryOnComponent: React.FC = () => {
       if (fileName) {
         setModelFileName(fileName)
       }
-      setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: modelUrl } }])
+      const poseImage: PoseImage = {
+        url: modelUrl,
+        fileName: fileName || extractFileNameFromUrl(modelUrl)
+      }
+      setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage } }])
       setCurrentOutfitIndex(0)
       setCurrentPoseIndex(0)
       setError(null)
@@ -257,17 +271,70 @@ const TryOnComponent: React.FC = () => {
       setAssociatedItems(info.itemsTemplate ?? [])
       setCurrentHistoryBoardId(historyId)
       setModelImageUrl(previewUrl)
+      
+      // Extract filename from selected history image URL and update modelFileName
+      const extractedFileName = extractFileNameFromUrl(previewUrl)
+      console.log('📸 fetchAssociatedItems - History Image Selected:')
+      console.log('  previewUrl:', previewUrl.substring(0, 100) + '...')
+      console.log('  extractedFileName:', extractedFileName)
+      
+      setModelFileName(extractedFileName)
+      
+      const poseImage: PoseImage = {
+        url: previewUrl,
+        fileName: extractedFileName
+      }
+      
+      // Create outfit layers from associated items
+      const itemLayers: OutfitLayer[] = (info.itemsTemplate ?? []).map((item, index) => {
+        const garmentInfo: TryOnWardrobeItem = {
+          id: `item-${item.id}`,
+          name: item.name || item.categoryCode,
+          url: item.imageUrl || item.imagePreview
+        }
+        
+        return {
+          garment: garmentInfo,
+          poseImages: index === (info.itemsTemplate?.length ?? 1) - 1 
+            ? { [POSE_INSTRUCTIONS[0]]: poseImage }
+            : {}
+        }
+      })
+      
+      // Set outfit history with model as base + item layers
       setOutfitHistory([
         {
           garment: null,
-          poseImages: { [POSE_INSTRUCTIONS[0]]: previewUrl }
+          poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage }
+        },
+        ...itemLayers
+      ])
+      
+      setCurrentOutfitIndex(itemLayers.length)
+      setCurrentPoseIndex(0)
+      
+      console.log('✅ modelFileName updated in state:', extractedFileName)
+    } catch (err) {
+      console.error('Failed to load associated items', err)
+      setAssociatedItems([])
+      // Fallback: just show the model without items
+      const extractedFileName = extractFileNameFromUrl(previewUrl)
+      console.log('⚠️ Error loading history items, setting modelFileName to:', extractedFileName)
+      
+      setModelFileName(extractedFileName)
+      
+      const poseImage: PoseImage = {
+        url: previewUrl,
+        fileName: extractedFileName
+      }
+      setOutfitHistory([
+        {
+          garment: null,
+          poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage }
         }
       ])
       setCurrentOutfitIndex(0)
       setCurrentPoseIndex(0)
-    } catch (err) {
-      console.error('Failed to load associated items', err)
-      setAssociatedItems([])
     } finally {
       setIsLoadingItems(false)
     }
@@ -287,6 +354,7 @@ const TryOnComponent: React.FC = () => {
     setIsSheetCollapsed(false)
     setPendingGarments([])
     setSelectedOutfit(null)
+    setGeneratedPoseImages([])
   }
 
   const handleGenerateModel = useCallback(
@@ -311,9 +379,13 @@ const TryOnComponent: React.FC = () => {
           Images: [imageDataUrl]
         })
 
+        // Extract filename from presigned URL for use in subsequent API calls
+        const fileName = response.imageUrl?.split('/').pop()?.split('?')[0] || response.fileName || ''
+
         return {
-          displayUrl: toDataUrl(response.imageBase64, response.mimeType),
-          base64Data: response.imageBase64
+          displayUrl: response.imageUrl,
+          base64Data: response.ImageBase64,
+          fileName
         }
       } catch (err) {
         if (modelUserData) {
@@ -403,6 +475,18 @@ const TryOnComponent: React.FC = () => {
       const clothingItemIdsPayload =
         !selectedOutfit && pendingGarments.length ? pendingGarments.map(item => item.id) : undefined
 
+      // Debug: Log clothing item IDs
+      console.log('🔍 DEBUG geminiTryOn - ClothingItemIds Info:')
+      console.log('  selectedOutfit:', selectedOutfit ? `${selectedOutfit.name} (ID: ${selectedOutfit.id})` : 'None')
+      console.log('  pendingGarments.length:', pendingGarments.length)
+      console.log('  clothingItemIdsPayload:', clothingItemIdsPayload)
+      console.log('  clothingItemIdsPayload type:', typeof clothingItemIdsPayload)
+      if (clothingItemIdsPayload) {
+        console.log('  clothingItemIdsPayload.length:', clothingItemIdsPayload.length)
+        console.log('  clothingItemIdsPayload values:', clothingItemIdsPayload.map((id, idx) => `  [${idx}]: ${id} (type: ${typeof id})`).join('\n'))
+        console.log('  pendingGarments details:', pendingGarments.map((g, idx) => `  [${idx}]: id=${g.id}, category=${g.categoryName}`).join('\n'))
+      }
+
       const response = await workshopService.geminiTryOn(
         {
           Images: allFileNames,
@@ -421,9 +505,13 @@ const TryOnComponent: React.FC = () => {
         setModelFileName(response.fileName)
       }
 
-      const renderedImage = response.imageBase64
-        ? toDataUrl(response.imageBase64, response.mimeType)
-        : await imageUrlToDataUrl(response.imageUrl)
+      // Use presigned URL directly for display and filename extraction
+      const renderedImage = response.imageUrl || ''
+      const renderedFileName = extractFileNameFromUrl(renderedImage) || response.fileName || ''
+      const poseImage: PoseImage = {
+        url: renderedImage,
+        fileName: renderedFileName
+      }
 
       const newLayers: OutfitLayer[] = selectedOutfit
         ? [
@@ -433,7 +521,7 @@ const TryOnComponent: React.FC = () => {
                 name: selectedOutfit.name || t('tryOn.outfit'),
                 url: selectedOutfit.imageUrl!
               },
-              poseImages: { [currentPoseInstruction]: renderedImage }
+              poseImages: { [currentPoseInstruction]: poseImage }
             }
           ]
         : pendingGarments.map((item, index) => {
@@ -445,9 +533,12 @@ const TryOnComponent: React.FC = () => {
 
             return {
               garment: garmentInfo,
-              poseImages: index === pendingGarments.length - 1 ? { [currentPoseInstruction]: renderedImage } : {}
+              poseImages: index === pendingGarments.length - 1 ? { [currentPoseInstruction]: poseImage } : {}
             }
           })
+
+      // Clear pose image filenames array on new try-on attempt
+      setPoseImageFileNames([])
 
       setOutfitHistory(prev => {
         const trimmed = prev.slice(0, currentOutfitIndex + 1)
@@ -520,26 +611,73 @@ const TryOnComponent: React.FC = () => {
       setCurrentPoseIndex(newIndex)
 
       try {
-        const imageFileName =
-          baseImage.includes('/') || baseImage.includes('?')
-            ? baseImage.split('/').pop()?.split('?')[0] || baseImage
-            : baseImage
+        // Extract filename from presigned URL - now stored as PoseImage object
+        const imageFileName = baseImage.fileName || extractFileNameFromUrl(baseImage.url)
+
+        console.log('🎬 handlePoseSelect: Starting pose variation')
+        console.log('  Current modelFileName:', modelFileName)
+        console.log('  Requesting new pose:', poseInstruction)
+        console.log('  Using image filename for API:', imageFileName)
 
         const response = await workshopService.requestPoseVariation({
           Images: [imageFileName],
           PoseInstruction: poseInstruction
         })
-        const poseImage = toDataUrl(response.imageBase64, response.mimeType)
+
+        console.log('📸 Pose variation API response:', {
+          imageUrl: response.imageUrl,
+          fileName: response.fileName
+        })
+
+        // Store both URL and extracted filename in PoseImage object
+        const newPoseImage: PoseImage = {
+          url: response.imageUrl || '',
+          fileName: extractFileNameFromUrl(response.imageUrl || '') || response.fileName || ''
+        }
+
+        console.log('💾 New PoseImage object:', {
+          fileName: newPoseImage.fileName,
+          url: newPoseImage.url?.substring(0, 100) + '...' // Truncate long URL for readability
+        })
+
         setOutfitHistory(prev => {
           const updated = [...prev]
           const layer = { ...updated[currentOutfitIndex] }
           layer.poseImages = {
             ...layer.poseImages,
-            [poseInstruction]: poseImage
+            [poseInstruction]: newPoseImage
           }
           updated[currentOutfitIndex] = layer
           return updated
         })
+        
+        console.log('📝 Updating modelFileName from:', modelFileName, 'to:', newPoseImage.fileName)
+        console.log('📋 Adding to poseImageFileNames:', newPoseImage.fileName)
+        
+        // Update modelFileName to current displayed pose image's filename
+        setModelFileName(newPoseImage.fileName)
+        
+        // Add new pose image filename to tracking array
+        setPoseImageFileNames(prev => {
+          const updated = [...prev, newPoseImage.fileName]
+          console.log('📊 Updated poseImageFileNames array:', updated)
+          return updated
+        })
+
+        // Add generated pose image to the gallery
+        setGeneratedPoseImages(prev => {
+          const exists = prev.some(img => img.poseInstruction === poseInstruction)
+          if (exists) {
+            return prev.map(img =>
+              img.poseInstruction === poseInstruction
+                ? { ...img, imageUrl: newPoseImage.url }
+                : img
+            )
+          }
+          return [...prev, { poseInstruction, imageUrl: newPoseImage.url }]
+        })
+        
+        console.log('✅ Pose variation complete for:', poseInstruction)
       } catch (err) {
         setError(getFriendlyErrorMessage(err, t('tryOn.errors.changePoseFailed')))
         setCurrentPoseIndex(previousPoseIndex)
@@ -574,12 +712,26 @@ const TryOnComponent: React.FC = () => {
         })
         .filter((id): id is number => id !== null)
 
+      // Collect all filenames from poseImages in the current outfit layer
+      const currentLayer = outfitHistory[currentOutfitIndex]
+      const allModelFileNames: string[] = []
+      if (currentLayer && Object.keys(currentLayer.poseImages).length > 0) {
+        Object.values(currentLayer.poseImages).forEach(poseImage => {
+          if (poseImage.fileName && !allModelFileNames.includes(poseImage.fileName)) {
+            allModelFileNames.push(poseImage.fileName)
+          }
+        })
+      }
+
+      console.log('💾 Saving outfit with modelFileName array:', allModelFileNames)
+
       await workshopService.saveTryOnOutfit({
         HistoryBoardId: currentHistoryBoardId,
         Name: outfitName || undefined,
         Comment: outfitComment || undefined,
         Seasons: selectedSeasons.length ? selectedSeasons : undefined,
         IsFavorite: outfitIsFavorite,
+        modelFileName: allModelFileNames.length ? allModelFileNames : undefined,
         ClothingItemIds: clothingItemIds.length ? clothingItemIds : undefined
       })
 
@@ -851,30 +1003,113 @@ const TryOnComponent: React.FC = () => {
                       overflow: 'hidden',
                       borderRight: '1px solid',
                       borderColor: 'divider',
-                      pr: 2
+                      pr: 2,
+                      gap: 2
                     }}
                   >
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                      <Typography variant='h6' fontWeight={600}>
-                        {t('tryOn.outfitStack')}
-                      </Typography>
-                      {outfitStackCount > 0 && (
-                        <Badge badgeContent={outfitStackCount} color='primary'>
-                          <Box />
-                        </Badge>
-                      )}
+                    {/* Outfit Stack Section - Top Half */}
+                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                        <Typography variant='h6' fontWeight={600}>
+                          {t('tryOn.outfitStack')}
+                        </Typography>
+                        {outfitStackCount > 0 && (
+                          <Badge badgeContent={outfitStackCount} color='primary'>
+                            <Box />
+                          </Badge>
+                        )}
+                      </Box>
+                      <Box sx={{ overflowY: 'auto', flex: 1 }}>
+                        <OutfitStack
+                          outfitHistory={activeOutfitLayers}
+                          onRemoveGarment={handleRemoveGarment}
+                          onResetOutfit={handleResetOutfit}
+                          pendingGarments={pendingGarments}
+                          selectedOutfit={selectedOutfit}
+                          onRemovePendingGarment={handleRemovePendingGarment}
+                          onRemoveOutfit={() => setSelectedOutfit(null)}
+                        />
+                      </Box>
                     </Box>
-                    <Box sx={{ overflowY: 'auto', flex: 1 }}>
-                      <OutfitStack
-                        outfitHistory={activeOutfitLayers}
-                        onRemoveGarment={handleRemoveGarment}
-                        onResetOutfit={handleResetOutfit}
-                        pendingGarments={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                        onRemovePendingGarment={handleRemovePendingGarment}
-                        onRemoveOutfit={() => setSelectedOutfit(null)}
-                      />
-                    </Box>
+
+                    {/* Pose Images Section - Bottom Half */}
+                    {generatedPoseImages.length > 0 && (
+                      <Box
+                        sx={{
+                          flex: 1,
+                          flexDirection: 'column',
+                          overflow: 'hidden',
+                          minHeight: 0,
+                          borderTop: '1px solid',
+                          borderColor: 'divider',
+                          pt: 2,
+                          width: '100%',
+                          maxWidth: '100%'
+                        }}
+                      >
+                        <Typography variant='h6' fontWeight={600} sx={{ mb: 2, flexShrink: 0 }}>
+                          {t('tryOn.poseGallery.title') || 'Generated Poses'}
+                        </Typography>
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(2, 1fr)',
+                            gap: 1.5,
+                            flex: 1,
+                            minHeight: 0,
+                            overflow: 'auto',
+                            maxWidth: '100%'
+                          }}
+                        >
+                          {generatedPoseImages.map((poseImg, index) => {
+                            const poseLabel = POSE_INSTRUCTIONS[POSE_INSTRUCTIONS.indexOf(poseImg.poseInstruction)]
+                            const key = POSE_INSTRUCTIONS.indexOf(poseImg.poseInstruction)
+                            const t_key = key >= 0 ? `tryOn.poses.${poseLabel?.toLowerCase()}` : poseImg.poseInstruction
+
+                            return (
+                              <Box
+                                key={`pose-${index}`}
+                                onClick={() => setEnlargedImage(poseImg.imageUrl)}
+                                sx={{
+                                  cursor: 'pointer',
+                                  borderRadius: 1,
+                                  overflow: 'hidden',
+                                  border: '1px solid',
+                                  borderColor: 'divider',
+                                  bgcolor: 'action.hover',
+                                  transition: 'all 0.3s ease',
+                                  aspectRatio: '1/1',
+                                  minWidth: 0,
+                                  minHeight: 0,
+                                  '&:hover': {
+                                    transform: 'scale(1.05)',
+                                    boxShadow: 2,
+                                    borderColor: 'primary.main'
+                                  }
+                                }}
+                              >
+                                <Box
+                                  component='img'
+                                  src={poseImg.imageUrl}
+                                  alt={poseImg.poseInstruction}
+                                  sx={{
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'cover'
+                                  }}
+                                  onError={(e) => {
+                                    const img = e.target as HTMLImageElement
+                                    if (!img.src.includes('/placeholder.png')) {
+                                      img.src = '/placeholder.png'
+                                    }
+                                  }}
+                                />
+                              </Box>
+                            )
+                          })}
+                        </Box>
+                      </Box>
+                    )}
                   </Box>
                   <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <Typography variant='h6' fontWeight={600} sx={{ mb: 2 }}>

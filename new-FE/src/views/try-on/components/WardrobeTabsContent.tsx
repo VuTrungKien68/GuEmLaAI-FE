@@ -10,17 +10,18 @@ import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import Stack from '@mui/material/Stack'
 import CircularProgress from '@mui/material/CircularProgress'
-import { Item, Outfit } from '@/types/wardrobe.type'
-import { ClientApi } from '@/services/client-api.service'
+import Pagination from '@mui/material/Pagination'
+import { WardrobeItem, Outfit } from '@/types/wardrobe.type'
+import { wardrobeService } from '@/services/wardrobe.service'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 
 interface WardrobeTabsContentProps {
   userId?: number | string
-  onItemSelect?: (item: Item) => void
+  onItemSelect?: (item: WardrobeItem) => void
   onOutfitSelect?: (outfit: Outfit) => void
   showUploadButton?: boolean
   compactMode?: boolean
-  selectedItems?: Item[]
+  selectedItems?: WardrobeItem[]
   selectedOutfit?: Outfit | null
 }
 
@@ -36,35 +37,39 @@ export default function WardrobeTabsContent({
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<0 | 1>(0)
   const [searchQuery, setSearchQuery] = useState('')
-  const [items, setItems] = useState<Item[]>([])
+  const [items, setItems] = useState<WardrobeItem[]>([])
   const [outfits, setOutfits] = useState<Outfit[]>([])
   const [loading, setLoading] = useState(true)
+  
+  // Pagination states
+  const [itemsPage, setItemsPage] = useState(1)
+  const [itemsTotalPages, setItemsTotalPages] = useState(1)
+  const [outfitsPage, setOutfitsPage] = useState(1)
+  const [outfitsTotalPages, setOutfitsTotalPages] = useState(1)
+  const pageSize = 12
 
   useEffect(() => {
     if (userId) {
-      fetchItems()
-      fetchOutfits()
+      fetchItems(1)
+      fetchOutfits(1)
     } else {
       setLoading(false)
     }
   }, [userId])
 
-  const extractList = <T,>(payload: unknown): T[] => {
-    if (Array.isArray(payload)) return payload
-    if (payload && typeof payload === 'object') {
-      const nested = (payload as { data?: unknown }).data
-      if (Array.isArray(nested)) return nested as T[]
-    }
-    return []
-  }
-
-  const fetchItems = async () => {
+  const fetchItems = async (page: number = 1) => {
     if (!userId) return
     try {
       setLoading(true)
-      const response = await ClientApi.get<{ data?: Item[] } | Item[]>(`/Item/${userId}/items`)
-      const data = response.getRaw().data
-      setItems(extractList<Item>(data))
+      const response = await wardrobeService.getUserItems(Number(userId), page, pageSize)
+      
+      if (response?.data) {
+        setItems(response.data)
+        setItemsPage(response.pagination?.currentPage || 1)
+        setItemsTotalPages(response.pagination?.totalPages || 1)
+      } else {
+        setItems([])
+      }
     } catch (err) {
       console.error('Error fetching items:', err)
       setItems([])
@@ -73,12 +78,18 @@ export default function WardrobeTabsContent({
     }
   }
 
-  const fetchOutfits = async () => {
+  const fetchOutfits = async (page: number = 1) => {
     if (!userId) return
     try {
-      const response = await ClientApi.get<{ data?: Outfit[] } | Outfit[]>(`/Outfit/${userId}/outfits`)
-      const data = response.getRaw().data
-      setOutfits(extractList<Outfit>(data))
+      const response = await wardrobeService.getUserOutfits(Number(userId), page, pageSize)
+      
+      if (response?.data) {
+        setOutfits(response.data)
+        setOutfitsPage(response.pagination?.currentPage || 1)
+        setOutfitsTotalPages(response.pagination?.totalPages || 1)
+      } else {
+        setOutfits([])
+      }
     } catch (err) {
       console.error('Error fetching outfits:', err)
       setOutfits([])
@@ -126,7 +137,7 @@ export default function WardrobeTabsContent({
       />
 
       {/* Content */}
-      <Box sx={{ flex: 1, overflow: 'auto' }}>
+      <Box sx={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 8 }}>
             <CircularProgress />
@@ -136,8 +147,10 @@ export default function WardrobeTabsContent({
             {activeTab === 0 && (
               <>
                 {filteredItems.length > 0 ? (
-                  <Stack spacing={1.5}>
-                    {filteredItems.map((item) => {
+                  <>
+                    <Box sx={{ flex: 1, overflow: 'auto' }}>
+                      <Stack spacing={1.5}>
+                        {filteredItems.map((item) => {
                       const isSelected = selectedItems.some((s) => s.id === item.id)
                       return (
                         <Box
@@ -179,7 +192,20 @@ export default function WardrobeTabsContent({
                         </Box>
                       )
                     })}
-                  </Stack>
+                      </Stack>
+                    </Box>
+                    {/* Items Pagination */}
+                    {itemsTotalPages > 1 && (
+                      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2, pt: 2, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
+                        <Pagination
+                          count={itemsTotalPages}
+                          page={itemsPage}
+                          onChange={(_, page) => fetchItems(page)}
+                          size='small'
+                        />
+                      </Box>
+                    )}
+                  </>
                 ) : (
                   <Box sx={{ textAlign: 'center', py: 8 }}>
                     <Typography variant='h6' color='text.secondary'>
@@ -193,8 +219,10 @@ export default function WardrobeTabsContent({
             {activeTab === 1 && (
               <>
                 {filteredOutfits.length > 0 ? (
-                  <Stack spacing={1.5}>
-                    {filteredOutfits.map((outfit) => {
+                  <>
+                    <Box sx={{ flex: 1, overflow: 'auto' }}>
+                      <Stack spacing={1.5}>
+                        {filteredOutfits.map((outfit) => {
                       const isSelected = selectedOutfit?.id === outfit.id
                       return (
                         <Box
@@ -234,7 +262,20 @@ export default function WardrobeTabsContent({
                         </Box>
                       )
                     })}
-                  </Stack>
+                      </Stack>
+                    </Box>
+                    {/* Outfits Pagination */}
+                    {outfitsTotalPages > 1 && (
+                      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2, pt: 2, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
+                        <Pagination
+                          count={outfitsTotalPages}
+                          page={outfitsPage}
+                          onChange={(_, page) => fetchOutfits(page)}
+                          size='small'
+                        />
+                      </Box>
+                    )}
+                  </>
                 ) : (
                   <Box sx={{ textAlign: 'center', py: 8 }}>
                     <Typography variant='h6' color='text.secondary'>

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -12,9 +12,8 @@ import Typography from '@mui/material/Typography'
 import Grid from '@mui/material/Grid'
 import Chip from '@mui/material/Chip'
 import IconButton from '@mui/material/IconButton'
-import CircularProgress from '@mui/material/CircularProgress'
 import { useTheme } from '@mui/material/styles'
-import type { Outfit, WardrobeItem } from '@/types/wardrobe.type'
+import type { Outfit, ItemData } from '@/types/wardrobe.type'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import { loadItemData, getCategoryVietnameseName } from '@/utils/itemData'
 import { wardrobeService } from '@/services/wardrobe.service'
@@ -24,7 +23,6 @@ interface OutfitDetailModalProps {
   open: boolean
   onClose: () => void
   outfit: Outfit | null
-  items: WardrobeItem[]
   loading?: boolean
   onDeleteSuccess?: (outfitId: number) => void
 }
@@ -33,7 +31,6 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
   open,
   onClose,
   outfit,
-  items,
   loading = false,
   onDeleteSuccess
 }) => {
@@ -42,8 +39,12 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
   const { t } = useTranslation()
   const [itemMetadata, setItemMetadata] = useState<any | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [currentImageIndex, setCurrentImageIndex] = useState(0)
 
-  useEffect(() => {
+  // Only use pose images for carousel
+  const allImages = outfit?.poseImages || []
+
+  React.useEffect(() => {
     loadItemData()
       .then(setItemMetadata)
       .catch(error => {
@@ -51,10 +52,10 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
       })
   }, [])
 
-  const resolveCategoryName = (category: string) => {
-    if (!itemMetadata) return category
+  const resolveCategoryName = (categoryCode: string) => {
+    if (!itemMetadata) return categoryCode
 
-    return getCategoryVietnameseName(itemMetadata, category)
+    return getCategoryVietnameseName(itemMetadata, categoryCode)
   }
 
   if (!outfit) return null
@@ -95,199 +96,288 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
       </DialogTitle>
 
       <DialogContent>
-        {/* Preview Image */}
+        {/* Carousel - Main Image + Pose Images */}
         <Box sx={{ mb: 3 }}>
-          <Box
-            sx={{
-              position: 'relative',
-              borderRadius: 3,
-              overflow: 'hidden',
-              border: theme => `1px solid ${theme.palette.divider}`,
-              bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)',
-              minHeight: 320
-            }}
-          >
-            {outfit.imageUrl ? (
-              <Box
-                component='img'
-                src={outfit.imageUrl}
-                alt={outfit.name || 'Outfit'}
-                sx={{
-                  width: '100%',
-                  display: 'block',
-                  objectFit: 'contain',
-                  maxHeight: 480,
-                  transition: 'opacity 0.3s ease',
-                  opacity: loading ? 0.35 : 1
-                }}
-              />
-            ) : (
-              <Box
-                sx={{
-                  width: '100%',
-                  aspectRatio: '1/1',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                <Typography variant='body2' color='text.secondary'>
-                  {t('tryOn.wardrobe.noItems')}
-                </Typography>
-              </Box>
-            )}
-
-            {loading && (
-              <Box
-                sx={{
-                  position: 'absolute',
-                  inset: 0,
-                  zIndex: 2,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 1,
-                  backdropFilter: 'blur(4px)',
-                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(10,10,15,0.65)' : 'rgba(255,255,255,0.7)',
-                  color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.text.primary
-                }}
-              >
-                <CircularProgress color='inherit' />
-                <Typography variant='body2' fontWeight={600} textAlign='center'>
-                  {t('tryOn.wardrobe.modals.outfitDetail.loading')}
-                </Typography>
-              </Box>
-            )}
-
-            {/* Edit Button */}
-            <Button
-              variant='contained'
-              startIcon={<i className='tabler-pencil' />}
-              onClick={handleEdit}
+          {allImages.length > 0 ? (
+            <Box
               sx={{
-                position: 'absolute',
-                top: 16,
-                right: 16,
-                display: { xs: 'flex', md: 'none' }
+                position: 'relative',
+                borderRadius: 3,
+                overflow: 'hidden',
+                border: `1px solid ${theme.palette.divider}`,
+                bgcolor:
+                  theme.palette.mode === 'dark'
+                    ? 'rgba(255,255,255,0.04)'
+                    : 'rgba(15,23,42,0.04)',
+                minHeight: 400,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
             >
-              {t('tryOn.wardrobe.modals.outfitDetail.edit')}
-            </Button>
-          </Box>
+              {/* Main Carousel Image */}
+              <Box
+                component='img'
+                src={allImages[currentImageIndex]}
+                alt={`Outfit image ${currentImageIndex + 1}`}
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  maxHeight: 500
+                }}
+                onError={(e) => {
+                  const img = e.target as HTMLImageElement
+                  if (!img.src.includes('/placeholder.png')) {
+                    img.src = '/placeholder.png'
+                  }
+                }}
+              />
 
-          {/* Outfit Details */}
-          <Box sx={{ mb: 3 }}>
-            {outfit.comment && (
-              <Box sx={{ mb: 2 }}>
-                <Typography variant='subtitle2' gutterBottom>
-                  {t('tryOn.wardrobe.modals.outfitDetail.comment')}
-                </Typography>
-                <Typography variant='body2' color='text.secondary'>
-                  {outfit.comment}
-                </Typography>
-              </Box>
-            )}
-
-            <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-              {outfit.isFavorite && (
-                <Chip
-                  icon={<i className='tabler-heart-filled' />}
-                  label={t('tryOn.wardrobe.modals.outfitDetail.favorite')}
-                  color='error'
-                  size='small'
-                />
+              {/* Previous Button */}
+              {allImages.length > 1 && (
+                <IconButton
+                  onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? allImages.length - 1 : prev - 1))}
+                  sx={{
+                    position: 'absolute',
+                    left: 16,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    bgcolor: 'rgba(0,0,0,0.4)',
+                    color: 'white',
+                    '&:hover': {
+                      bgcolor: 'rgba(0,0,0,0.6)'
+                    }
+                  }}
+                >
+                  <i className='tabler-chevron-left' />
+                </IconButton>
               )}
-              {outfit.isPublic && (
-                <Chip
-                  icon={<i className='tabler-world' />}
-                  label={t('tryOn.wardrobe.modals.outfitDetail.public')}
-                  color='primary'
-                  size='small'
-                />
+
+              {/* Next Button */}
+              {allImages.length > 1 && (
+                <IconButton
+                  onClick={() => setCurrentImageIndex((prev) => (prev === allImages.length - 1 ? 0 : prev + 1))}
+                  sx={{
+                    position: 'absolute',
+                    right: 16,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    bgcolor: 'rgba(0,0,0,0.4)',
+                    color: 'white',
+                    '&:hover': {
+                      bgcolor: 'rgba(0,0,0,0.6)'
+                    }
+                  }}
+                >
+                  <i className='tabler-chevron-right' />
+                </IconButton>
+              )}
+
+              {/* Image Counter */}
+              {allImages.length > 1 && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 16,
+                    right: 16,
+                    bgcolor: 'rgba(0,0,0,0.5)',
+                    color: 'white',
+                    px: 2,
+                    py: 1,
+                    borderRadius: 2,
+                    fontSize: '0.875rem'
+                  }}
+                >
+                  {currentImageIndex + 1} / {allImages.length}
+                </Box>
               )}
             </Box>
-
-            <Typography variant='caption' color='text.secondary'>
-              {t('tryOn.wardrobe.modals.outfitDetail.created')}: {new Date(outfit.createdAt).toLocaleDateString()}
-            </Typography>
-          </Box>
-
-          {/* Items in Outfit */}
-          {outfit.itemIds && outfit.itemIds.length > 0 && (
-            <Box sx={{ mt: 3, pt: 3, borderTop: 1, borderColor: 'divider' }}>
-              <Typography variant='subtitle2' gutterBottom sx={{ mb: 2 }}>
-                {t('tryOn.wardrobe.modals.outfitDetail.itemsInOutfit')} ({outfit.itemIds.length})
+          ) : (
+            <Box
+              sx={{
+                borderRadius: 3,
+                overflow: 'hidden',
+                border: `1px solid ${theme.palette.divider}`,
+                bgcolor:
+                  theme.palette.mode === 'dark'
+                    ? 'rgba(255,255,255,0.04)'
+                    : 'rgba(15,23,42,0.04)',
+                minHeight: 320,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <Typography variant='body2' color='text.secondary'>
+                {t('tryOn.wardrobe.noItems')}
               </Typography>
-              <Grid container spacing={2}>
-                {outfit.itemIds.map((itemId: string | number) => {
-                  const matchedItem = items.find(item => item.id === parseInt(itemId.toString()))
+            </Box>
+          )}
 
-                  if (!matchedItem) return null
-
-                  return (
-                    <Grid item xs={6} sm={4} md={3} key={itemId}>
-                      <Box
-                        sx={{
-                          cursor: 'pointer',
-                          '&:hover': { opacity: 0.92 }
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            aspectRatio: '1/1',
-                            borderRadius: 2,
-                            overflow: 'hidden',
-                            mb: 1,
-                            border: `1px solid ${theme.palette.divider}`,
-                            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: theme.palette.mode === 'dark' ? 6 : 2
-                          }}
-                        >
-                          {matchedItem.imageUrl ? (
-                            <Box
-                              component='img'
-                              src={matchedItem.imageUrl}
-                              alt={matchedItem.categoryName}
-                              sx={{
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'cover'
-                              }}
-                            />
-                          ) : (
-                            <Box
-                              sx={{
-                                width: '100%',
-                                height: '100%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center'
-                              }}
-                            >
-                              <Typography variant='caption' color='text.secondary'>
-                                No Image
-                              </Typography>
-                            </Box>
-                          )}
-                        </Box>
-                        <Typography variant='body2' noWrap sx={{ fontWeight: 600, color: 'text.primary' }}>
-                          {matchedItem.comment || resolveCategoryName(matchedItem.categoryName)}
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary' noWrap>
-                          {resolveCategoryName(matchedItem.categoryName)}
-                        </Typography>
-                      </Box>
-                    </Grid>
-                  )
-                })}
-              </Grid>
+          {/* Thumbnail Strip - Centered and Flexible */}
+          {allImages.length > 1 && (
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 1,
+                mt: 2,
+                pb: 1,
+                justifyContent: 'center',
+                flexWrap: 'wrap'
+              }}
+            >
+              {allImages.map((imageUrl, index) => (
+                <Box
+                  key={index}
+                  onClick={() => setCurrentImageIndex(index)}
+                  sx={{
+                    width: { xs: 70, sm: 80 },
+                    height: { xs: 70, sm: 80 },
+                    borderRadius: 1,
+                    overflow: 'hidden',
+                    border: `2px solid ${index === currentImageIndex ? theme.palette.primary.main : theme.palette.divider}`,
+                    cursor: 'pointer',
+                    opacity: index === currentImageIndex ? 1 : 0.6,
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      opacity: 1
+                    }
+                  }}
+                >
+                  <Box
+                    component='img'
+                    src={imageUrl}
+                    alt={`Thumbnail ${index + 1}`}
+                    sx={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover'
+                    }}
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement
+                      if (!img.src.includes('/placeholder.png')) {
+                        img.src = '/placeholder.png'
+                      }
+                    }}
+                  />
+                </Box>
+              ))}
             </Box>
           )}
         </Box>
+
+        {/* Outfit Details */}
+        <Box sx={{ mb: 3 }}>
+          {outfit.comment && (
+            <Box sx={{ mb: 2 }}>
+              <Typography variant='subtitle2' gutterBottom>
+                {t('tryOn.wardrobe.modals.outfitDetail.comment')}
+              </Typography>
+              <Typography variant='body2' color='text.secondary'>
+                {outfit.comment}
+              </Typography>
+            </Box>
+          )}
+
+          <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
+            {outfit.isFavorite && (
+              <Chip
+                icon={<i className='tabler-heart-filled' />}
+                label={t('tryOn.wardrobe.modals.outfitDetail.favorite')}
+                color='error'
+                size='small'
+              />
+            )}
+            {outfit.isPublic && (
+              <Chip
+                icon={<i className='tabler-world' />}
+                label={t('tryOn.wardrobe.modals.outfitDetail.public')}
+                color='primary'
+                size='small'
+              />
+            )}
+          </Box>
+
+          <Typography variant='caption' color='text.secondary'>
+            {t('tryOn.wardrobe.modals.outfitDetail.created')}: {new Date(outfit.createdAt).toLocaleDateString()}
+          </Typography>
+        </Box>
+
+        {/* Items in Outfit */}
+        {outfit.itemImages && outfit.itemImages.length > 0 && (
+          <Box sx={{ mt: 3, pt: 3, borderTop: 1, borderColor: 'divider' }}>
+            <Typography variant='subtitle2' gutterBottom sx={{ mb: 2 }}>
+              {t('tryOn.wardrobe.modals.outfitDetail.itemsInOutfit')} ({outfit.itemImages.length})
+            </Typography>
+            <Grid container spacing={2}>
+              {outfit.itemImages.map((item: ItemData) => (
+                <Grid item xs={6} sm={4} md={3} key={`item-${item.id}`}>
+                  <Box
+                    sx={{
+                      cursor: 'pointer',
+                      '&:hover': { opacity: 0.92 }
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        aspectRatio: '1/1',
+                        borderRadius: 2,
+                        overflow: 'hidden',
+                        mb: 1,
+                        border: `1px solid ${theme.palette.divider}`,
+                        bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: theme.palette.mode === 'dark' ? 6 : 2
+                      }}
+                    >
+                      {item.imageUrl ? (
+                        <Box
+                          component='img'
+                          src={item.imageUrl}
+                          alt={item.name}
+                          sx={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                          onError={(e) => {
+                            const img = e.target as HTMLImageElement
+                            if (!img.src.includes('/placeholder.png')) {
+                              img.src = '/placeholder.png'
+                            }
+                          }}
+                        />
+                      ) : (
+                        <Box
+                          sx={{
+                            width: '100%',
+                            height: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}
+                        >
+                          <Typography variant='caption' color='text.secondary'>
+                            No Image
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                    <Typography variant='body2' noWrap sx={{ fontWeight: 600, color: 'text.primary' }}>
+                      {item.name}
+                    </Typography>
+                    <Typography variant='caption' color='text.secondary' noWrap>
+                      {resolveCategoryName(item.categoryCode)}
+                    </Typography>
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </Box>
+        )}
       </DialogContent>
 
       <DialogActions>
@@ -303,14 +393,14 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
         <Button onClick={onClose} variant='contained'>
           {t('tryOn.wardrobe.modals.outfitDetail.close')}
         </Button>
-        <Button
+        {/* <Button
           onClick={handleEdit}
           variant='outlined'
           startIcon={<i className='tabler-pencil' />}
           sx={{ display: { xs: 'none', md: 'flex' } }}
         >
           {t('tryOn.wardrobe.modals.outfitDetail.edit')}
-        </Button>
+        </Button> */}
       </DialogActions>
     </Dialog>
   )

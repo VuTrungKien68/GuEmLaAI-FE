@@ -53,6 +53,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const [colorData, setColorData] = useState<string[]>([])
   const [sizeData, setSizeData] = useState<string[]>([])
   const [seasonData, setSeasonData] = useState<string[]>([])
+  const [occasionData, setOccasionData] = useState<string[]>([])
 
   // Form states
   const [selectedCategory, setSelectedCategory] = useState('')
@@ -63,6 +64,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const [selectedSize, setSelectedSize] = useState(item.size || '')
   const [selectedColors, setSelectedColors] = useState<string[]>(item.itemColors || [])
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>(item.itemSeasons || [])
+  const [selectedOccasions, setSelectedOccasions] = useState<string[]>(item.itemOccasions || [])
   const [isFavorite, setIsFavorite] = useState(item.isFavorite)
   const [expandedCategories, setExpandedCategories] = useState<string[]>([])
 
@@ -81,6 +83,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
         setColorData(data.colors.map((c: any) => c.name))
         setSizeData(data.sizes.women)
         setSeasonData(data.seasons)
+        setOccasionData(data.occasions || [])
       } catch (error) {
         console.error('Failed to load item data:', error)
         showErrorToast(t('tryOn.wardrobe.addItem.errors.loadDataFailed') || 'Failed to load item data')
@@ -161,6 +164,17 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
     setSelectedSeasons((prev) => prev.filter((s) => s !== season))
   }
 
+  // Occasion handlers
+  const toggleOccasionSelection = (occasion: string) => {
+    setSelectedOccasions((prev) =>
+      prev.includes(occasion) ? prev.filter((o) => o !== occasion) : [...prev, occasion]
+    )
+  }
+
+  const removeOccasion = (occasion: string) => {
+    setSelectedOccasions((prev) => prev.filter((o) => o !== occasion))
+  }
+
   // Handle update
   const handleUpdate = async () => {
     if (!selectedCategoryCode || !selectedSize || !itemName.trim()) {
@@ -180,7 +194,8 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
         isFavorite,
         comment: itemName.trim(),
         colors: selectedColors.length > 0 ? selectedColors : undefined,
-        seasons: selectedSeasons.length > 0 ? selectedSeasons : undefined
+        seasons: selectedSeasons.length > 0 ? selectedSeasons : undefined,
+        occasions: selectedOccasions.length > 0 ? selectedOccasions : undefined
       })
 
       showSuccessToast(t('tryOn.wardrobe.editItem.success') || 'Item updated successfully!')
@@ -656,6 +671,77 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                   }}
                 >
                   {season}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
+
+        {/* Occasion Selection */}
+        {itemData && (
+          <FormControl fullWidth sx={{ mb: 3 }}>
+            <InputLabel
+              sx={{
+                color: theme.palette.text.primary,
+                fontWeight: 600,
+                '&.Mui-focused': {
+                  color: theme.palette.primary.main
+                }
+              }}
+            >
+              {t('tryOn.wardrobe.addItem.saveModal.occasions') || 'Occasions (Optional)'}
+            </InputLabel>
+            <Select
+              multiple
+              value={selectedOccasions}
+              onChange={(e) => {
+                const value = e.target.value as string[]
+                setSelectedOccasions(value)
+              }}
+              label={t('tryOn.wardrobe.addItem.saveModal.occasions') || 'Occasions (Optional)'}
+              sx={{
+                color: theme.palette.text.primary,
+                '& .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.divider
+                },
+                '&:hover .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main,
+                  borderWidth: 2
+                }
+              }}
+              renderValue={(selected) => (
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  {(selected as string[]).map((occasion) => (
+                    <Chip
+                      key={occasion}
+                      label={occasion}
+                      size="small"
+                      onDelete={() => removeOccasion(occasion)}
+                      deleteIcon={<i className="tabler-x" style={{ fontSize: 16 }} />}
+                      sx={{
+                        fontWeight: 600
+                      }}
+                    />
+                  ))}
+                </Box>
+              )}
+            >
+              {occasionData.map((occasion) => (
+                <MenuItem
+                  key={occasion}
+                  value={occasion}
+                  sx={{
+                    color: theme.palette.text.primary,
+                    fontWeight: 500,
+                    '&:hover': {
+                      bgcolor: theme.palette.action.hover
+                    }
+                  }}
+                >
+                  {occasion}
                 </MenuItem>
               ))}
             </Select>

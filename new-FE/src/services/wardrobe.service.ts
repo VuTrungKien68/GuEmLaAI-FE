@@ -144,8 +144,8 @@ class WardrobeService {
    */
   async getOutfit(outfitId: number): Promise<Outfit> {
     const response = await ClientApi.get<Outfit>(`/Outfit/${outfitId}`)
-
-    return response.getRaw().data
+    const rawResponse = response.getRaw()
+    return rawResponse.data
   }
 
   /**
@@ -329,7 +329,7 @@ class WardrobeService {
     if (!imageBase64) {
       throw new Error(
         raw?.message ||
-          'No imageBase64 found in response. Please check the API response structure.'
+        'No imageBase64 found in response. Please check the API response structure.'
       )
     }
 
@@ -404,19 +404,19 @@ class WardrobeService {
    */
   async updateItem(itemId: number, data: UpdateItemRequest): Promise<WardrobeItem> {
     const formData = new FormData()
-    
+
     // Required fields - always append
     if (data.categoryName) formData.append('CategoryName', data.categoryName)
     if (data.size) formData.append('Size', data.size)
     if (data.isFavorite !== undefined) formData.append('IsFavorite', String(data.isFavorite))
-    
+
     // ItemName, Comment, and Description - use comment value
     if (data.comment !== undefined) {
       formData.append('ItemName', data.comment || '')
       formData.append('Comment', data.comment || '')
       formData.append('Description', data.comment || '')
     }
-    
+
     // Optional fields
     if (data.imageFile) formData.append('ImageFile', data.imageFile)
     if (data.isPublic !== undefined) formData.append('IsPublic', String(data.isPublic))
@@ -432,6 +432,13 @@ class WardrobeService {
     if (data.seasons && data.seasons.length > 0) {
       data.seasons.forEach((season) => {
         formData.append('Seasons', season)
+      })
+    }
+
+    // Add occasions as array (append multiple times)
+    if (data.occasions && data.occasions.length > 0) {
+      data.occasions.forEach((occasion) => {
+        formData.append('Occasions', occasion)
       })
     }
 

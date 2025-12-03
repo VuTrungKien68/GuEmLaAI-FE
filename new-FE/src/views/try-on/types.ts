@@ -4,9 +4,20 @@ export interface TryOnWardrobeItem {
   url: string
 }
 
+export interface PoseImage {
+  url: string // Presigned URL for display
+  fileName: string // Extracted filename (e.g., 'image.webp') for API calls
+}
+
 export interface OutfitLayer {
   garment: TryOnWardrobeItem | null
-  poseImages: Record<string, string>
+  poseImages: Record<string, PoseImage>
+}
+
+// Helper function to extract filename from presigned URL
+export const extractFileNameFromUrl = (url: string): string => {
+  if (!url) return ''
+  return url.split('/').pop()?.split('?')[0] || url
 }
 
 export interface HistoryBoardImage {
@@ -35,6 +46,7 @@ export interface SaveTryOnOutfitRequest {
   Comment?: string
   Seasons?: string[]
   IsFavorite?: boolean
+  modelFileName?: string[]
   ClothingItemIds?: number[]
 }
 

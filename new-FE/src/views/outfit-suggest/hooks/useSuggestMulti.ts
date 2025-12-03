@@ -1,8 +1,24 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ClientApi } from "@/services/client-api.service";
 import { showErrorToast } from "@/services/toast.service";
-import { workshopService } from "@/services/workshop.service";
 import { urlToBase64 } from "../utils/imageHelper";
+
+const GENERATION_MESSAGES = [
+  "Rendering your outfits - this can take a minute, please keep this tab open.",
+  "Generating try-on images, hang tight for 30-90 seconds.",
+  "Putting the looks together... thanks for waiting a bit.",
+  "Styling and rendering now. It may take a minute or so.",
+];
+
+const pickGenerationMessage = () =>
+  GENERATION_MESSAGES[Math.floor(Math.random() * GENERATION_MESSAGES.length)];
+
+interface WardrobeSnapshot {
+  wardrobe: any[];
+  lastModified?: string;
+  version?: string;
+  cachedAt?: number;
+}
 
 interface SuggestTask {
   id: string;
@@ -13,20 +29,111 @@ interface SuggestTask {
   thinkingDots: string;
   generatedImage: string[] | null;
   outfitDetails?: string[][];
+  outfitItemIds?: number[][];
   error?: string | null;
 }
+
+interface SuggestionResponse {
+  selected_ids: number[][] | string | any[];
+  suggestion?: string;
+}
+
+interface ProfileResponse {
+  modelPicture?: string | null;
+  modelPictureUrl?: string | null;
+}
+
+const getBackendUrl = () => {
+  const base = process.env.NEXT_PUBLIC_API_URL || "";
+  return base.endsWith("/") ? base.slice(0, -1) : base;
+};
+
+const getModelBackendUrl = () => {
+  const base = process.env.NEXT_PUBLIC_BACKEND_MODEL_URL || "";
+  return base.endsWith("/") ? base.slice(0, -1) : base;
+};
+
+const fetchWardrobeSnapshot = async (
+  userId: number,
+  token: string | null | undefined
+): Promise<WardrobeSnapshot> => {
+  if (typeof window === "undefined") {
+    throw new Error("Wardrobe cache is client-only.");
+  }
+
+  if (!token) {
+    throw new Error("Missing auth token");
+  }
+
+  const cachedKey = `wardrobe_${userId}`;
+  const cachedRaw = localStorage.getItem(cachedKey);
+  const cached: WardrobeSnapshot | null = cachedRaw ? JSON.parse(cachedRaw) : null;
+
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+  };
+  if (cached?.version) {
+    headers["If-None-Match"] = `W/"${cached.version}"`;
+  }
+
+  const wardrobeUrl = `${getBackendUrl()}/User/item-descriptions/${userId}/raw`;
+  const response = await fetch(wardrobeUrl, { method: "GET", headers });
+
+  if (response.status === 304 && cached) {
+    return cached;
+  }
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch wardrobe");
+  }
+
+  const data = await response.json();
+  const snapshot: WardrobeSnapshot = {
+    wardrobe: data?.wardrobe ?? [],
+    lastModified: data?.lastModified,
+    version: data?.version,
+    cachedAt: Date.now(),
+  };
+
+  localStorage.setItem(cachedKey, JSON.stringify(snapshot));
+  return snapshot;
+};
+
+const fetchModelImageUrl = async (token: string): Promise<{ url: string; fileName?: string }> => {
+  const profileRes = await ClientApi.get<ProfileResponse>("/UserProfile/profile", undefined, false);
+  const profileRaw = profileRes.getRaw();
+  const profile = profileRaw?.data || {};
+
+  // Prefer existing presigned URL
+  if (profile?.modelPictureUrl) {
+    return { url: profile.modelPictureUrl, fileName: profile.modelPicture || undefined };
+  }
+
+  const modelPictureName = profile?.modelPicture;
+  if (!modelPictureName) {
+    throw new Error("No model picture found. Please upload one before using try-on.");
+  }
+
+  // Get presigned URL for the stored model picture name
+  const presignRes = await ClientApi.get<{ url: string }>(
+    `/Wasabi/presigned-url/${modelPictureName}?folder=items`,
+    undefined,
+    false
+  );
+  const presignRaw = presignRes.getRaw();
+  const presignedUrl = presignRaw?.data?.url;
+
+  if (!presignRaw?.success || !presignedUrl) {
+    throw new Error("Failed to load model picture. Please re-upload it and try again.");
+  }
+
+  return { url: presignedUrl, fileName: modelPictureName };
+};
 
 export function useSuggestMulti() {
   const [tasks, setTasks] = useState<SuggestTask[]>([]);
 
-  const clearTasks = () => {
-    setTasks([]);
-  };
-
-  const updateTask = (id: string, data: Partial<SuggestTask>) =>
-    setTasks(prev =>
-      prev.map(task => (task.id === id ? { ...task, ...data } : task))
-    );
+  const clearTasks = () => setTasks([]);
 
   // Animate "Thinking..." dots
   useEffect(() => {
@@ -45,6 +152,7 @@ export function useSuggestMulti() {
         }, 500);
       }
     });
+
     return () => {
       Object.values(intervals).forEach(clearInterval);
     };
@@ -52,9 +160,13 @@ export function useSuggestMulti() {
 
   const handleSend = async (query: string) => {
     if (!query.trim()) return;
-    const id = crypto.randomUUID();
 
-    // Create new task
+    const id = crypto.randomUUID();
+    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+    const userRaw = typeof window !== "undefined" ? localStorage.getItem("user") : null;
+    const user = userRaw ? JSON.parse(userRaw) : null;
+    const userId = user?.id ?? user?.userId;
+
     setTasks((prev) => [
       ...prev,
       {
@@ -66,203 +178,198 @@ export function useSuggestMulti() {
         thinkingDots: "",
         generatedImage: null,
         outfitDetails: [],
+        outfitItemIds: [],
         error: null,
       },
     ]);
 
-    // Define the response type for suggestion
-    interface SuggestionResponse {
-      selected_ids: number[][] | string | any[];
-      suggestion?: string;
-    }
+    try {
+      if (!userId) {
+        throw new Error("Please login again to use wardrobe suggestions.");
+      }
 
-    // 1️⃣ Ask Model Backend to suggest outfit items
-    const res = await ClientApi.post<SuggestionResponse>('/suggest-outfit', { query });
+      if (!token) {
+        throw new Error("Missing auth token. Please login again.");
+      }
 
-    res.onSuccess(async (data) => {
-      try {
-        let outfitSets: number[][] = [];
+      const wardrobeSnapshot = await fetchWardrobeSnapshot(userId, token);
 
-        if (Array.isArray(data.selected_ids)) {
-          outfitSets = data.selected_ids.map((set: any) => {
-            if (typeof set === "string") {
-              try {
-                const parsed = JSON.parse(set);
-                return Array.isArray(parsed) ? parsed.map(Number) : [];
-              } catch {
-                return [];
-              }
-            } else if (Array.isArray(set)) {
-              return set.map(Number);
-            } else {
+      const suggestionRes = await ClientApi.post<SuggestionResponse>(
+        `${getModelBackendUrl()}/suggest-outfit`,
+        {
+          query,
+          wardrobe: wardrobeSnapshot?.wardrobe,
+          wardrobe_version: wardrobeSnapshot?.version,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const suggestionRaw = suggestionRes.getRaw();
+      if (!suggestionRaw?.success || !suggestionRaw.data) {
+        throw new Error(suggestionRaw?.message || "Failed to get suggestions");
+      }
+
+      const data = suggestionRaw.data;
+      let outfitSets: number[][] = [];
+
+      if (Array.isArray(data.selected_ids)) {
+        outfitSets = data.selected_ids.map((set: any) => {
+          if (typeof set === "string") {
+            try {
+              const parsed = JSON.parse(set);
+              return Array.isArray(parsed) ? parsed.map(Number) : [];
+            } catch {
               return [];
             }
-          });
-        } else if (typeof data.selected_ids === "string") {
-          try {
-            const parsed = JSON.parse(data.selected_ids);
-            outfitSets = Array.isArray(parsed)
-              ? parsed.map((set: any) =>
-                Array.isArray(set) ? set.map(Number) : []
-              )
-              : [];
-          } catch {
-            console.warn("⚠️ Could not parse selected_ids string");
+          } else if (Array.isArray(set)) {
+            return set.map(Number);
           }
-        }
-
-        if ((!outfitSets.length || !outfitSets[0].length) && data.suggestion) {
-          setTasks((prev) =>
-            prev.map((t) =>
-              t.id === id
-                ? {
-                  ...t,
-                  isLoading: false,
-                  statusLabel: data.suggestion || "No suggestion provided",
-                  generatedImage: null,
-                }
-                : t
-            )
-          );
-          return;
-        }
-
-        if (!outfitSets.length || !outfitSets[0].length) {
-          throw new Error("No matching outfits found.");
-        }
-
-        // Get Model Image
-        const modelImageName = "7621e3b2-0fec-48c1-81a4-b5e26008cb20.jpg";
-        // Using ClientApi to get presigned URL
-        const modelUrlRes = await ClientApi.get<{ url: string }>(`/Wasabi/presigned-url/${modelImageName}`);
-        const modelImageUrl = modelUrlRes.getRaw().data?.url;
-
-        if (!modelImageUrl) throw new Error("Failed to get model image URL");
-
-        const originalModelBase64 = await urlToBase64(modelImageUrl);
-        let enhancedModelBase64 = originalModelBase64;
-
+          return [];
+        });
+      } else if (typeof data.selected_ids === "string") {
         try {
-          const enhanceData = await workshopService.generateModelEnhancement({
-            Images: [`data:image/jpeg;base64,${originalModelBase64}`]
-          });
-
-          if (enhanceData?.imageBase64) {
-            enhancedModelBase64 = enhanceData.imageBase64;
-          }
-        } catch (enhanceErr) {
-          console.warn("Unable to enhance model image, using original.", enhanceErr);
+          const parsed = JSON.parse(data.selected_ids);
+          outfitSets = Array.isArray(parsed)
+            ? parsed.map((set: any) => (Array.isArray(set) ? set.map(Number) : []))
+            : [];
+        } catch {
+          console.warn("Could not parse selected_ids string");
         }
+      }
 
-        // 2️⃣ Fetch the corresponding item image URLs
-        const allItemIds = [...new Set(outfitSets.flat())];
-
-        const imagePromises = [
-          Promise.resolve(modelImageUrl),
-          ...allItemIds.map(async (itemId: number) => {
-            const itemRes = await ClientApi.get<{ imageUrl: string }>(`/Item/${itemId}`);
-            return itemRes.getRaw().data?.imageUrl;
-          }),
-        ];
-        const urls = await Promise.all(imagePromises);
-
-        const itemUrls = urls.slice(1);
-
-        const outfitImageSets = outfitSets.map((set) =>
-          set.map((itemId) => itemUrls[allItemIds.indexOf(itemId)])
-        );
-
-        // 4️⃣ Convert each outfit + model → base64 and call Gemini Try-On in parallel
-        const totalStart = performance.now();
-
+      if ((!outfitSets.length || !outfitSets[0]?.length) && data.suggestion) {
         setTasks((prev) =>
           prev.map((t) =>
             t.id === id
-              ? { ...t, statusLabel: `Generating images...` }
+              ? {
+                ...t,
+                isLoading: false,
+                statusLabel: data.suggestion || "No suggestion provided",
+                generatedImage: null,
+              }
               : t
           )
         );
+        return;
+      }
 
-        const tryOnPromises = outfitImageSets.map(async (set, index) => {
-          const start = performance.now();
-          try {
-            const garmentBase64s = await Promise.all(set.map(async (url) => {
-              if (!url) return "";
-              return await urlToBase64(url);
-            }));
-            const base64Images = [enhancedModelBase64, ...garmentBase64s.filter(Boolean)];
+      if (!outfitSets.length || !outfitSets[0]?.length) {
+        throw new Error("No matching outfits found.");
+      }
 
-            const tryOnRes = await ClientApi.post<{ imageUrl: string }>('/Workshop/multiTryOn', {
+      const modelImage = await fetchModelImageUrl(token);
+      const originalModelBase64 = await urlToBase64(modelImage.url);
+      const enhancedModelBase64 = originalModelBase64;
+
+      const allItemIds = [...new Set(outfitSets.flat())];
+      const imagePromises = [
+        Promise.resolve(modelImage.url),
+        ...allItemIds.map(async (itemId: number) => {
+          const itemRes = await ClientApi.get<{ imageUrl: string }>(`/Item/${itemId}`);
+          return itemRes.getRaw().data?.imageUrl;
+        }),
+      ];
+
+      const urls = await Promise.all(imagePromises);
+      const itemUrls = urls.slice(1);
+
+      const outfitImageSets = outfitSets.map((set) =>
+        set.map((itemId) => itemUrls[allItemIds.indexOf(itemId)])
+      );
+
+      const totalStart = performance.now();
+
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id ? { ...t, statusLabel: pickGenerationMessage() } : t
+        )
+      );
+
+      const tryOnPromises = outfitImageSets.map(async (set, index) => {
+        const start = performance.now();
+        try {
+          const garmentBase64s = await Promise.all(
+            set.map(async (url) => (url ? urlToBase64(url) : ""))
+          );
+          const base64Images = [enhancedModelBase64, ...garmentBase64s.filter(Boolean)];
+
+          const tryOnRes = await ClientApi.post<{ imageUrl: string }>(
+            "/Workshop/multiTryOn",
+            {
               Images: base64Images,
+              clothingItemIds: outfitSets[index],
               Output: {
                 PreferredFormat: "image/png",
                 TransparentBackground: false,
-                BackgroundColor: "white"
-              }
-            });
+                BackgroundColor: "white",
+              },
+            }
+          );
 
-            const end = performance.now();
-            const duration = ((end - start) / 1000).toFixed(2);
+          const tryOnRaw = tryOnRes.getRaw();
+          const tryOnData = tryOnRaw?.data;
 
-            const tryOnData = tryOnRes.getRaw().data;
-            return tryOnData?.imageUrl;
-          } catch (error) {
-            console.error(`❌ Try-on ${index + 1} error:`, error);
-            return null;
+          if (!tryOnRaw?.success || !tryOnData?.imageUrl) {
+            throw new Error(tryOnRaw?.message || `Try-on ${index + 1} failed`);
           }
-        });
 
-        const tryOnResults = await Promise.all(tryOnPromises);
-        const totalEnd = performance.now();
-        const totalDuration = ((totalEnd - totalStart) / 1000).toFixed(2);
+          const end = performance.now();
+          console.log(
+            `Try-on ${index + 1} success after ${((end - start) / 1000).toFixed(2)}s:`,
+            tryOnData.imageUrl
+          );
 
-        setTasks((prev) =>
-          prev.map((t) =>
-            t.id === id
-              ? {
-                ...t,
-                isLoading: false,
-                generatedImage: tryOnResults.filter(Boolean) as string[],
-                outfitDetails: outfitImageSets,
-                statusLabel: `Done in ${totalDuration}s`,
-                thinkingDots: "",
-              }
-              : t
-          )
-        );
-      } catch (err: any) {
-        setTasks((prev) =>
-          prev.map((t) =>
-            t.id === id
-              ? {
-                ...t,
-                isLoading: false,
-                error: err.message,
-                statusLabel: "Error occurred",
-                thinkingDots: "",
-              }
-              : t
-          )
-        );
-        console.error("❌ Error:", err);
-        showErrorToast(err.message || "An error occurred");
-      }
-    })
-      .onError((error: any) => {
-        setTasks((prev) =>
-          prev.map((t) =>
-            t.id === id
-              ? {
-                ...t,
-                isLoading: false,
-                error: error.message,
-                statusLabel: "Error occurred",
-                thinkingDots: "",
-              }
-              : t
-          )
-        );
+          return tryOnData.imageUrl;
+        } catch (error) {
+          const end = performance.now();
+          console.error(
+            `Try-on ${index + 1} error after ${((end - start) / 1000).toFixed(2)}s:`,
+            error
+          );
+          return null;
+        }
       });
+
+      const tryOnResults = await Promise.all(tryOnPromises);
+      const totalEnd = performance.now();
+      const totalDuration = ((totalEnd - totalStart) / 1000).toFixed(2);
+
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? {
+              ...t,
+              isLoading: false,
+              generatedImage: tryOnResults.filter(Boolean) as string[],
+              outfitDetails: outfitImageSets,
+              outfitItemIds: outfitSets,
+              statusLabel: `Done in ${totalDuration}s`,
+              thinkingDots: "",
+            }
+            : t
+        )
+      );
+    } catch (err: any) {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? {
+              ...t,
+              isLoading: false,
+              error: err?.message || "Error occurred",
+              statusLabel: err?.message || "Error occurred",
+              thinkingDots: "",
+            }
+            : t
+        )
+      );
+      console.error("Error:", err);
+      showErrorToast(err?.message || "An error occurred");
+    }
   };
 
   const handleRegenerate = (id: string) => {
@@ -273,6 +380,6 @@ export function useSuggestMulti() {
     tasks,
     handleSend,
     handleRegenerate,
-    clearTasks
+    clearTasks,
   };
 }

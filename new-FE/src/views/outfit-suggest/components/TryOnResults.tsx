@@ -1,19 +1,34 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+
+const LOADING_VARIANTS = [
+  "Rendering your outfits—this may take up to a minute.",
+  "Generating try-on looks, please keep this tab open.",
+  "Stitching the pieces together. Thanks for waiting!",
+  "Almost there—making sure the outfits look sharp.",
+];
 
 function OutfitDetailModal({
   isOpen,
   onClose,
   imageUrl,
   outfitItems,
+  outfitItemIds,
 }: {
   isOpen: boolean;
   onClose: () => void;
   imageUrl: string;
   outfitItems: string[];
+  outfitItemIds: number[];
 }) {
+  const router = useRouter();
+  const params = useParams();
+  const lang = (Array.isArray(params?.lang) ? params?.lang[0] : params?.lang) || "";
+  const [isSaving, setIsSaving] = useState(false);
+
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", handleEsc);
@@ -26,6 +41,37 @@ function OutfitDetailModal({
       alert("Copied outfit image URLs to clipboard!");
     } catch (err) {
       console.error("Failed to copy:", err);
+    }
+  };
+
+  const handleSaveOutfit = () => {
+    if (isSaving) return;
+
+    try {
+      setIsSaving(true);
+
+      if (!outfitItems || outfitItems.length === 0) {
+        throw new Error("No outfit items available to save.");
+      }
+
+      const payload = {
+        itemIds: outfitItemIds || [],
+        itemImageUrls: outfitItems,
+        previewImageUrl: imageUrl,
+        createdAt: Date.now(),
+      };
+
+      localStorage.setItem("pendingOutfitFromSuggest", JSON.stringify(payload));
+      const targetLang = lang || "en";
+      router.push(`/${targetLang}/wardrobe/outfit?suggest=1`);
+    } catch (error) {
+      console.error("Failed to stage outfit for saving:", error);
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Cannot open the save flow right now. Please try again."
+      );
+      setIsSaving(false);
     }
   };
 
@@ -80,7 +126,6 @@ function OutfitDetailModal({
                       />
                       {/* Hover Overlay */}
                       <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity duration-200"></div>
-
                     </div>
 
                     <div className="text-sm font-medium text-gray-700 text-center truncate">
@@ -91,7 +136,6 @@ function OutfitDetailModal({
               ) : (
                 <div className="text-gray-500 text-sm mt-10">No item data</div>
               )}
-
             </div>
 
             {/* Right: full-size outfit image */}
@@ -107,6 +151,14 @@ function OutfitDetailModal({
               >
                 <i className="tabler-x text-xl text-gray-700" />
               </button>
+              <button
+                onClick={handleSaveOutfit}
+                disabled={isSaving}
+                className="absolute bottom-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-full shadow-lg hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <i className="tabler-cloud-upload text-lg" />
+                {isSaving ? "Saving..." : "Save to outfits"}
+              </button>
             </div>
           </motion.div>
         </motion.div>
@@ -121,6 +173,7 @@ export function TryOnResults({
   statusLabel,
   generatedImage,
   outfitDetails,
+  outfitItemIds,
   handleRegenerate,
 }: {
   isLoading: boolean;
@@ -128,30 +181,51 @@ export function TryOnResults({
   statusLabel: string;
   generatedImage: string[] | null;
   outfitDetails?: string[][];
+  outfitItemIds?: number[][];
   handleRegenerate: () => void;
 }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [cycleIndex, setCycleIndex] = useState(0);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setCycleIndex(0);
+      return;
+    }
+    setCycleIndex(0);
+    const id = setInterval(
+      () => setCycleIndex((prev) => (prev + 1) % (LOADING_VARIANTS.length + 1)),
+      4500
+    );
+    return () => clearInterval(id);
+  }, [isLoading, statusLabel]);
+
+  const loadingText =
+    cycleIndex === 0
+      ? statusLabel
+      : LOADING_VARIANTS[(cycleIndex - 1) % LOADING_VARIANTS.length];
 
   return (
-    <main className={`flex-1 flex flex-col items-center justify-center p-8 relative ${isLoading ? "opacity-70 blur-[0.5px] pointer-events-none" : ""
-      }`}>
+    <main
+      className={`flex-1 flex flex-col items-center justify-center p-8 relative ${
+        isLoading ? "opacity-70 blur-[0.5px] pointer-events-none" : ""
+      }`}
+    >
       {isLoading ? (
         <div className="flex flex-col items-center justify-center gap-4 py-12 relative">
-          {/* 🔄 Animated spinner */}
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
             className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full"
           />
 
-          {/* 💬 Loading text + thinking dots */}
           <motion.div
             initial={{ opacity: 0.3 }}
             animate={{ opacity: [0.3, 1, 0.3] }}
             transition={{ duration: 1.2, repeat: Infinity }}
             className="text-gray-600 text-lg"
           >
-            {statusLabel}
+            {loadingText}
             {thinkingDots}
           </motion.div>
         </div>
@@ -178,6 +252,7 @@ export function TryOnResults({
               onClose={() => setSelectedIndex(null)}
               imageUrl={generatedImage[selectedIndex]}
               outfitItems={outfitDetails?.[selectedIndex] || []}
+              outfitItemIds={outfitItemIds?.[selectedIndex] || []}
             />
           )}
         </>

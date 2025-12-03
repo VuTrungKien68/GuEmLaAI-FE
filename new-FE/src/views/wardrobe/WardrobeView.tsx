@@ -8,8 +8,6 @@ import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import Grid from '@mui/material/Grid'
 import Button from '@mui/material/Button'
-import TextField from '@mui/material/TextField'
-import InputAdornment from '@mui/material/InputAdornment'
 import CircularProgress from '@mui/material/CircularProgress'
 import Pagination from '@mui/material/Pagination'
 import Menu from '@mui/material/Menu'
@@ -28,9 +26,11 @@ import type {
   Outfit,
   PaginatedResponse
 } from '@/types/wardrobe.type'
+import type { WardrobeFilters } from '@/types/wardrobe.filter'
 import ItemsTab from './components/ItemsTab'
 import OutfitsTab from './components/OutfitsTab'
 import BoardsTab from './components/BoardsTab'
+import AdvancedFilterPanel from './components/AdvancedFilterPanel'
 import CreateBoardModal from './components/CreateBoardModal'
 import EditBoardModal from './components/EditBoardModal'
 import EditItemModal from './components/EditItemModal'
@@ -48,9 +48,11 @@ const WardrobeView: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<TabValue>('items')
   const [filterType, setFilterType] = useState<FilterType>('all')
-  const [searchQuery, setSearchQuery] = useState('')
   const [showCreateDropdown, setShowCreateDropdown] = useState(false)
   const [createMenuAnchor, setCreateMenuAnchor] = useState<null | HTMLElement>(null)
+
+  // Advanced filter state
+  const [itemFilters, setItemFilters] = useState<WardrobeFilters>({})
 
   // Data states
   const [items, setItems] = useState<WardrobeItem[]>([])
@@ -119,13 +121,22 @@ const WardrobeView: React.FC = () => {
   }
 
   // Fetch items
-  const fetchItems = async (page: number = 1) => {
+  const fetchItems = async (page: number = 1, filtersOverride?: WardrobeFilters) => {
     if (!userId) return
 
     setItemsLoading(true)
+    
+    // Use override filters if provided, otherwise use state filters
+    const activeFilters = filtersOverride || itemFilters
+    
+    console.log('🌐 [WardrobeView] fetchItems called - Page:', page)
+    console.log('🔍 [WardrobeView] Active filters:', activeFilters)
+    console.log('🔎 [WardrobeView] Search param in filters:', activeFilters.searchQuery)
 
     try {
-      const response = await wardrobeService.getUserItems(userId, page, pageSize)
+      const response = await wardrobeService.getUserItems(userId, page, pageSize, activeFilters)
+
+      console.log('✅ [WardrobeView] API response received:', response)
 
       if (response && response.data) {
         setItems(response.data)
@@ -139,7 +150,7 @@ const WardrobeView: React.FC = () => {
         setItemsTotalItems(0)
       }
     } catch (err) {
-      console.error('Error fetching items:', err)
+      console.error('❌ [WardrobeView] Error fetching items:', err)
       showErrorToast(t('tryOn.wardrobe.errors.fetchItems'))
       setItems([])
       setItemsPage(1)
@@ -220,16 +231,36 @@ const WardrobeView: React.FC = () => {
     router.push(newUrl)
   }
 
+  // Handle filter changes
+  const handleFilterChange = (newFilters: WardrobeFilters) => {
+    setItemFilters(newFilters)
+  }
+
+  // Handle apply filters (triggered by submit button or Enter key)
+  const handleApplyFilters = (newFilters: WardrobeFilters) => {
+    console.log('🚀 [WardrobeView] handleApplyFilters called')
+    console.log('📋 [WardrobeView] Received filters:', newFilters)
+    console.log('🔎 [WardrobeView] Search value:', newFilters.searchQuery)
+    
+    setItemFilters(newFilters)
+    setItemsPage(1)
+    // Pass filters directly to avoid async state update delay
+    void fetchItems(1, newFilters)
+  }
+
+  // Handle filter reset
+  const handleFilterReset = () => {
+    const emptyFilters: WardrobeFilters = {}
+    setItemFilters(emptyFilters)
+    setItemsPage(1)
+    // Pass empty filters directly to avoid async state update delay
+    void fetchItems(1, emptyFilters)
+  }
+
   // Filter and search functions
   const filteredItems = items.filter(item => {
     if (filterType === 'favorite' && !item.isFavorite) return false
     if (filterType === 'public' && !item.isPublic) return false
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-
-      return item.categoryName.toLowerCase().includes(query) || item.comment?.toLowerCase().includes(query)
-    }
 
     return true
   })
@@ -238,22 +269,10 @@ const WardrobeView: React.FC = () => {
     if (filterType === 'favorite' && !outfit.isFavorite) return false
     if (filterType === 'public' && !outfit.isPublic) return false
 
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-
-      return outfit.name?.toLowerCase().includes(query)
-    }
-
     return true
   })
 
   const filteredBoards = boards.filter(board => {
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-
-      return board.title.toLowerCase().includes(query) || board.description?.toLowerCase().includes(query)
-    }
-
     return true
   })
 
@@ -373,22 +392,10 @@ const WardrobeView: React.FC = () => {
           display: 'flex',
           gap: 2,
           mb: 3,
-          flexDirection: { xs: 'column', sm: 'row' }
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'stretch', sm: 'center' }
         }}
       >
-        <TextField
-          placeholder={t('tryOn.wardrobe.search')}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <i className="tabler-search" />
-              </InputAdornment>
-            )
-          }}
-          sx={{ flex: 1 }}
-        />
         <FormControl sx={{ minWidth: 150 }}>
           <InputLabel>{t('tryOn.wardrobe.filter.label') || 'Filter'}</InputLabel>
           <Select
@@ -411,6 +418,7 @@ const WardrobeView: React.FC = () => {
               variant="contained"
               startIcon={<i className="tabler-plus" />}
               onClick={handleCreateMenuClick}
+              sx={{ ml: 'auto' }}
             >
               {t('tryOn.wardrobe.create.button')}
             </Button>
@@ -435,20 +443,31 @@ const WardrobeView: React.FC = () => {
 
       {/* Content */}
       {activeTab === 'items' && (
-        <ItemsTab
-          items={filteredItems}
-          loading={itemsLoading}
-          page={itemsPage}
-          totalPages={itemsTotalPages}
-          onPageChange={fetchItems}
-          onItemClick={(item) => {
-            setSelectedItem(item)
-            setShowEditItemModal(true)
-          }}
-          onToggleFavorite={handleToggleFavorite}
-          onAddItems={handleAddItems}
-          getTimeAgo={getTimeAgo}
-        />
+        <>
+          {/* Advanced Filter Panel */}
+          <AdvancedFilterPanel
+            filters={itemFilters}
+            onFiltersChange={handleFilterChange}
+            onApplyFilters={handleApplyFilters}
+            onReset={handleFilterReset}
+          />
+
+          {/* Items Tab */}
+          <ItemsTab
+            items={filteredItems}
+            loading={itemsLoading}
+            page={itemsPage}
+            totalPages={itemsTotalPages}
+            onPageChange={fetchItems}
+            onItemClick={(item) => {
+              setSelectedItem(item)
+              setShowEditItemModal(true)
+            }}
+            onToggleFavorite={handleToggleFavorite}
+            onAddItems={handleAddItems}
+            getTimeAgo={getTimeAgo}
+          />
+        </>
       )}
 
       {activeTab === 'outfits' && (

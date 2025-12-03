@@ -21,16 +21,69 @@ import type {
 
 class WardrobeService {
   /**
-   * Get user's items with pagination
+   * Get user's items with pagination and optional filters
    */
   async getUserItems(
     userId: number,
     pageNumber: number = 1,
-    pageSize: number = 12
+    pageSize: number = 12,
+    filters?: {
+      category?: string
+      colors?: string[]
+      occasions?: string[]
+      sizes?: string[]
+      seasons?: string[]
+      isFavorite?: boolean
+      isPublic?: boolean
+      searchQuery?: string
+    }
   ): Promise<PaginatedResponse<WardrobeItem> | null> {
-    const response = await ClientApi.get<PaginatedResponse<WardrobeItem>>(
-      `/Item/${userId}/items?pageNumber=${pageNumber}&pageSize=${pageSize}`
-    )
+    // Build query parameters
+    const queryParams = new URLSearchParams()
+    queryParams.append('pageNumber', pageNumber.toString())
+    queryParams.append('pageSize', pageSize.toString())
+
+    console.log('🔧 [wardrobeService] getUserItems called')
+    console.log('👤 [wardrobeService] userId:', userId)
+    console.log('📄 [wardrobeService] pageNumber:', pageNumber, 'pageSize:', pageSize)
+    console.log('🔍 [wardrobeService] Filters object:', filters)
+
+    // Add optional filters if provided
+    if (filters) {
+      if (filters.category) queryParams.append('category', filters.category)
+      if (filters.colors && filters.colors.length > 0) {
+        queryParams.append('colors', filters.colors.join(','))
+      }
+      if (filters.occasions && filters.occasions.length > 0) {
+        queryParams.append('occasions', filters.occasions.join(','))
+      }
+      if (filters.sizes && filters.sizes.length > 0) {
+        queryParams.append('sizes', filters.sizes.join(','))
+      }
+      if (filters.seasons && filters.seasons.length > 0) {
+        queryParams.append('seasons', filters.seasons.join(','))
+      }
+      if (filters.isFavorite !== undefined) {
+        queryParams.append('isFavorite', filters.isFavorite.toString())
+      }
+      if (filters.isPublic !== undefined) {
+        queryParams.append('isPublic', filters.isPublic.toString())
+      }
+      if (filters.searchQuery) {
+        console.log('🔎 [wardrobeService] Search param found:', filters.searchQuery)
+        queryParams.append('searchQuery', filters.searchQuery)
+      }
+    }
+
+    const queryString = queryParams.toString()
+    const fullUrl = `/Item/${userId}/items?${queryString}`
+
+    console.log('📡 [wardrobeService] Final URL:', fullUrl)
+    console.log('🔗 [wardrobeService] Query string:', queryString)
+
+    const response = await ClientApi.get<PaginatedResponse<WardrobeItem>>(fullUrl)
+
+    console.log('📦 [wardrobeService] API Response:', response)
 
     const raw = response.getRaw()
     return raw?.data || null

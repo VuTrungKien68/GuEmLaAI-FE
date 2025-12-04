@@ -26,13 +26,31 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
     const theme = useTheme()
     const { t } = useTranslation()
     const [currentItemIndex, setCurrentItemIndex] = useState(0)
+    const [currentPoseImageIndex, setCurrentPoseImageIndex] = useState(0)
     const [failedImageIds, setFailedImageIds] = useState<Set<number>>(new Set())
+    const [failedPoseImages, setFailedPoseImages] = useState<Set<number>>(new Set())
 
     if (!outfitData) return null
 
     const associatedItems = outfitData.associatedItems || []
+    const poseImages = outfitData.poseImages || []
     const hasItems = associatedItems.length > 0
+    const hasPoseImages = poseImages.length > 0
 
+    // Pose image navigation
+    const goToPreviousPoseImage = () => {
+        if (hasPoseImages) {
+            setCurrentPoseImageIndex((prev) => (prev === 0 ? poseImages.length - 1 : prev - 1))
+        }
+    }
+
+    const goToNextPoseImage = () => {
+        if (hasPoseImages) {
+            setCurrentPoseImageIndex((prev) => (prev === poseImages.length - 1 ? 0 : prev + 1))
+        }
+    }
+
+    // Associated items navigation
     const goToPrevious = () => {
         if (hasItems) {
             setCurrentItemIndex((prev) => (prev === 0 ? associatedItems.length - 1 : prev - 1))
@@ -54,6 +72,10 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
         if (itemId) {
             setFailedImageIds((prev) => new Set([...prev, itemId]))
         }
+    }
+
+    const handlePoseImageError = (index: number) => {
+        setFailedPoseImages((prev) => new Set([...prev, index]))
     }
 
     const isItemDeleted = (item: typeof associatedItems[0]) => {
@@ -79,12 +101,13 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
             </DialogTitle>
             <DialogContent>
                 <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 3, p: 3 }}>
-                    {/* Left: Outfit Image */}
+                    {/* Left: Outfit Pose Images Carousel */}
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, minWidth: 0 }}>
                         <Box
                             sx={{
+                                position: 'relative',
                                 width: '100%',
-                                maxHeight: 384,
+                                aspectRatio: '3/4',
                                 bgcolor: 'action.selected',
                                 borderRadius: 1,
                                 overflow: 'hidden',
@@ -102,6 +125,92 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
                                         {t('common.loading')}
                                     </Typography>
                                 </Box>
+                            ) : hasPoseImages ? (
+                                <>
+                                    {/* Previous Button */}
+                                    {poseImages.length > 1 && (
+                                        <IconButton
+                                            onClick={goToPreviousPoseImage}
+                                            sx={{
+                                                position: 'absolute',
+                                                left: 8,
+                                                top: '50%',
+                                                transform: 'translateY(-50%)',
+                                                bgcolor: 'primary.main',
+                                                color: 'primary.contrastText',
+                                                zIndex: 10,
+                                                '&:hover': {
+                                                    bgcolor: 'primary.dark',
+                                                },
+                                            }}
+                                            aria-label='Previous pose image'
+                                        >
+                                            <ChevronLeft size={20} />
+                                        </IconButton>
+                                    )}
+
+                                    {/* Current Pose Image */}
+                                    {!failedPoseImages.has(currentPoseImageIndex) ? (
+                                        <Box
+                                            component='img'
+                                            src={poseImages[currentPoseImageIndex]}
+                                            alt={`${outfitData.name || 'Outfit'} - Pose ${currentPoseImageIndex + 1}`}
+                                            sx={{
+                                                maxWidth: '100%',
+                                                maxHeight: '100%',
+                                                objectFit: 'contain',
+                                            }}
+                                            onError={() => handlePoseImageError(currentPoseImageIndex)}
+                                        />
+                                    ) : (
+                                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', p: 2 }}>
+                                            <ImageIcon size={40} style={{ color: theme.palette.text.disabled, marginBottom: 8 }} />
+                                            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+                                                {t('calendar.error.imageNotAvailable')}
+                                            </Typography>
+                                        </Box>
+                                    )}
+
+                                    {/* Next Button */}
+                                    {poseImages.length > 1 && (
+                                        <IconButton
+                                            onClick={goToNextPoseImage}
+                                            sx={{
+                                                position: 'absolute',
+                                                right: 8,
+                                                top: '50%',
+                                                transform: 'translateY(-50%)',
+                                                bgcolor: 'primary.main',
+                                                color: 'primary.contrastText',
+                                                zIndex: 10,
+                                                '&:hover': {
+                                                    bgcolor: 'primary.dark',
+                                                },
+                                            }}
+                                            aria-label='Next pose image'
+                                        >
+                                            <ChevronRight size={20} />
+                                        </IconButton>
+                                    )}
+
+                                    {/* Counter */}
+                                    {poseImages.length > 1 && (
+                                        <Chip
+                                            label={`${currentPoseImageIndex + 1} / ${poseImages.length}`}
+                                            size='small'
+                                            sx={{
+                                                position: 'absolute',
+                                                bottom: 8,
+                                                left: '50%',
+                                                transform: 'translateX(-50%)',
+                                                bgcolor: 'rgba(0, 0, 0, 0.6)',
+                                                color: 'common.white',
+                                                fontSize: '0.75rem',
+                                                fontWeight: 500,
+                                            }}
+                                        />
+                                    )}
+                                </>
                             ) : outfitData.imageUrl ? (
                                 <Box
                                     component='img'
@@ -112,7 +221,6 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
                                         maxHeight: '100%',
                                         objectFit: 'contain',
                                     }}
-                                    onError={handleImageError}
                                 />
                             ) : (
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', p: 2 }}>
@@ -123,6 +231,68 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
                                 </Box>
                             )}
                         </Box>
+
+                        {/* Pose Image Thumbnails */}
+                        {hasPoseImages && poseImages.length > 1 && (
+                            <Box sx={{ display: 'flex', gap: 1, mt: 2, overflowX: 'auto', pb: 0.5, maxWidth: '100%' }}>
+                                {poseImages.map((poseImg, idx) => (
+                                    <IconButton
+                                        key={`pose-thumb-${idx}`}
+                                        onClick={() => setCurrentPoseImageIndex(idx)}
+                                        sx={{
+                                            flexShrink: 0,
+                                            width: 56,
+                                            height: 56,
+                                            borderRadius: 1,
+                                            border: 2,
+                                            overflow: 'hidden',
+                                            p: 0,
+                                            ...(idx === currentPoseImageIndex
+                                                ? {
+                                                      borderColor: 'primary.main',
+                                                      boxShadow: theme.shadows[2],
+                                                  }
+                                                : {
+                                                      borderColor: 'divider',
+                                                      opacity: 0.6,
+                                                      '&:hover': {
+                                                          opacity: 1,
+                                                      },
+                                                  }),
+                                        }}
+                                        aria-label={`Go to pose image ${idx + 1}`}
+                                    >
+                                        {failedPoseImages.has(idx) ? (
+                                            <Box
+                                                sx={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    bgcolor: 'action.disabledBackground',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                }}
+                                            >
+                                                <ImageIcon size={18} style={{ color: theme.palette.text.disabled }} />
+                                            </Box>
+                                        ) : (
+                                            <Box
+                                                component='img'
+                                                src={poseImg}
+                                                alt={`Pose thumbnail ${idx + 1}`}
+                                                sx={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    objectFit: 'cover',
+                                                }}
+                                                onError={() => handlePoseImageError(idx)}
+                                            />
+                                        )}
+                                    </IconButton>
+                                ))}
+                            </Box>
+                        )}
+
                         <Typography variant='caption' sx={{ color: 'text.secondary', mt: 1, textAlign: 'center' }}>
                             {outfitData.name || `Outfit #${outfitData.id}`}
                         </Typography>
@@ -140,7 +310,8 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
                                 <Box
                                     sx={{
                                         position: 'relative',
-                                        flex: 1,
+                                        width: '90%',
+                                        aspectRatio: '3/4',
                                         bgcolor: 'action.selected',
                                         borderRadius: 1,
                                         overflow: 'hidden',
@@ -149,7 +320,6 @@ const OutfitDetailsModal: React.FC<OutfitDetailsModalProps> = ({ isOpen, onClose
                                         justifyContent: 'center',
                                         border: 2,
                                         borderColor: 'divider',
-                                        minHeight: 256,
                                     }}
                                 >
                                     {/* Previous Button */}

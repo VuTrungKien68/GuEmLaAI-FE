@@ -56,16 +56,24 @@ const StartScreen: React.FC<StartScreenProps> = ({
   const [originalFile, setOriginalFile] = useState<File | null>(null)
   const [isWebcamModalOpen, setIsWebcamModalOpen] = useState(false)
 
-  const shouldSkipToStyling = Boolean(modelUserData?.modelPictureUrl && isAuthenticated && !isRestarting)
+  const shouldSkipToStyling = Boolean(
+    modelUserData?.modelPictureUrls && 
+    modelUserData.modelPictureUrls.length > 0 && 
+    isAuthenticated && 
+    !isRestarting
+  )
 
   useEffect(() => {
-    if (shouldSkipToStyling && modelUserData?.modelPictureUrl) {
-      void onModelFinalized(modelUserData.modelPictureUrl, {
+    if (shouldSkipToStyling && modelUserData?.modelPictureUrls && modelUserData.modelPictureUrls.length > 0) {
+      const firstModelUrl = modelUserData.modelPictureUrls[0]
+      // Extract filename from URL
+      const fileName = firstModelUrl.split('/').pop() || undefined
+      void onModelFinalized(firstModelUrl, {
         persist: false,
-        fileName: modelUserData.modelPicture
+        fileName: fileName
       })
     }
-  }, [shouldSkipToStyling, modelUserData?.modelPictureUrl, modelUserData?.modelPicture, onModelFinalized])
+  }, [shouldSkipToStyling, modelUserData?.modelPictureUrls, onModelFinalized])
 
   const handleFileSelect = useCallback(
     async (file: File) => {

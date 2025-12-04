@@ -75,22 +75,31 @@ class WorkshopService {
   }
 
   /**
+   * Delete model picture
+   */
+  async deleteModelPicture(fileName: string): Promise<{ message: string }> {
+    const response = await ClientApi.delete<{ message: string }>(`/Workshop/${encodeURIComponent(fileName)}`)
+
+    return response.getRaw().data
+  }
+
+  /**
    * Save try-on result as outfit
    */
   async saveTryOnOutfit(data: SaveTryOnOutfitRequest): Promise<SaveTryOnOutfitResponse> {
-    console.log('💾 WorkshopService.saveTryOnOutfit called with:')
-    console.log('  HistoryBoardId:', data.HistoryBoardId)
-    console.log('  Name:', data.Name)
-    console.log('  Comment:', data.Comment)
-    console.log('  Seasons:', data.Seasons)
-    console.log('  IsFavorite:', data.IsFavorite)
-    console.log('  modelFileName:', data.modelFileName)
-    console.log('  ClothingItemIds:', data.ClothingItemIds)
-    console.log('  ClothingItemIds type:', typeof data.ClothingItemIds)
-    if (data.ClothingItemIds) {
-      console.log('  ClothingItemIds.length:', data.ClothingItemIds.length)
-      console.log('  ClothingItemIds values:', data.ClothingItemIds.map((id, idx) => `[${idx}]: ${id} (type: ${typeof id})`).join(', '))
-    }
+    // console.log('💾 WorkshopService.saveTryOnOutfit called with:')
+    // console.log('  HistoryBoardId:', data.HistoryBoardId)
+    // console.log('  Name:', data.Name)
+    // console.log('  Comment:', data.Comment)
+    // console.log('  Seasons:', data.Seasons)
+    // console.log('  IsFavorite:', data.IsFavorite)
+    // console.log('  modelFileName:', data.modelFileName)
+    // console.log('  ClothingItemIds:', data.ClothingItemIds)
+    // console.log('  ClothingItemIds type:', typeof data.ClothingItemIds)
+    // if (data.ClothingItemIds) {
+    //   console.log('  ClothingItemIds.length:', data.ClothingItemIds.length)
+    //   console.log('  ClothingItemIds values:', data.ClothingItemIds.map((id, idx) => `[${idx}]: ${id} (type: ${typeof id})`).join(', '))
+    // }
     const response = await ClientApi.post<SaveTryOnOutfitResponse>('/Outfit/save-from-tryon', data)
 
     return response.getRaw().data

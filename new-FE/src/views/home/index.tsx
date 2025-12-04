@@ -90,7 +90,7 @@ const HomeView: React.FC = () => {
     >
       <HeroBannerSection />
       {/* <PublicCollectionsSection /> */}
-      <WeatherOutfitSection />
+    
     </Box>
   )
 }

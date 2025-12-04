@@ -57,6 +57,7 @@ export interface OutfitDetailsData {
     imageFileName: string;
     imageUrl: string;
     associatedItems: AssociatedItem[];
+    poseImages: string[];
 }
 
 export interface OutfitDetailsResponse {

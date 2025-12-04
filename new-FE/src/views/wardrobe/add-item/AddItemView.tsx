@@ -705,28 +705,15 @@ const AddItemView: React.FC = () => {
                 >
                   AI Gen Ảnh
                 </Button>
-                <Button
-                  variant='contained'
-                  onClick={startAISegmentation}
-                  disabled={segmentation.isAIProcessing}
-                  startIcon={
-                    segmentation.isAIProcessing ? (
-                      <CircularProgress size={16} sx={{ color: 'inherit' }} />
-                    ) : (
-                      <i className='tabler-photo-off' />
-                    )
-                  }
-                >
-                  {segmentation.isAIProcessing ? 'Đang xử lí...' : 'AI Xóa Phông'}
-                </Button>
-                <Button
+               
+                {/* <Button
                   variant='contained'
                   onClick={handleAIRemoveBackground}
                   disabled={segmentation.isAIProcessing}
                   startIcon={<i className='tabler-photo-off' />}
                 >
                   {t('tryOn.wardrobe.addItem.aiRemoveBackground') || 'AI Remove Background'}
-                </Button>
+                </Button> */}
                 <Button variant='outlined' onClick={clearPhoto} startIcon={<i className='tabler-trash' />}>
                   {t('tryOn.wardrobe.addItem.clearImage') || 'Clear Image'}
                 </Button>

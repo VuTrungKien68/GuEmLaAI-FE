@@ -7,14 +7,14 @@ import IconButton from '@mui/material/IconButton'
 import Button from '@mui/material/Button'
 import type { OutfitLayer } from '../types'
 import { Trash2Icon, RotateCcwIcon } from './icons'
-import type { Item, Outfit } from '@/types/wardrobe.type'
+import type { WardrobeItem, Outfit } from '@/types/wardrobe.type'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 
 interface OutfitStackProps {
   outfitHistory: OutfitLayer[]
   onRemoveGarment: (index: number) => void
   onResetOutfit: () => void
-  pendingGarments?: Item[]
+  pendingGarments?: WardrobeItem[]
   selectedOutfit?: Outfit | null
   onRemovePendingGarment?: (itemId: number) => void
   onRemoveOutfit?: () => void
@@ -33,7 +33,7 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', mb: 2, pb: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
+      {/* <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', mb: 2, pb: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
         <Button
           onClick={onResetOutfit}
           size='small'
@@ -43,7 +43,7 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
         >
           {t('tryOn.outfitStack.reset')}
         </Button>
-      </Box>
+      </Box> */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         {/* Generated outfit layers */}
         {outfitHistory.map((layer, index) => (

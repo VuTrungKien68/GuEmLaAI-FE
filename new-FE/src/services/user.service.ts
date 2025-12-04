@@ -54,15 +54,15 @@ export const userService = {
     const response = await ClientApi.uploadPut<UserProfile>('/UserProfile/profile', formData)
 
     const raw = response.getRaw()
-    
+
     if (raw?.success) {
       showSuccessToast('Cập nhật profile thành công!')
-      
+
       // Backend may return { message: "...", profile: {...} } or direct profile
       if (raw.data && typeof raw.data === 'object' && 'profile' in raw.data) {
         return (raw.data as { profile: UserProfile }).profile
       }
-      
+
       return raw.data
     } else {
       throw new Error(raw?.message || raw?.errors || 'Failed to update profile')

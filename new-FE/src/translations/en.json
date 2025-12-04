@@ -379,12 +379,14 @@
   },
   "tryOn": {
     "outfitStackTitle": "Outfit Stack",
-    "outfitStack": "Outfit Stack",
     "wardrobeTitle": "Wardrobe",
     "outfitLabel": "Outfit",
     "comingSoon": {
       "title": "Try-On Page Coming Soon",
       "description": "AI try-on feature will be available soon. Please check back later."
+    },
+    "poseGallery": {
+      "title": "Pose Gallery"
     },
     "startScreen": {
       "badge": "AI-Powered Try-On",
@@ -413,9 +415,14 @@
       "share": "Share",
       "result": "Virtual try-on result",
       "loadingModel": "Loading Model...",
+      "addModelPlaceholder": "Add your model picture here",
+      "openModel": "Model",
+      "addModel": "Add",
       "itemsUsed": "Items used",
       "previousPose": "Previous pose",
-      "nextPose": "Next pose"
+      "nextPose": "Next pose",
+      "modelTabs": "Models",
+      "collapsible": "Customize your model"
     },
     "outfitStack": {
       "reset": "Reset",
@@ -774,6 +781,34 @@
           "action": "Generate Your First Image"
         },
         "saveSuccess": "Image saved to board successfully!"
+      },
+      "suggestion": {
+        "tabTitle": "Suggestion",
+        "title": "Your Outfit Suggestions",
+        "whatToWear": "What Should I Wear Today?",
+        "description": "Let AI analyze current weather conditions at your location and suggest the perfect outfits from your wardrobe. Smart, personalized, and weather-aware.",
+        "feature1": "Uses your current location",
+        "feature2": "Real-time weather analysis",
+        "feature3": "AI-powered recommendations",
+        "getOutfitSuggestions": "Get Outfit Suggestions",
+        "gettingSuggestions": "Getting suggestions...",
+        "locationPermission": "We'll request your location permission to provide accurate weather data",
+        "loginPrompt": "Please log in to get personalized outfit suggestions",
+        "weatherRecommendation": "Weather Recommendation",
+        "recommendedOutfits": "Recommended Outfits",
+        "untitledOutfit": "Untitled Outfit",
+        "tryAnother": "Try Another Location",
+        "noOutfitsFound": "No outfits found for current weather",
+        "addOutfitsTip": "Try adding outfits with season tags to your wardrobe!",
+        "errors": {
+          "geolocationNotSupported": "Geolocation is not supported by your browser",
+          "permissionDenied": "Location permission denied. Please enable location access.",
+          "positionUnavailable": "Location information is unavailable.",
+          "timeout": "Location request timed out.",
+          "unknown": "An unknown error occurred.",
+          "loginRequired": "Please log in to get outfit suggestions",
+          "fetchFailed": "Failed to get suggestions"
+        }
       }
     },
     "footer": {
@@ -792,9 +827,30 @@
       "applyGarmentsFailed": "Failed to apply garments",
       "changePoseFailed": "Failed to change pose",
       "saveModelFailed": "Failed to save model picture",
+      "deleteModelFailed": "Failed to delete model picture",
       "fetchItemsFailed": "Failed to fetch items",
       "fetchOutfitsFailed": "Failed to fetch outfits",
       "somethingWentWrong": "Something went wrong"
+    },
+    "modelChangeWarning": {
+      "title": "Change Model?",
+      "message": "Changing the model will reset your current outfit stack and all generated pose images. This action cannot be undone.",
+      "confirm": "Change Model"
+    },
+    "generateWarning": {
+      "title": "Generate New Outfit?",
+      "message": "Generating a new outfit will clear all your current pose images in the Pose Gallery. This action cannot be undone.",
+      "confirm": "Generate"
+    },
+    "deleteWarning": {
+      "title": "Delete Model?",
+      "message": "Are you sure you want to delete this model picture? This action cannot be undone.",
+      "confirm": "Delete"
+    },
+    "startOverWarning": {
+      "title": "Start Over?",
+      "message": "This will clear your model, all outfit layers, pending items, and generated pose images. This action cannot be undone.",
+      "confirm": "Start Over"
     },
     "saveOutfit": "Save this outfit",
     "saveOutfitTitle": "Save outfit",

@@ -9,12 +9,21 @@ import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
+import Collapse from '@mui/material/Collapse'
 import { AnimatePresence, motion } from 'framer-motion'
 import React, { useState, useCallback } from 'react'
 import type { ItemTemplate } from '../types'
 import { POSE_LABEL_KEY_MAP } from '../constants'
-import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon } from './icons'
+import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon, Trash2Icon } from './icons'
 import Spinner from './Spinner'
+
+// Model image type for the model gallery
+export interface ModelImage {
+  id: number
+  imageUrl: string
+  fileName?: string
+  isDefault?: boolean
+}
 
 interface CanvasDisplayProps {
   displayImageUrl: string | null
@@ -30,6 +39,13 @@ interface CanvasDisplayProps {
   onShare?: () => void
   associatedItems?: ItemTemplate[]
   isLoadingItems?: boolean
+  // New props for model gallery
+  modelImages?: ModelImage[]
+  isLoadingModels?: boolean
+  onModelSelect?: (model: ModelImage) => void
+  onAddModel?: () => void
+  onDeleteModel?: (model: ModelImage) => void
+  selectedModelId?: number | null
 }
 
 const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
@@ -45,12 +61,20 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   onOpenHistory,
   onShare,
   associatedItems = [],
-  isLoadingItems = false
+  isLoadingItems = false,
+  // New props for model gallery
+  modelImages = [],
+  isLoadingModels = false,
+  onModelSelect,
+  onAddModel,
+  onDeleteModel,
+  selectedModelId
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false)
+  const [isModelPanelOpen, setIsModelPanelOpen] = useState(false)
 
   const getPoseLabel = useCallback(
     (pose: string) => {
@@ -116,11 +140,13 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         p: { xs: 1, sm: 2 },
+        overflow: 'hidden',
         '&:hover .pose-menu': {
           opacity: 1
         }
       }}
     >
+      {/* Simple Toolbar - Top Left */}
       <Box
         sx={{
           position: 'absolute',
@@ -128,62 +154,277 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
           top: 16,
           zIndex: 30,
           display: 'flex',
+          flexDirection: 'column',
           gap: 1
         }}
       >
-        <Button
-          onClick={onStartOver}
-          variant='outlined'
-          startIcon={<RotateCcwIcon style={{ width: 16, height: 16 }} />}
-          sx={{
-            borderRadius: 2,
-            borderColor: 'divider',
-            bgcolor: 'rgba(255,255,255,0.6)',
-            backdropFilter: 'blur(10px)',
-            color: 'text.primary',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            '&:hover': {
-              bgcolor: 'rgba(255,255,255,0.9)',
-              borderColor: 'text.secondary'
-            }
-          }}
-        >
-          {t('tryOn.canvas.startOver')}
-        </Button>
-        {onOpenHistory && (
-          <Button
-            onClick={onOpenHistory}
-            variant='outlined'
+        {/* All buttons in one row */}
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <IconButton
+            onClick={onStartOver}
             sx={{
-              borderRadius: 2,
+              bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid',
               borderColor: 'divider',
-              bgcolor: 'rgba(255,255,255,0.6)',
-              backdropFilter: 'blur(10px)',
-              fontWeight: 600
+              p: 1.25,
+              '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+            }}
+            title={t('tryOn.canvas.startOver')}
+          >
+            <RotateCcwIcon style={{ width: 22, height: 22 }} />
+          </IconButton>
+
+          {onOpenHistory && (
+            <IconButton
+              onClick={onOpenHistory}
+              sx={{
+                bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid',
+                borderColor: 'divider',
+                p: 1.25,
+                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+              }}
+              title={t('tryOn.canvas.history') || 'History'}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </IconButton>
+          )}
+
+          {onShare && (
+            <IconButton
+              onClick={onShare}
+              sx={{
+                bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid',
+                borderColor: 'divider',
+                p: 1.25,
+                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+              }}
+              title={t('tryOn.canvas.share') || 'Share'}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+            </IconButton>
+          )}
+
+          <Button
+            onClick={() => setIsModelPanelOpen(!isModelPanelOpen)}
+            variant={isModelPanelOpen ? 'contained' : 'outlined'}
+            sx={{
+              bgcolor: isModelPanelOpen ? 'primary.main' : isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+              backdropFilter: 'blur(8px)',
+              borderColor: 'divider',
+              color: isModelPanelOpen ? 'white' : 'text.primary',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              textTransform: 'none',
+              minWidth: 'auto',
+              px: 2,
+              py: 1,
+              '&:hover': {
+                bgcolor: isModelPanelOpen ? 'primary.dark' : isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)',
+                borderColor: 'divider'
+              }
             }}
           >
-            {t('tryOn.canvas.history') || 'History'}
+            {t('tryOn.canvas.openModel') || 'Model'}
           </Button>
-        )}
-        {onShare && (
-          <Button
-            onClick={onShare}
-            variant='outlined'
+        </Box>
+
+        {/* Model Gallery Panel - Collapsible */}
+        <Collapse in={isModelPanelOpen} timeout={300}>
+          <Paper
+            elevation={4}
             sx={{
+              p: 2,
+              width: 240,
               borderRadius: 2,
-              borderColor: 'divider',
-              bgcolor: 'rgba(255,255,255,0.6)',
-              backdropFilter: 'blur(10px)',
-              fontWeight: 600
+              bgcolor: isDark ? 'rgba(15,23,42,0.95)' : 'rgba(255,255,255,0.95)',
+              backdropFilter: 'blur(16px)',
+              border: '1px solid',
+              borderColor: 'divider'
             }}
           >
-            {t('tryOn.canvas.share') || 'Share'}
-          </Button>
-        )}
+            {/* Model Images Grid */}
+            {isLoadingModels ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                <CircularProgress size={32} />
+              </Box>
+            ) : (
+              <>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, 1fr)',
+                    gap: 1,
+                    mb: 2
+                  }}
+                >
+                  {modelImages.length > 0 ? (
+                    modelImages.slice(0, 4).map((model) => (
+                      <Box
+                        key={model.id}
+                        onClick={() => onModelSelect?.(model)}
+                        sx={{
+                          position: 'relative',
+                          aspectRatio: '1',
+                          borderRadius: 1,
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          border: '2px solid',
+                          borderColor: selectedModelId === model.id ? 'primary.main' : 'divider',
+                          transition: 'all 0.2s ease',
+                          '&:hover': {
+                            borderColor: 'primary.light',
+                            transform: 'scale(1.02)',
+                            '& .delete-icon': {
+                              opacity: 1
+                            }
+                          }
+                        }}
+                      >
+                        <Box
+                          component='img'
+                          src={model.imageUrl}
+                          alt={`Model ${model.id}`}
+                          sx={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                        />
+                        {/* Delete icon - top left */}
+                        <IconButton
+                          className='delete-icon'
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onDeleteModel?.(model)
+                          }}
+                          size='small'
+                          sx={{
+                            position: 'absolute',
+                            top: 4,
+                            left: 4,
+                            opacity: 0,
+                            transition: 'opacity 0.2s ease',
+                            bgcolor: 'rgba(0, 0, 0, 0.6)',
+                            color: 'white',
+                            padding: '2px',
+                            '&:hover': {
+                              bgcolor: 'error.main'
+                            }
+                          }}
+                        >
+                          <Trash2Icon width={14} height={14} />
+                        </IconButton>
+                        {model.isDefault && (
+                          <Box
+                            sx={{
+                              position: 'absolute',
+                              top: 4,
+                              right: 4,
+                              bgcolor: 'primary.main',
+                              color: 'white',
+                              fontSize: '0.625rem',
+                              px: 0.5,
+                              py: 0.25,
+                              borderRadius: 0.5,
+                              fontWeight: 600
+                            }}
+                          >
+                            Default
+                          </Box>
+                        )}
+                      </Box>
+                    ))
+                  ) : (
+                    // Empty state - 4 placeholder boxes
+                    [...Array(4)].map((_, idx) => (
+                      <Box
+                        key={idx}
+                        sx={{
+                          aspectRatio: '1',
+                          borderRadius: 1,
+                          bgcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                          border: '1px dashed',
+                          borderColor: 'divider'
+                        }}
+                      />
+                    ))
+                  )}
+                </Box>
+
+                {/* + Add Button */}
+                <Button
+                  onClick={onAddModel}
+                  variant='outlined'
+                  fullWidth
+                  startIcon={<span style={{ fontSize: '1.25rem' }}>+</span>}
+                  sx={{
+                    borderRadius: 1,
+                    borderStyle: 'dashed',
+                    borderColor: 'primary.main',
+                    color: 'primary.main',
+                    fontWeight: 600,
+                    mb: 2,
+                    '&:hover': {
+                      bgcolor: 'primary.lighterOpacity',
+                      borderStyle: 'dashed'
+                    }
+                  }}
+                >
+                  {t('tryOn.canvas.addModel') || 'Add'}
+                </Button>
+
+                {/* Model Tabs Section (Collapsible) */}
+                <Box
+                  sx={{
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                    pt: 1.5
+                  }}
+                >
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontWeight: 600,
+                      color: 'text.secondary',
+                      textAlign: 'center'
+                    }}
+                  >
+                    {t('tryOn.canvas.modelTabs') || 'Model Tabs'}
+                  </Typography>
+                  <Typography
+                    variant='caption'
+                    sx={{
+                      display: 'block',
+                      color: 'text.disabled',
+                      textAlign: 'center',
+                      mt: 0.5
+                    }}
+                  >
+                    ({t('tryOn.canvas.collapsible') || 'Collapsible'})
+                  </Typography>
+                </Box>
+              </>
+            )}
+          </Paper>
+        </Collapse>
       </Box>
 
-      <Box sx={{ position: 'relative', display: 'flex', height: '100%', width: '100%', alignItems: 'center', justifyContent: 'center' }}>
+      <Box sx={{ position: 'relative'
+      , display: 'flex'
+      , flex: 1, minHeight: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center'
+        , overflow: 'hidden' }}>
         {displayImageUrl ? (
           <Box
             component='img'
@@ -191,31 +432,66 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             src={displayImageUrl}
             alt={t('tryOn.canvas.result')}
             sx={{
-              maxHeight: { xs: '60vh', sm: '70vh', md: '75vh' },
-              maxWidth: { xs: '75vw', sm: '65vw', md: 620 },
-              borderRadius: 2,
+              maxHeight: { xs: '100%', md: '85vh' },
+              maxWidth: { xs: '100%', md: '100%' },
+              width: 'auto',
+              height: 'auto',
+              borderRadius: { xs: 0, md: 2 },
               objectFit: 'contain',
-              transition: 'opacity 0.5s ease'
+              transition: 'opacity 0.3s ease'
             }}
           />
         ) : (
           <Box
+            onClick={onAddModel}
             sx={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              height: { xs: 300, sm: 340, md: 380 },
-              width: { xs: 220, sm: 260, md: 300 },
-              borderRadius: 2,
-              border: '1px solid',
-              borderColor: 'divider',
-              bgcolor: 'action.hover'
+              // Fixed aspect ratio matching 768×1376 (approx 1:1.79)
+              aspectRatio: '768 / 1376',
+              width: { xs: 200, sm: 240, md: 280 },
+              maxHeight: '90%',
+              borderRadius: 3,
+              border: '2px dashed',
+              borderColor: 'primary.main',
+              bgcolor: isDark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.04)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              flexShrink: 0,
+              '&:hover': {
+                borderColor: 'primary.dark',
+                bgcolor: isDark ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.08)',
+                transform: 'scale(1.01)'
+              }
             }}
           >
-            <Spinner />
-            <Typography variant='body1' sx={{ mt: 2, color: 'text.secondary', fontFamily: 'serif' }}>
-              {t('tryOn.canvas.loadingModel')}
+            <Box
+              sx={{
+                width: { xs: 48, sm: 56, md: 64 },
+                height: { xs: 48, sm: 56, md: 64 },
+                borderRadius: '50%',
+                bgcolor: isDark ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                mb: 3
+              }}
+            >
+              <Typography sx={{ fontSize: { xs: '1.75rem', sm: '2rem', md: '2.25rem' }, color: 'primary.main' }}>+</Typography>
+            </Box>
+            <Typography 
+              variant='h6' 
+              sx={{ 
+                color: 'primary.main', 
+                fontWeight: 600,
+                textAlign: 'center',
+                px: 3,
+                fontSize: { xs: '1rem', sm: '1.125rem', md: '1.25rem' }
+              }}
+            >
+              {t('tryOn.canvas.addModelPlaceholder')}
             </Typography>
           </Box>
         )}

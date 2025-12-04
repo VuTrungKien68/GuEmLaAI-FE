@@ -20,8 +20,7 @@ export interface UserProfile {
 }
 
 export interface ModelUserResponse {
-  modelPicture?: string
-  modelPictureUrl?: string
+  modelPictureUrls?: string[]
   todayModelPictureCreatedCount: number
   todayImageGeneratedCount: number
 }

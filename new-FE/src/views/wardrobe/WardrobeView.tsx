@@ -30,13 +30,14 @@ import type { WardrobeFilters } from '@/types/wardrobe.filter'
 import ItemsTab from './components/ItemsTab'
 import OutfitsTab from './components/OutfitsTab'
 import BoardsTab from './components/BoardsTab'
+import SuggestionTab from './components/SuggestionTab'
 import AdvancedFilterPanel from './components/AdvancedFilterPanel'
 import CreateBoardModal from './components/CreateBoardModal'
 import EditBoardModal from './components/EditBoardModal'
 import EditItemModal from './components/EditItemModal'
 import OutfitDetailModal from './components/OutfitDetailModal'
 
-type TabValue = 'items' | 'outfits' | 'boards'
+type TabValue = 'items' | 'outfits' | 'boards' | 'suggestion'
 type FilterType = 'all' | 'favorite' | 'public'
 
 const WardrobeView: React.FC = () => {
@@ -91,7 +92,7 @@ const WardrobeView: React.FC = () => {
   useEffect(() => {
     const tab = searchParams.get('tab')
 
-    if (tab === 'items' || tab === 'outfits' || tab === 'boards') {
+    if (tab === 'items' || tab === 'outfits' || tab === 'boards' || tab === 'suggestion') {
       setActiveTab(tab)
     }
   }, [searchParams])
@@ -384,62 +385,65 @@ const WardrobeView: React.FC = () => {
         <Tab label={t('tryOn.wardrobe.items')} value="items" />
         <Tab label={t('tryOn.wardrobe.outfits')} value="outfits" />
         <Tab label={t('tryOn.wardrobe.boards')} value="boards" />
+        <Tab label={t('tryOn.wardrobe.suggestion.tabTitle') || 'Suggestion'} value="suggestion" />
       </Tabs>
 
       {/* Filter and Search Bar */}
-      <Box
-        sx={{
-          display: 'flex',
-          gap: 2,
-          mb: 3,
-          flexDirection: { xs: 'column', sm: 'row' },
-          alignItems: { xs: 'stretch', sm: 'center' }
-        }}
-      >
-        <FormControl sx={{ minWidth: 150 }}>
-          <InputLabel>{t('tryOn.wardrobe.filter.label') || 'Filter'}</InputLabel>
-          <Select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value as FilterType)}
-            label={t('tryOn.wardrobe.filter.label') || 'Filter'}
-          >
-            <MenuItem value="all">{t('tryOn.wardrobe.filter.all') || 'All'}</MenuItem>
-            <MenuItem value="favorite">
-              {t('tryOn.wardrobe.filter.favorite') || 'Favorite'}
-            </MenuItem>
-            <MenuItem value="public">{t('tryOn.wardrobe.filter.public') || 'Public'}</MenuItem>
-          </Select>
-        </FormControl>
-        {(activeTab === 'items' ||
-          activeTab === 'outfits' ||
-          activeTab === 'boards') && (
-          <>
-            <Button
-              variant="contained"
-              startIcon={<i className="tabler-plus" />}
-              onClick={handleCreateMenuClick}
-              sx={{ ml: 'auto' }}
+      {activeTab !== 'suggestion' && (
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 2,
+            mb: 3,
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'stretch', sm: 'center' }
+          }}
+        >
+          <FormControl sx={{ minWidth: 150 }}>
+            <InputLabel>{t('tryOn.wardrobe.filter.label') || 'Filter'}</InputLabel>
+            <Select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value as FilterType)}
+              label={t('tryOn.wardrobe.filter.label') || 'Filter'}
             >
-              {t('tryOn.wardrobe.create.button')}
-            </Button>
-            <Menu
-              anchorEl={createMenuAnchor}
-              open={Boolean(createMenuAnchor)}
-              onClose={handleCreateMenuClose}
-            >
-              <MenuItem onClick={handleAddItems}>
-                {t('tryOn.wardrobe.create.addItems')}
+              <MenuItem value="all">{t('tryOn.wardrobe.filter.all') || 'All'}</MenuItem>
+              <MenuItem value="favorite">
+                {t('tryOn.wardrobe.filter.favorite') || 'Favorite'}
               </MenuItem>
-              <MenuItem onClick={handleCreateOutfit}>
-                {t('tryOn.wardrobe.create.createOutfit')}
-              </MenuItem>
-              <MenuItem onClick={handleCreateBoardClick}>
-                {t('tryOn.wardrobe.create.createBoard')}
-              </MenuItem>
-            </Menu>
-          </>
-        )}
-      </Box>
+              <MenuItem value="public">{t('tryOn.wardrobe.filter.public') || 'Public'}</MenuItem>
+            </Select>
+          </FormControl>
+          {(activeTab === 'items' ||
+            activeTab === 'outfits' ||
+            activeTab === 'boards') && (
+            <>
+              <Button
+                variant="contained"
+                startIcon={<i className="tabler-plus" />}
+                onClick={handleCreateMenuClick}
+                sx={{ ml: 'auto' }}
+              >
+                {t('tryOn.wardrobe.create.button')}
+              </Button>
+              <Menu
+                anchorEl={createMenuAnchor}
+                open={Boolean(createMenuAnchor)}
+                onClose={handleCreateMenuClose}
+              >
+                <MenuItem onClick={handleAddItems}>
+                  {t('tryOn.wardrobe.create.addItems')}
+                </MenuItem>
+                <MenuItem onClick={handleCreateOutfit}>
+                  {t('tryOn.wardrobe.create.createOutfit')}
+                </MenuItem>
+                <MenuItem onClick={handleCreateBoardClick}>
+                  {t('tryOn.wardrobe.create.createBoard')}
+                </MenuItem>
+              </Menu>
+            </>
+          )}
+        </Box>
+      )}
 
       {/* Content */}
       {activeTab === 'items' && (
@@ -496,6 +500,10 @@ const WardrobeView: React.FC = () => {
           }}
           getTimeAgo={getTimeAgo}
         />
+      )}
+
+      {activeTab === 'suggestion' && (
+        <SuggestionTab userId={userId} />
       )}
 
       {/* Modals */}

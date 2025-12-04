@@ -379,12 +379,14 @@
   },
   "tryOn": {
     "outfitStackTitle": "Danh sách outfit",
-    "outfitStack": "Danh sách outfit",
     "wardrobeTitle": "Tủ đồ",
     "outfitLabel": "Outfit",
     "comingSoon": {
       "title": "Try-On Page Coming Soon",
       "description": "AI try-on feature will be available soon. Please check back later."
+    },
+    "poseGallery": {
+      "title": "Thư viện Tư thế"
     },
     "startScreen": {
       "badge": "Thử đồ bằng AI",
@@ -413,9 +415,14 @@
       "share": "Chia sẻ",
       "result": "Kết quả thử đồ",
       "loadingModel": "Đang tải mẫu...",
+      "addModelPlaceholder": "Thêm ảnh mẫu của bạn tại đây",
+      "openModel": "Mẫu",
+      "addModel": "Thêm",
       "itemsUsed": "Các món đã dùng",
       "previousPose": "Tư thế trước",
-      "nextPose": "Tư thế tiếp"
+      "nextPose": "Tư thế tiếp",
+      "modelTabs": "Ảnh mẫu",
+      "collapsible": "Tùy chỉnh mẫu của bạn"
     },
     "outfitStack": {
       "reset": "Đặt lại",
@@ -774,6 +781,34 @@
           "action": "Tạo ảnh đầu tiên"
         },
         "saveSuccess": "Đã lưu ảnh vào board thành công!"
+      },
+      "suggestion": {
+        "tabTitle": "Gợi ý",
+        "title": "Gợi ý Trang phục của Bạn",
+        "whatToWear": "Hôm nay tôi nên mặc gì?",
+        "description": "Cho AI phân tích điều kiện thời tiết tại vị trí hiện tại của bạn và đề xuất những bộ trang phục hoàn hảo từ tủ quần áo của bạn. Thông minh, cá nhân hóa và nhận biết thời tiết.",
+        "feature1": "Sử dụng vị trí hiện tại của bạn",
+        "feature2": "Phân tích thời tiết thực tế",
+        "feature3": "Khuyến nghị được hỗ trợ bởi AI",
+        "getOutfitSuggestions": "Nhận Gợi ý Trang phục",
+        "gettingSuggestions": "Đang lấy gợi ý...",
+        "locationPermission": "Chúng tôi sẽ yêu cầu quyền vị trí của bạn để cung cấp dữ liệu thời tiết chính xác",
+        "loginPrompt": "Vui lòng đăng nhập để nhận gợi ý trang phục được cá nhân hóa",
+        "weatherRecommendation": "Khuyến nghị về Thời tiết",
+        "recommendedOutfits": "Trang phục được Đề xuất",
+        "untitledOutfit": "Trang phục không tên",
+        "tryAnother": "Thử Vị trí Khác",
+        "noOutfitsFound": "Không tìm thấy trang phục cho thời tiết hiện tại",
+        "addOutfitsTip": "Hãy thêm những bộ trang phục có thẻ mùa vào tủ quần áo của bạn!",
+        "errors": {
+          "geolocationNotSupported": "Trình duyệt của bạn không hỗ trợ định vị địa lý",
+          "permissionDenied": "Quyền vị trí bị từ chối. Vui lòng bật quyền truy cập vị trí.",
+          "positionUnavailable": "Thông tin vị trí không khả dụng.",
+          "timeout": "Yêu cầu vị trí hết thời gian chờ.",
+          "unknown": "Đã xảy ra lỗi không xác định.",
+          "loginRequired": "Vui lòng đăng nhập để nhận gợi ý trang phục",
+          "fetchFailed": "Không thể lấy gợi ý"
+        }
       }
     },
     "footer": {
@@ -792,9 +827,30 @@
       "applyGarmentsFailed": "Áp dụng trang phục thất bại",
       "changePoseFailed": "Đổi tư thế thất bại",
       "saveModelFailed": "Lưu ảnh mẫu thất bại",
+      "deleteModelFailed": "Xóa ảnh mẫu thất bại",
       "fetchItemsFailed": "Không thể tải danh sách món đồ",
       "fetchOutfitsFailed": "Không thể tải danh sách outfit",
       "somethingWentWrong": "Đã có lỗi xảy ra"
+    },
+    "modelChangeWarning": {
+      "title": "Đổi mẫu?",
+      "message": "Thay đổi mẫu sẽ xóa toàn bộ danh sách outfit và tất cả ảnh tư thế đã tạo. Hành động này không thể hoàn tác.",
+      "confirm": "Đổi mẫu"
+    },
+    "generateWarning": {
+      "title": "Tạo outfit mới?",
+      "message": "Tạo outfit mới sẽ xóa toàn bộ ảnh tư thế trong Thư viện Tư thế. Hành động này không thể hoàn tác.",
+      "confirm": "Tạo"
+    },
+    "deleteWarning": {
+      "title": "Xóa mẫu?",
+      "message": "Bạn có chắc chắn muốn xóa ảnh mẫu này? Hành động này không thể hoàn tác.",
+      "confirm": "Xóa"
+    },
+    "startOverWarning": {
+      "title": "Bắt đầu lại?",
+      "message": "Thao tác này sẽ xóa mẫu, tất cả lớp outfit, các món đồ đang chờ và ảnh tư thế đã tạo. Hành động này không thể hoàn tác.",
+      "confirm": "Bắt đầu lại"
     },
     "saveOutfit": "Lưu outfit này",
     "saveOutfitTitle": "Lưu outfit",

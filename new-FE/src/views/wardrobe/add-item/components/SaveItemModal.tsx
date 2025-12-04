@@ -534,7 +534,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
 
           {/* Occasion Selection */}
           <Box>
-            <Typography variant='subtitle2' gutterBottom required>
+            <Typography variant='subtitle2' gutterBottom>
               {t('tryOn.wardrobe.addItem.saveModal.occasions') || 'Occasions *'}
             </Typography>
             {selectedOccasions.length > 0 && (

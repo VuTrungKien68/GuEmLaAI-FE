@@ -147,9 +147,6 @@ export function useSuggestMulti() {
             Images: [`data:image/jpeg;base64,${originalModelBase64}`]
           });
 
-          if (enhanceData?.imageBase64) {
-            enhancedModelBase64 = enhanceData.imageBase64;
-          }
         } catch (enhanceErr) {
           console.warn("Unable to enhance model image, using original.", enhanceErr);
         }

@@ -123,9 +123,7 @@ const BoardCard: React.FC<BoardCardProps> = ({
                 transition: 'opacity 0.3s',
                 '&:hover': { bgcolor: 'background.paper' },
                 boxShadow: 2,
-                '&:hover': {
-                  opacity: 1
-                }
+               
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.opacity = '1'

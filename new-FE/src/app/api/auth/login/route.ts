@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     status: response.statusCode
   })
 
-  if (response?.data) {
+  if (response?.data?.accessToken && response?.data?.refreshToken) {
     await startSession({
       accessToken: response.data.accessToken,
       refreshToken: response.data.refreshToken,

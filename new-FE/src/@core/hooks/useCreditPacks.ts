@@ -80,51 +80,51 @@ export function useCreditPacks() {
   }, [isPaymentOpen, currentOrderCode])
 
   const handlePurchase = async (pack: CreditPack) => {
-    if (!user?.id) {
-      setError('Please log in to purchase credits')
-      return
-    }
+    // if (!user?.id) {
+    //   setError('Please log in to purchase credits')
+    //   return
+    // }
 
-    setPurchasingPackId(pack.id)
-    setLoading(true)
-    setError(null)
+    // setPurchasingPackId(pack.id)
+    // setLoading(true)
+    // setError(null)
 
-    try {
-      // Create payment request
-      const paymentRequest: PaymentRequest = {
-        amount: pack.price,
-        description: `${pack.credits} credits`,
-        items: [
-          {
-            name: pack.name,
-            quantity: 1,
-            price: pack.price
-          }
-        ]
-      }
+    // try {
+    //   // Create payment request
+    //   const paymentRequest: PaymentRequest = {
+    //     amount: pack.price,
+    //     description: `${pack.credits} credits`,
+    //     items: [
+    //       {
+    //         name: pack.name,
+    //         quantity: 1,
+    //         price: pack.price
+    //       }
+    //     ]
+    //   }
 
-      const result = await creditService.createPaymentLink(user.id, paymentRequest)
+    //   const result = await creditService.createPaymentLink(user., paymentRequest)
 
-      setPaymentResult(result)
-      setCurrentOrderCode(result.orderCode)
-      setIsPaymentOpen(true)
-      setLoading(false)
-      setPurchasingPackId(null)
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to create payment'
+    //   setPaymentResult(result)
+    //   setCurrentOrderCode(result.orderCode)
+    //   setIsPaymentOpen(true)
+    //   setLoading(false)
+    //   setPurchasingPackId(null)
+    // } catch (err) {
+    //   const errorMessage = err instanceof Error ? err.message : 'Failed to create payment'
 
-      setError(errorMessage)
-      console.error('Purchase error:', err)
-      setLoading(false)
-      setPurchasingPackId(null)
-    }
+    //   setError(errorMessage)
+    //   console.error('Purchase error:', err)
+    //   setLoading(false)
+    //   setPurchasingPackId(null)
+    // }
   }
 
   const handleClosePayment = async () => {
-    setIsPaymentOpen(false)
-    setPurchasingPackId(null)
-    setPaymentResult(null)
-    setCurrentOrderCode(null)
+    // setIsPaymentOpen(false)
+    // setPurchasingPackId(null)
+    // setPaymentResult(null)
+    // setCurrentOrderCode(null)
   }
 
   return {

@@ -251,7 +251,6 @@ const CreditsPriceView: React.FC = () => {
                           <TextField
                             type="number"
                             size="small"
-                            step="0.01"
                             value={price.priceUSD}
                             onChange={(e) =>
                               handlePriceChange(price.id, 'priceUSD', parseFloat(e.target.value) || 0)

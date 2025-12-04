@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ClientApi } from "@/services/client-api.service";
 import { showErrorToast } from "@/services/toast.service";
+import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { urlToBase64 } from "../utils/imageHelper";
 
 const GENERATION_MESSAGES = [
@@ -20,7 +21,7 @@ interface WardrobeSnapshot {
   cachedAt?: number;
 }
 
-interface SuggestTask {
+export interface SuggestTask {
   id: string;
   query: string;
   isLoading: boolean;
@@ -130,8 +131,10 @@ const fetchModelImageUrl = async (token: string): Promise<{ url: string; fileNam
   return { url: presignedUrl, fileName: modelPictureName };
 };
 
-export function useSuggestMulti() {
+export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
   const [tasks, setTasks] = useState<SuggestTask[]>([]);
+  const savedTaskIdsRef = useRef<Set<string>>(new Set());
+  const onHistorySaved = options?.onHistorySaved;
 
   const clearTasks = () => setTasks([]);
 
@@ -193,6 +196,19 @@ export function useSuggestMulti() {
       }
 
       const wardrobeSnapshot = await fetchWardrobeSnapshot(userId, token);
+      const wardrobeItemIds = Array.isArray(wardrobeSnapshot?.wardrobe)
+        ? Array.from(
+          new Set(
+            wardrobeSnapshot.wardrobe
+              .map((item: any) => {
+                const rawId = item?.id ?? item?.itemId ?? item?.Id;
+                const parsed = typeof rawId === "string" ? Number(rawId) : rawId;
+                return Number.isFinite(parsed) ? Number(parsed) : null;
+              })
+              .filter((id: number | null): id is number => id !== null)
+          )
+        )
+        : [];
 
       const suggestionRes = await ClientApi.post<SuggestionResponse>(
         `${getModelBackendUrl()}/suggest-outfit`,
@@ -337,6 +353,7 @@ export function useSuggestMulti() {
       const tryOnResults = await Promise.all(tryOnPromises);
       const totalEnd = performance.now();
       const totalDuration = ((totalEnd - totalStart) / 1000).toFixed(2);
+      const successfulImages = tryOnResults.filter(Boolean) as string[];
 
       setTasks((prev) =>
         prev.map((t) =>
@@ -344,15 +361,38 @@ export function useSuggestMulti() {
             ? {
               ...t,
               isLoading: false,
-              generatedImage: tryOnResults.filter(Boolean) as string[],
+              generatedImage: successfulImages,
               outfitDetails: outfitImageSets,
               outfitItemIds: outfitSets,
               statusLabel: `Done in ${totalDuration}s`,
               thinkingDots: "",
             }
-            : t
+          : t
         )
       );
+
+      // Persist suggestion history to backend (best-effort)
+      try {
+        if (!savedTaskIdsRef.current.has(id)) {
+          const saveResult = await outfitSuggestService.saveHistory({
+            queryText: query,
+            wardrobeVersion: wardrobeSnapshot?.version ?? null,
+            wardrobeItemIds,
+            outfitItemSets: outfitSets,
+            generatedImages: successfulImages,
+            previewImageUrl: successfulImages[0] ?? null,
+            modelImageUrl: modelImage.url ?? null,
+          });
+          savedTaskIdsRef.current.add(id);
+          console.log("Saved outfit suggestion history with id:", saveResult?.id);
+          onHistorySaved?.();
+        } else {
+          console.debug("Suggestion history already saved for task:", id);
+        }
+      } catch (persistError) {
+        console.error("Failed to save outfit suggestion history:", persistError);
+        showErrorToast("Could not save suggestion history. Please try again later.");
+      }
     } catch (err: any) {
       setTasks((prev) =>
         prev.map((t) =>

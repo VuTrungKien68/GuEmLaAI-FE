@@ -4,6 +4,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { TryOnResults } from "./TryOnResults";
 import { useSuggestMulti } from "../hooks/useSuggestMulti";
+import type { SuggestTask } from "../hooks/useSuggestMulti";
 
 const SUGGESTIONS = [
   "Casual outfit for a coffee date",
@@ -13,8 +14,19 @@ const SUGGESTIONS = [
   "Evening wear for a gala dinner"
 ];
 
-export function SuggestionInputMulti() {
-  const { tasks, handleSend, handleRegenerate, clearTasks } = useSuggestMulti();
+interface SuggestionInputMultiProps {
+  tasks?: SuggestTask[];
+  handleSend?: (query: string) => void | Promise<void>;
+  handleRegenerate?: (id: string) => void;
+  clearTasks?: () => void;
+}
+
+export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
+  const hook = useSuggestMulti();
+  const tasks = props.tasks ?? hook.tasks;
+  const handleSend = props.handleSend ?? hook.handleSend;
+  const handleRegenerate = props.handleRegenerate ?? hook.handleRegenerate;
+  const clearTasks = props.clearTasks ?? hook.clearTasks;
   const [input, setInput] = React.useState("");
   const isSubmitting = tasks.some((t) => t.isLoading);
 

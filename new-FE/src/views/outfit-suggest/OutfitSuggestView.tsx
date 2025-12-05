@@ -14,6 +14,7 @@ import { SuggestionHistorySidebar } from "./components/SuggestionHistorySidebar"
 import type { HistoryEntry } from "./components/SuggestionHistorySidebar";
 import { outfitSuggestService, type OutfitSuggestionHistory } from "@/services/outfit-suggest.service";
 import { showErrorToast } from "@/services/toast.service";
+import { ClientApi } from "@/services/client-api.service";
 
 const DAILY_LIMITS = {
   MODEL_PICTURES: 40,
@@ -152,8 +153,52 @@ const OutfitSuggestView = () => {
     clearTasks();
   }, [clearTasks]);
 
+  const fetchOutfitItemData = useCallback(async (outfitItemIds?: number[][]) => {
+    if (!outfitItemIds || !outfitItemIds.length) return { images: [], names: [] };
+
+    const allIds = Array.from(
+      new Set(
+        outfitItemIds
+          .flat()
+          .map((id) => Number(id))
+          .filter((id) => Number.isFinite(id))
+      )
+    );
+
+    const cache = new Map<number, { imageUrl: string; name?: string }>();
+
+    await Promise.all(
+      allIds.map(async (id) => {
+        try {
+          const itemRes = await ClientApi.get<{ imageUrl?: string; name?: string; itemName?: string; title?: string }>(
+            `/Item/${id}`
+          );
+          const raw = itemRes.getRaw()?.data ?? {};
+          const imageUrl =
+            raw.imageUrl ?? raw.ImageUrl ?? raw.imageURL ?? raw.image_url ?? raw.src ?? raw.Url ?? "";
+          const rawName = raw.name || raw.itemName || raw.title || raw.Name || raw.ItemName || undefined;
+          const name = typeof rawName === "string" ? rawName.trim() : rawName;
+          cache.set(id, { imageUrl, name });
+        } catch (err) {
+          console.error("Failed to fetch item data for id", id, err);
+          cache.set(id, { imageUrl: "", name: undefined });
+        }
+      })
+    );
+
+    const images = outfitItemIds.map((set) => set.map((id) => cache.get(Number(id))?.imageUrl || ""));
+    const names = outfitItemIds.map((set) =>
+      set.map((id, idx) => {
+        const nm = cache.get(Number(id))?.name;
+        return nm && nm.trim() ? nm.trim() : `Item ${idx + 1}`;
+      })
+    );
+
+    return { images, names };
+  }, []);
+
   const handleSelectHistoryEntry = useCallback(
-    (entry: HistoryEntry) => {
+    async (entry: HistoryEntry) => {
       const filteredImages = (entry.generatedImages ?? []).filter(Boolean) as string[];
       const hydratedImages = filteredImages.length
         ? filteredImages
@@ -171,11 +216,27 @@ const OutfitSuggestView = () => {
         generatedImage: hydratedImages.length ? hydratedImages : null,
         outfitDetails: entry.outfitDetails,
         outfitItemIds: entry.outfitItemIds,
+        outfitItemNames: undefined,
         error: null,
       });
       clearTasks();
+
+      const needsHydration = entry.outfitItemIds && entry.outfitItemIds.length && !entry.outfitDetails;
+      if (needsHydration) {
+        const resolved = await fetchOutfitItemData(entry.outfitItemIds);
+        setSelectedHistoryTask((prev) =>
+          prev && prev.id === entry.id.toString()
+            ? {
+                ...prev,
+                outfitDetails: resolved.images,
+                outfitItemIds: entry.outfitItemIds,
+                outfitItemNames: resolved.names,
+              }
+            : prev
+        );
+      }
     },
-    [clearTasks]
+    [clearTasks, fetchOutfitItemData]
   );
 
   const handleGenerateModel = useCallback(
@@ -309,7 +370,6 @@ const OutfitSuggestView = () => {
             createdAt: h.createdAt,
           }))}
           onClear={handleStartNewChat}
-          onStartNewChat={handleStartNewChat}
           onSelect={handleSelectHistoryEntry}
           isOpen={isHistoryOpen}
         />

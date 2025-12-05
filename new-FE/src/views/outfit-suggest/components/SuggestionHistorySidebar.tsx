@@ -20,7 +20,6 @@ interface SuggestionHistorySidebarProps {
   historyEntries?: HistoryEntry[];
   onSelect?: (entry: HistoryEntry) => void;
   onClear?: () => void;
-  onStartNewChat?: () => void;
   isOpen?: boolean;
 }
 
@@ -46,7 +45,6 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   historyEntries = [],
   onSelect,
   onClear,
-  onStartNewChat,
   isOpen = true,
 }) => {
   // Only surface completed tasks with results; hide in-progress placeholders
@@ -105,17 +103,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
       className={`hidden lg:flex flex-col border-l border-gray-200 bg-gray-50/60 transition-all duration-300 ease-in-out dark:bg-gray-900/60 dark:border-gray-800 rounded-2xl overflow-hidden ${isOpen ? "w-72 min-w-[16rem] opacity-100" : "w-0 min-w-0 opacity-0 pointer-events-none"}`}
     >
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
-        <div className="flex items-center gap-3">
-          {onStartNewChat ? (
-            <button
-              onClick={onStartNewChat}
-              className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:text-primary dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-              type="button"
-            >
-              <i className="tabler-plus text-sm" />
-              New chat
-            </button>
-          ) : null}
+        <div className="flex items-center">
           <div>
             <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
               History

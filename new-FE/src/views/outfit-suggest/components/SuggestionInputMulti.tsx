@@ -42,6 +42,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const clearTasks = props.clearTasks ?? hook.clearTasks;
   const [input, setInput] = React.useState("");
   const isSubmitting = tasks.some((t) => t.isLoading);
+  const hasTasks = tasks.length > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,8 +63,24 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const showInputForm = tasks.length === 0;
 
   return (
-    <main className="flex-1 flex flex-col items-center justify-center min-h-[80vh] relative p-4">
-      <div className="z-10 w-full max-w-4xl flex flex-col items-center space-y-8">
+    <main
+      className={`flex-1 flex flex-col items-center ${showInputForm ? "justify-center" : "justify-start"} min-h-[80vh] relative p-4`}
+    >
+      <div
+        className={`relative z-10 w-full max-w-4xl flex flex-col items-center space-y-8 ${hasTasks ? "pt-12" : ""}`}
+      >
+        {hasTasks && clearTasks ? (
+          <div className="absolute left-0 top-0">
+            <button
+              onClick={clearTasks}
+              className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:text-primary dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+              type="button"
+            >
+              <i className="tabler-plus text-sm" />
+              New chat
+            </button>
+          </div>
+        ) : null}
         {showInputForm && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}

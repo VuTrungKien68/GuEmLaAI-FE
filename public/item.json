@@ -1,286 +1,176 @@
 {
-    "category": {
+  "category": {
     "Top": [
-        {
-            "name": "Short sleeved T-shirt",
-            "category_code": "top_Short_sleeved_T-shirt"
-        },
-        {
-            "name": "Long sleeved T-shirt",
-            "category_code": "top_Long_sleeved_T-shirt"
-        },
-        {
-            "name": "Short sleeved shirt",
-            "category_code": "top_Short_sleeved_shirt"
-        },
-        {
-            "name": "Long sleeved shirt",
-            "category_code": "top_Long_sleeved_shirt"
-        },
-        {
-            "name": "Polo shirt",
-            "category_code": "top_Polo shirt"
-        },
-        {
-            "name": "Tank top",
-            "category_code": "top_Tank top"
-        },
-        {
-            "name": "Hoodie",
-            "category_code": "top_Hoodie"
-        },
-        {
-            "name": "Cardigan/Sweater",
-            "category_code": "top_Cardigan_Sweater"
-        }
+      { "name": "Short sleeved T-shirt", "category_code": "top_Short_sleeved_T-shirt" },
+      { "name": "Long sleeved T-shirt", "category_code": "top_Long_sleeved_T-shirt" },
+      { "name": "Short sleeved shirt", "category_code": "top_Short_sleeved_shirt" },
+      { "name": "Long sleeved shirt", "category_code": "top_Long_sleeved_shirt" },
+      { "name": "Polo shirt", "category_code": "top_Polo shirt" },
+      { "name": "Tank top", "category_code": "top_Tank top" },
+      { "name": "Hoodie", "category_code": "top_Hoodie" },
+      { "name": "Cardigan/Sweater", "category_code": "top_Cardigan_Sweater" }
     ],
     "Outerwear": [
-        {
-            "name": "Jacket",
-            "category_code": "outerwear_Jacket"
-        },
-        {
-            "name": "Coat",
-            "category_code": "outerwear_Coat"
-        },
-        {
-            "name": "Puffer",
-            "category_code": "outerwear_Puffer"
-        },
-        {
-            "name": "Hoodie & Sweatshirt",
-            "category_code": "outerwear_Hoodie_Sweatshirt"
-        },
-        {
-            "name": "Blazer",
-            "category_code": "outerwear_Blazer"
-        },
-        {
-            "name": "Windbreaker",
-            "category_code": "outerwear_Windbreaker"
-        }
+      { "name": "Jacket", "category_code": "outerwear_Jacket" },
+      { "name": "Coat", "category_code": "outerwear_Coat" },
+      { "name": "Puffer", "category_code": "outerwear_Puffer" },
+      { "name": "Hoodie & Sweatshirt", "category_code": "outerwear_Hoodie_Sweatshirt" },
+      { "name": "Blazer", "category_code": "outerwear_Blazer" },
+      { "name": "Windbreaker", "category_code": "outerwear_Windbreaker" }
     ],
     "Footwear": [
-        {
-            "name": "Sneakers",
-            "category_code": "footwear_Sneakers"
-        },
-        {
-            "name": "Sandals & Slippers",
-            "category_code": "footwear_Sandals_Slippers"
-        },
-        {
-            "name": "Heels",
-            "category_code": "footwear_Heels"
-        },
-        {
-            "name": "Boots",
-            "category_code": "footwear_Boots"
-        },
-        {
-            "name": "Formal Shoes",
-            "category_code": "footwear_Formal"
-        }
+      { "name": "Sneakers", "category_code": "footwear_Sneakers" },
+      { "name": "Sandals & Slippers", "category_code": "footwear_Sandals_Slippers" },
+      { "name": "Heels", "category_code": "footwear_Heels" },
+      { "name": "Boots", "category_code": "footwear_Boots" },
+      { "name": "Formal Shoes", "category_code": "footwear_Formal" }
     ],
     "Bottom": [
-        {
-            "name": "Jeans",
-            "category_code": "bottom_Jeans"
-        },
-        {
-            "name": "Shorts",
-            "category_code": "bottom_Shorts"
-        },
-        {
-            "name": "Trousers & Pants",
-            "category_code": "bottom_Trousers"
-        },
-        {
-            "name": "Skirt",
-            "category_code": "bottom_Skirt"
-        },
-        {
-            "name": "Athletic & Lounge",
-            "category_code": "bottom_Athletic_Lounge"
-        }
+      { "name": "Jeans", "category_code": "bottom_Jeans" },
+      { "name": "Shorts", "category_code": "bottom_Shorts" },
+      { "name": "Trousers & Pants", "category_code": "bottom_Trousers" },
+      { "name": "Skirt", "category_code": "bottom_Skirt" },
+      { "name": "Athletic & Lounge", "category_code": "bottom_Athletic_Lounge" }
     ],
     "Bag": [
-        {
-            "name": "Backpack",
-            "category_code": "bag_Backpack"
-        },
-        {
-            "name": "Shoulder & Crossbody bag",
-            "category_code": "bag_Shoulder_Crossbody"
-        },
-        {
-            "name": "Handbag",
-            "category_code": "bag_Handbag"
-        },
-        {
-            "name": "Tote bag",
-            "category_code": "bag_Tote"
-        },
-        {
-            "name": "Wallet",
-            "category_code": "bag_Wallet"
-        }
+      { "name": "Backpack", "category_code": "bag_Backpack" },
+      { "name": "Shoulder & Crossbody bag", "category_code": "bag_Shoulder_Crossbody" },
+      { "name": "Handbag", "category_code": "bag_Handbag" },
+      { "name": "Tote bag", "category_code": "bag_Tote" },
+      { "name": "Wallet", "category_code": "bag_Wallet" }
     ],
     "Accessory": [
-        {
-            "name": "Hat/Cap",
-            "category_code": "accessory_Cap"
-        },
-        {
-            "name": "Belt",
-            "category_code": "accessory_Belt"
-        },
-        {
-            "name": "Scarf",
-            "category_code": "accessory_Scarf"
-        },
-        {
-            "name": "Watch",
-            "category_code": "accessory_Watch"
-        },
-        {
-            "name": "Sunglasses",
-            "category_code": "accessory_Sunglasses"
-        },
-        {
-            "name": "Earrings/Necklace/Ring",
-            "category_code": "accessory_Jewellery"
-        }
+      { "name": "Hat/Cap", "category_code": "accessory_Cap" },
+      { "name": "Belt", "category_code": "accessory_Belt" },
+      { "name": "Scarf", "category_code": "accessory_Scarf" },
+      { "name": "Watch", "category_code": "accessory_Watch" },
+      { "name": "Sunglasses", "category_code": "accessory_Sunglasses" },
+      { "name": "Earrings/Necklace/Ring", "category_code": "accessory_Jewellery" }
     ]
+  },
+  "colors": [
+    { "name": "Red", "hex": "#FF0000" },
+    { "name": "Pink", "hex": "#FFC0CB" },
+    { "name": "Hot Pink", "hex": "#FF69B4" },
+    { "name": "Light Pink", "hex": "#FFB6C1" },
+    { "name": "Bordeaux", "hex": "#5C001F" },
+    { "name": "Magenta", "hex": "#FF00FF" },
+    { "name": "Purple", "hex": "#800080" },
+    { "name": "Lavender", "hex": "#E6E6FA" },
+    { "name": "Orange", "hex": "#FFA500" },
+    { "name": "Coral", "hex": "#FF7F50" },
+    { "name": "Neon Orange", "hex": "#FF5F1F" },
+    { "name": "Yellow", "hex": "#FFFF00" },
+    { "name": "Light Yellow", "hex": "#FFFFE0" },
+    { "name": "Mustard", "hex": "#FFDB58" },
+    { "name": "Neon Yellow", "hex": "#FFF700" },
+    { "name": "Green", "hex": "#008000" },
+    { "name": "Light Green", "hex": "#90EE90" },
+    { "name": "Emerald Green", "hex": "#50C878" },
+    { "name": "Neon Green", "hex": "#39FF14" },
+    { "name": "Khaki", "hex": "#F0E68C" },
+    { "name": "Olive", "hex": "#808000" },
+    { "name": "Blue", "hex": "#0000FF" },
+    { "name": "Baby Blue", "hex": "#89CFF0" },
+    { "name": "Light Blue", "hex": "#ADD8E6" },
+    { "name": "Turquoise", "hex": "#40E0D0" },
+    { "name": "Navy", "hex": "#000080" },
+    { "name": "Royal Blue", "hex": "#4169E1" },
+    { "name": "Neon Blue", "hex": "#4D4DFF" },
+    { "name": "Brown", "hex": "#A52A2A" },
+    { "name": "Tan", "hex": "#D2B48C" },
+    { "name": "Beige", "hex": "#F5F5DC" },
+    { "name": "Cream", "hex": "#FFFDD0" },
+    { "name": "Ecru", "hex": "#C2B280" },
+    { "name": "White", "hex": "#FFFFFF" },
+    { "name": "Off-White", "hex": "#FAF9F6" },
+    { "name": "Grey", "hex": "#808080" },
+    { "name": "Light Gray", "hex": "#D3D3D3" },
+    { "name": "Charcoal", "hex": "#36454F" },
+    { "name": "Black", "hex": "#000000" },
+    { "name": "Gold", "hex": "#FFD700" },
+    { "name": "Silver", "hex": "#C0C0C0" },
+    { "name": "Copper", "hex": "#B87333" },
+    { "name": "Denim", "hex": "#1560BD" },
+    { "name": "Black Denim", "hex": "#2B2B2B" },
+    {
+      "name": "Multicolor",
+      "hex": "linear-gradient(to right, red, orange, yellow, green, blue, indigo, violet)"
     },
-    "colors": [
-        { "name": "Red", "name_vn": "Đỏ", "hex": "#FF0000" },
-        { "name": "Pink", "name_vn": "Hồng", "hex": "#FFC0CB" },
-        { "name": "Hot Pink", "name_vn": "Hồng Nóng", "hex": "#FF69B4" },
-        { "name": "Light Pink", "name_vn": "Hồng Nhạt", "hex": "#FFB6C1" },
-        { "name": "Bordeaux", "name_vn": "Đỏ Rượu", "hex": "#5C001F" },
-        { "name": "Magenta", "name_vn": "Đỏ Tím", "hex": "#FF00FF" },
-        { "name": "Purple", "name_vn": "Tím", "hex": "#800080" },
-        { "name": "Lavender", "name_vn": "Tím Nhạt", "hex": "#E6E6FA" },
-        { "name": "Orange", "name_vn": "Cam", "hex": "#FFA500" },
-        { "name": "Coral", "name_vn": "San Hô", "hex": "#FF7F50" },
-        { "name": "Neon Orange", "name_vn": "Cam Neon", "hex": "#FF5F1F" },
-        { "name": "Yellow", "name_vn": "Vàng", "hex": "#FFFF00" },
-        { "name": "Light Yellow", "name_vn": "Vàng Nhạt", "hex": "#FFFFE0" },
-        { "name": "Mustard", "name_vn": "Vàng Mù Tạt", "hex": "#FFDB58" },
-        { "name": "Neon Yellow", "name_vn": "Vàng Neon", "hex": "#FFF700" },
-        { "name": "Green", "name_vn": "Xanh Lá", "hex": "#008000" },
-        { "name": "Light Green", "name_vn": "Xanh Lá Nhạt", "hex": "#90EE90" },
-        { "name": "Emerald Green", "name_vn": "Xanh Ngọc", "hex": "#50C878" },
-        { "name": "Neon Green", "name_vn": "Xanh Neon", "hex": "#39FF14" },
-        { "name": "Khaki", "name_vn": "Kaki", "hex": "#F0E68C" },
-        { "name": "Olive", "name_vn": "Xanh Ô Liu", "hex": "#808000" },
-        { "name": "Blue", "name_vn": "Xanh Dương", "hex": "#0000FF" },
-        { "name": "Baby Blue", "name_vn": "Xanh Dương Nhạt", "hex": "#89CFF0" },
-        { "name": "Light Blue", "name_vn": "Xanh Dương Nhạt", "hex": "#ADD8E6" },
-        { "name": "Turquoise", "name_vn": "Ngọc Lam", "hex": "#40E0D0" },
-        { "name": "Navy", "name_vn": "Xanh Hải Quân", "hex": "#000080" },
-        { "name": "Royal Blue", "name_vn": "Xanh Hoàng Gia", "hex": "#4169E1" },
-        { "name": "Neon Blue", "name_vn": "Xanh Neon", "hex": "#4D4DFF" },
-        { "name": "Brown", "name_vn": "Nâu", "hex": "#A52A2A" },
-        { "name": "Tan", "name_vn": "Nâu Sáng", "hex": "#D2B48C" },
-        { "name": "Beige", "name_vn": "Be", "hex": "#F5F5DC" },
-        { "name": "Cream", "name_vn": "Kem", "hex": "#FFFDD0" },
-        { "name": "Ecru", "name_vn": "Ecru", "hex": "#C2B280" },
-        { "name": "White", "name_vn": "Trắng", "hex": "#FFFFFF" },
-        { "name": "Off-White", "name_vn": "Trắng Kem", "hex": "#FAF9F6" },
-        { "name": "Grey", "name_vn": "Xám", "hex": "#808080" },
-        { "name": "Light Gray", "name_vn": "Xám Nhạt", "hex": "#D3D3D3" },
-        { "name": "Charcoal", "name_vn": "Xám Đậm", "hex": "#36454F" },
-        { "name": "Black", "name_vn": "Đen", "hex": "#000000" },
-        { "name": "Gold", "name_vn": "Vàng Kim", "hex": "#FFD700" },
-        { "name": "Silver", "name_vn": "Bạc", "hex": "#C0C0C0" },
-        { "name": "Copper", "name_vn": "Đồng", "hex": "#B87333" },
-        { "name": "Denim", "name_vn": "Denim", "hex": "#1560BD" },
-        { "name": "Black Denim", "name_vn": "Denim Đen", "hex": "#2B2B2B" },
-        { "name": "Multicolor", "name_vn": "Nhiều Màu", "hex": "linear-gradient(to right, red, orange, yellow, green, blue, indigo, violet)" },
-        { "name": "No Color", "name_vn": "Không Có Màu", "hex": "transparent" }
+    { "name": "No Color", "hex": "transparent" }
+  ],
+  "sizes": {
+    "men": [
+      "XXS",
+      "XS",
+      "S",
+      "M",
+      "L",
+      "1X",
+      "2X",
+      "3X",
+      "XL",
+      "XXL",
+      "4XL",
+      "5XL",
+      "6XL",
+      "S/M",
+      "M/L",
+      "One size",
+      "Other"
     ],
-    "sizes": {
-        "men": [
-                "XXS",
-                "XS",
-                "S",
-                "M",
-                "L",
-                "1X",
-                "2X",
-                "3X",
-                "XL",
-                "XXL",
-                "4XL",
-                "5XL",
-                "6XL",
-                "S/M",
-                "M/L",
-                "One size",
-                "Other"
-            ]
-        ,
-        "women":[
-                "XXS",
-                "XS",
-                "S",
-                "M",
-                "L",
-                "1X",
-                "2X",
-                "3X",
-                "XL",
-                "XXL",
-                "4XL",
-                "5XL",
-                "6XL",
-                "One size",
-                "Other"
-            ]
-    },
-    "seasons": [
-        "Spring",
-        "Summer",
-        "Autumn",
-        "Winter",
-        "All year round",
-        "No season"
-    ],
-    "occasions": [
-        { "name": "Casual", "name_vn": "Hàng Ngày" },
-        { "name": "Formal", "name_vn": "Trang Trọng" },
-        { "name": "Business", "name_vn": "Công Sở" },
-        { "name": "Party", "name_vn": "Tiệc Tùng" },
-        { "name": "Sports", "name_vn": "Thể Thao" },
-        { "name": "Beach", "name_vn": "Biển" },
-        { "name": "Workout", "name_vn": "Tập Luyện" },
-        { "name": "Date Night", "name_vn": "Hẹn Hò" },
-        { "name": "Wedding", "name_vn": "Đám Cưới" },
-        { "name": "Travel", "name_vn": "Du Lịch" },
-        { "name": "Office", "name_vn": "Văn Phòng" },
-        { "name": "Concert", "name_vn": "Buổi Hòa Nhạc" },
-        { "name": "Festival", "name_vn": "Lễ Hội" },
-        { "name": "Clubbing", "name_vn": "Đi Chơi Đêm" },
-        { "name": "Bar", "name_vn": "Đi Quán Bar" },
-        { "name": "Gym", "name_vn": "Phòng Tập" },
-        { "name": "Yoga", "name_vn": "Yoga" },
-        { "name": "Outdoor", "name_vn": "Ngoài Trời" },
-        { "name": "Picnic", "name_vn": "Dã Ngoại" },
-        { "name": "Gala", "name_vn": "Tiệc Gala" },
-        { "name": "Graduation", "name_vn": "Tốt Nghiệp" },
-        { "name": "Birthday", "name_vn": "Sinh Nhật" },
-        { "name": "Anniversary", "name_vn": "Kỷ Niệm" },
-        { "name": "Interview", "name_vn": "Phỏng Vấn" },
-        { "name": "Presentation", "name_vn": "Thuyết Trình" },
-        { "name": "Conference", "name_vn": "Hội Thảo" },
-        { "name": "Pajamas", "name_vn": "Bộ Pijama" },
-        { "name": "Swimwear", "name_vn": "Trang Phục Bơi" },
-        { "name": "Ski Trip", "name_vn": "Chuyến Trượt Tuyết" },
-        { "name": "Mountain", "name_vn": "Núi" },
-        { "name": "Honeymoon", "name_vn": "Tuần Trăng Mật" },
-        { "name": "Resort", "name_vn": "Khu Nghỉ Dưỡng" },
-        { "name": "Other", "name_vn": "Khác" }
+    "women": [
+      "XXS",
+      "XS",
+      "S",
+      "M",
+      "L",
+      "1X",
+      "2X",
+      "3X",
+      "XL",
+      "XXL",
+      "4XL",
+      "5XL",
+      "6XL",
+      "One size",
+      "Other"
     ]
+  },
+  "seasons": ["Spring", "Summer", "Autumn", "Winter", "All year round", "No season"],
+  "occasions": [
+    "Casual",
+    "Formal",
+    "Business",
+    "Party",
+    "Sports",
+    "Beach",
+    "Workout",
+    "Date Night",
+    "Wedding",
+    "Travel",
+    "Office",
+    "Concert",
+    "Festival",
+    "Clubbing",
+    "Bar",
+    "Gym",
+    "Yoga",
+    "Outdoor",
+    "Picnic",
+    "Gala",
+    "Graduation",
+    "Birthday",
+    "Anniversary",
+    "Interview",
+    "Presentation",
+    "Conference",
+    "Pajamas",
+    "Swimwear",
+    "Ski Trip",
+    "Mountain",
+    "Honeymoon",
+    "Resort",
+    "Other"
+  ]
 }

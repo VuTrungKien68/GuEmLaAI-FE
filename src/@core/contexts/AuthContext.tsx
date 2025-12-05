@@ -147,10 +147,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [tokenLoaded])
 
-  const setUser = (userData: IAccount | null) => {
+  const setUser = async (userData: IAccount | null) => {
     setUserState(userData)
 
-  const setUser = async (userData: IAccount | null) => {
     if (userData) {
       // Set access token for API calls
       if (userData.accessToken) {

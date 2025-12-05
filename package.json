@@ -22,6 +22,7 @@
     "@floating-ui/react": "0.27.2",
     "@google/genai": "^1.0.1",
     "@hookform/resolvers": "^5.0.1",
+    "@microsoft/signalr": "^8.0.17",
     "@mui/lab": "6.0.0-beta.19",
     "@mui/material": "6.2.1",
     "@mui/material-nextjs": "6.2.1",

@@ -1,15 +1,16 @@
 'use client'
 
-import type { ReactNode } from 'react';
+import type { ReactNode } from 'react'
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import type { IAccount } from '@/types/auth.type'
 import { ClientApi } from '@/services/client-api.service'
+import { userService } from '@/services/user.service'
 
 interface AuthContextType {
   user: IAccount | null
   isAuthenticated: boolean
   isLoading: boolean
-  setUser: (user: IAccount | null) => void
+  setUser: (user: IAccount | null) => Promise<void>
   logout: () => void
 }
 
@@ -33,6 +34,30 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUserState] = useState<IAccount | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [tokenLoaded, setTokenLoaded] = useState(false)
+
+  // Hàm fetch profile từ API và cập nhật vào user
+  const fetchAndUpdateProfile = useCallback(async (currentUser: IAccount) => {
+    try {
+      const profileData = await userService.getUserProfileFromBackend()
+
+      // Cập nhật user với thông tin từ profile API
+      const updatedUser: IAccount = {
+        ...currentUser,
+        displayName: profileData.displayName || currentUser.displayName || currentUser.email,
+        avatar: profileData.profilePictureUrl || currentUser.avatar
+      }
+
+      setUserState(updatedUser)
+      localStorage.setItem('user', JSON.stringify(updatedUser))
+
+      return updatedUser
+    } catch (error) {
+      console.error('Error fetching user profile:', error)
+
+      // Nếu lỗi, vẫn giữ user hiện tại
+      return currentUser
+    }
+  }, [])
 
   const logout = useCallback(() => {
     setUserState(null)
@@ -125,11 +150,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const setUser = (userData: IAccount | null) => {
     setUserState(userData)
 
+  const setUser = async (userData: IAccount | null) => {
     if (userData) {
       // Set access token for API calls
       if (userData.accessToken) {
         localStorage.setItem('accessToken', userData.accessToken)
         ClientApi.setAccessToken(userData.accessToken)
+
+        // Gọi API Profile để lấy avatar và displayName mới nhất sau khi login
+        // Gọi trong background để không block UI
+        fetchAndUpdateProfile(userData).catch(error => {
+          console.error('Error updating profile after setUser:', error)
+        })
       }
     } else {
       localStorage.removeItem('accessToken')
@@ -155,4 +187,3 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
-

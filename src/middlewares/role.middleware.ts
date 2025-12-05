@@ -16,7 +16,6 @@ export async function roleMiddleware(request: NextRequest) {
     try {
       const token = jwt.decode(accessToken) as any
 
-
       if (!token) return NextResponse.redirect(new URL(`/${locale}/login`, request.url))
 
       const role = token.role as USER_ROLE

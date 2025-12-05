@@ -195,9 +195,10 @@ const StartScreen: React.FC<StartScreenProps> = ({
                 alignItems: { xs: 'center', md: 'flex-start' },
                 textAlign: { xs: 'center', md: 'left' },
                 width: '100%',
-                flex: 1,
-                gap: 3,
-                maxWidth: '500px'
+                flex: { xs: 'none', md: 1 },
+                gap: 2,
+                maxWidth: '480px',
+                flexShrink: 0
               }}
             >
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}>
@@ -332,15 +333,16 @@ const StartScreen: React.FC<StartScreenProps> = ({
             {/* Preview Image */}
             <Box
               sx={{
-                display: 'flex',
+                display: { xs: 'none', md: 'flex' },
                 width: '100%',
                 flex: 1,
                 alignItems: 'center',
-                justifyContent: { xs: 'center', md: 'flex-end' },
-                maxWidth: '500px'
+                justifyContent: 'center',
+                minWidth: 0,
+                overflow: 'hidden'
               }}
             >
-              <Box sx={{ position: 'relative' }}>
+              <Box sx={{ position: 'relative', maxHeight: '100%' }}>
                 <Box
                   sx={{
                     position: 'absolute',
@@ -356,9 +358,10 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   sx={{
                     position: 'relative',
                     aspectRatio: '2/3',
-                    width: { xs: 300, sm: 360, md: 420 },
-                    maxWidth: '100%',
-                    borderRadius: 4,
+                    height: '65vh',
+                    maxHeight: '65vh',
+                    width: 'auto',
+                    borderRadius: 5,
                     bgcolor: 'background.paper',
                     border: '1px solid',
                     borderColor: 'divider',
@@ -386,15 +389,16 @@ const StartScreen: React.FC<StartScreenProps> = ({
             transition={{ duration: 0.4, ease: 'easeInOut' }}
             sx={{
               width: '100%',
-              maxWidth: '1200px',
+              maxWidth: '100%',
               mx: 'auto',
-              p: { xs: 2, md: 4 },
+              p: { xs: 2, md: 3 },
               display: 'flex',
               flexDirection: { xs: 'column', md: 'row' },
               alignItems: 'center',
               justifyContent: 'center',
-              gap: { xs: 4, md: 6 },
-              minHeight: '70vh'
+              gap: { xs: 3, md: 4 },
+              height: '100%',
+              overflow: 'hidden'
             }}
           >
             {/* Text Content */}
@@ -404,12 +408,13 @@ const StartScreen: React.FC<StartScreenProps> = ({
                 flexDirection: 'column',
                 alignItems: { xs: 'center', md: 'flex-start' },
                 width: '100%',
-                flex: 1,
-                gap: 3,
-                maxWidth: '500px'
+                flex: { xs: 'none', md: 1 },
+                gap: 2,
+                maxWidth: '480px',
+                flexShrink: 0
               }}
             >
-              <Box sx={{ textAlign: { xs: 'center', md: 'left' }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ textAlign: { xs: 'center', md: 'left' }, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Typography
                   variant='h2'
                   sx={{
@@ -503,11 +508,12 @@ const StartScreen: React.FC<StartScreenProps> = ({
                 width: '100%',
                 flex: 1,
                 alignItems: 'center',
-                justifyContent: { xs: 'center', md: 'flex-end' },
-                maxWidth: '500px'
+                justifyContent: 'center',
+                minWidth: 0,
+                overflow: 'hidden'
               }}
             >
-              <Box sx={{ position: 'relative' }}>
+              <Box sx={{ position: 'relative', maxHeight: '100%' }}>
                 <Box
                   sx={{
                     position: 'absolute',
@@ -527,8 +533,10 @@ const StartScreen: React.FC<StartScreenProps> = ({
                 <Box
                   sx={{
                     position: 'relative',
-                    height: { xs: 480, sm: 600, md: 720 },
-                    width: { xs: 320, sm: 400, md: 480 },
+                    aspectRatio: '2/3',
+                    height: '65vh',
+                    maxHeight: '65vh',
+                    width: 'auto',
                     borderRadius: 4,
                     bgcolor: 'background.paper',
                     border: '1px solid',

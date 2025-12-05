@@ -830,7 +830,8 @@
       "deleteModelFailed": "Failed to delete model picture",
       "fetchItemsFailed": "Failed to fetch items",
       "fetchOutfitsFailed": "Failed to fetch outfits",
-      "somethingWentWrong": "Something went wrong"
+      "somethingWentWrong": "Something went wrong",
+      "generateFailed": "Failed to generate try-on image"
     },
     "modelChangeWarning": {
       "title": "Change Model?",

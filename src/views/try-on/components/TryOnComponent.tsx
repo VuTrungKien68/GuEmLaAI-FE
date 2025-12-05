@@ -1127,7 +1127,7 @@ const TryOnComponent: React.FC = () => {
                   <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 0.5 }}>
                     {t('tryOn.errors.somethingWentWrong')}
                   </Typography>
-                    <Typography variant='body2'>{error}</Typography>
+                    <Typography variant='body2'>{t('tryOn.errors.generateFailed')}</Typography>
                   </Alert>
                 )}
 

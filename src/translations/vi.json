@@ -830,7 +830,8 @@
       "deleteModelFailed": "Xóa ảnh mẫu thất bại",
       "fetchItemsFailed": "Không thể tải danh sách món đồ",
       "fetchOutfitsFailed": "Không thể tải danh sách outfit",
-      "somethingWentWrong": "Đã có lỗi xảy ra"
+      "somethingWentWrong": "Đã có lỗi xảy ra",
+      "generateFailed": "Tạo ảnh phối đồ thất bại"
     },
     "modelChangeWarning": {
       "title": "Đổi mẫu?",

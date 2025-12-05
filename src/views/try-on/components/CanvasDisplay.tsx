@@ -246,7 +246,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             elevation={4}
             sx={{
               p: 2,
-              width: 240,
+              width: 280,
               borderRadius: 2,
               bgcolor: isDark ? 'rgba(15,23,42,0.95)' : 'rgba(255,255,255,0.95)',
               backdropFilter: 'blur(16px)',
@@ -264,93 +264,96 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 <Box
                   sx={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(2, 1fr)',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
                     gap: 1,
                     mb: 2
                   }}
                 >
-                  {modelImages.length > 0 ? (
-                    modelImages.slice(0, 4).map((model) => (
-                      <Box
-                        key={model.id}
-                        onClick={() => onModelSelect?.(model)}
-                        sx={{
-                          position: 'relative',
-                          aspectRatio: '1',
-                          borderRadius: 1,
-                          overflow: 'hidden',
-                          cursor: 'pointer',
-                          border: '2px solid',
-                          borderColor: selectedModelId === model.id ? 'primary.main' : 'divider',
-                          transition: 'all 0.2s ease',
-                          '&:hover': {
-                            borderColor: 'primary.light',
-                            transform: 'scale(1.02)',
-                            '& .delete-icon': {
-                              opacity: 1
-                            }
-                          }
-                        }}
-                      >
+                  {/* Render model images and fill remaining slots with placeholders (max 6) */}
+                  {[...Array(6)].map((_, idx) => {
+                    const model = modelImages[idx]
+                    if (model) {
+                      return (
                         <Box
-                          component='img'
-                          src={model.imageUrl}
-                          alt={`Model ${model.id}`}
+                          key={model.id}
+                          onClick={() => onModelSelect?.(model)}
                           sx={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover'
-                          }}
-                        />
-                        {/* Delete icon - top left */}
-                        <IconButton
-                          className='delete-icon'
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onDeleteModel?.(model)
-                          }}
-                          size='small'
-                          sx={{
-                            position: 'absolute',
-                            top: 4,
-                            left: 4,
-                            opacity: 0,
-                            transition: 'opacity 0.2s ease',
-                            bgcolor: 'rgba(0, 0, 0, 0.6)',
-                            color: 'white',
-                            padding: '2px',
+                            position: 'relative',
+                            aspectRatio: '1',
+                            borderRadius: 1,
+                            overflow: 'hidden',
+                            cursor: 'pointer',
+                            border: '2px solid',
+                            borderColor: selectedModelId === model.id ? 'primary.main' : 'divider',
+                            transition: 'all 0.2s ease',
                             '&:hover': {
-                              bgcolor: 'error.main'
+                              borderColor: 'primary.light',
+                              transform: 'scale(1.02)',
+                              '& .delete-icon': {
+                                opacity: 1
+                              }
                             }
                           }}
                         >
-                          <Trash2Icon width={14} height={14} />
-                        </IconButton>
-                        {model.isDefault && (
                           <Box
+                            component='img'
+                            src={model.imageUrl}
+                            alt={`Model ${model.id}`}
+                            sx={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover'
+                            }}
+                          />
+                          {/* Delete icon - top left */}
+                          <IconButton
+                            className='delete-icon'
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onDeleteModel?.(model)
+                            }}
+                            size='small'
                             sx={{
                               position: 'absolute',
                               top: 4,
-                              right: 4,
-                              bgcolor: 'primary.main',
+                              left: 4,
+                              opacity: 0,
+                              transition: 'opacity 0.2s ease',
+                              bgcolor: 'rgba(0, 0, 0, 0.6)',
                               color: 'white',
-                              fontSize: '0.625rem',
-                              px: 0.5,
-                              py: 0.25,
-                              borderRadius: 0.5,
-                              fontWeight: 600
+                              padding: '2px',
+                              '&:hover': {
+                                bgcolor: 'error.main'
+                              }
                             }}
                           >
-                            Default
-                          </Box>
-                        )}
-                      </Box>
-                    ))
-                  ) : (
-                    // Empty state - 4 placeholder boxes
-                    [...Array(4)].map((_, idx) => (
+                            <Trash2Icon width={14} height={14} />
+                          </IconButton>
+                          {model.isDefault && (
+                            <Box
+                              sx={{
+                                position: 'absolute',
+                                top: 4,
+                                right: 4,
+                                bgcolor: 'primary.main',
+                                color: 'white',
+                                fontSize: '0.625rem',
+                                px: 0.5,
+                                py: 0.25,
+                                borderRadius: 0.5,
+                                fontWeight: 600
+                              }}
+                            >
+                              Default
+                            </Box>
+                          )}
+                        </Box>
+                      )
+                    }
+                    // Empty placeholder slot
+                    return (
                       <Box
-                        key={idx}
+                        key={`placeholder-${idx}`}
                         sx={{
                           aspectRatio: '1',
                           borderRadius: 1,
@@ -359,8 +362,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                           borderColor: 'divider'
                         }}
                       />
-                    ))
-                  )}
+                    )
+                  })}
                 </Box>
 
                 {/* + Add Button */}

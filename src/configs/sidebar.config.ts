@@ -47,18 +47,14 @@ const User: IMenu[] = [
     routerLink: 'home'
   },
   {
-    label: 'Workshop',
-    icon: 'tabler-file-text',
-    children: [
-      {
-        label: 'Try-On',
-        routerLink: 'try-on'
-      },
-      {
-        label: 'Outfit Suggest',
-        routerLink: 'outfit-suggest'
-      }
-    ]
+    label: 'Try-On',
+    icon: 'tabler-hanger',
+    routerLink: 'try-on'
+  },
+  {
+    label: 'Outfit Suggest',
+    icon: 'tabler-sparkles',
+    routerLink: 'outfit-suggest'
   },
   {
     label: 'Wardrobe',
@@ -79,12 +75,12 @@ const User: IMenu[] = [
     label: 'Credits',
     icon: 'tabler-credit-card',
     routerLink: 'credits'
-  },
-  {
-    label: 'FAQ',
-    icon: 'tabler-question-circle',
-    routerLink: 'faq'
   }
+  // {
+  //   label: 'FAQ',
+  //   icon: 'tabler-question-circle',
+  //   routerLink: 'faq'
+  // }
 ]
 
 export const MappingMenuByRoles = {

@@ -26,7 +26,30 @@ export interface OutfitSuggestionHistory {
   createdAt: string
 }
 
+const resolvePresignedUrl = (raw?: { url?: string; presignedUrl?: string; src?: string }): string | null => {
+  if (!raw) return null
+  return raw.url || raw.presignedUrl || raw.src || null
+}
+
 export const outfitSuggestService = {
+  /**
+   * Fetch a fresh presigned URL for an image stored in Wasabi.
+   * The backend accepts a folder query param (defaults to "items").
+   */
+  getPresignedUrl: async (fileName: string, folder: string = 'items'): Promise<string | null> => {
+    if (!fileName) return null
+    const encodedFileName = encodeURIComponent(fileName)
+    const response = await ClientApi.get<{ url?: string; presignedUrl?: string; src?: string }>(
+      `/Wasabi/presigned-url/${encodedFileName}?folder=${folder}`,
+      undefined,
+      false
+    )
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to fetch presigned URL')
+    }
+    return resolvePresignedUrl(raw.data)
+  },
   saveHistory: async (payload: SaveSuggestionHistoryRequest) => {
     const response = await ClientApi.post<SaveSuggestionHistoryResponse>('/OutfitSuggest/history', payload)
     const raw = response.getRaw()

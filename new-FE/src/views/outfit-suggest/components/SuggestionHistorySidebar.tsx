@@ -1,25 +1,32 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { SuggestTask } from "../hooks/useSuggestMulti";
 
-interface HistoryEntry {
+export interface HistoryEntry {
   id: string | number;
   title: string;
   status: string;
   preview: string | null;
   createdAt?: string | number | null;
+  queryText?: string;
+  generatedImages?: string[];
+  outfitDetails?: string[][];
+  outfitItemIds?: number[][];
 }
 
 interface SuggestionHistorySidebarProps {
   tasks: SuggestTask[];
   historyEntries?: HistoryEntry[];
-  onSelect?: (taskId: string | number) => void;
+  onSelect?: (entry: HistoryEntry) => void;
   onClear?: () => void;
+  onStartNewChat?: () => void;
   isOpen?: boolean;
 }
 
-const formatDateTime = (timestamp?: number) => {
+const PAGE_SIZE = 8;
+
+const formatDateTime = (timestamp?: number | string | null) => {
   if (!timestamp) return "";
   try {
     const date = new Date(timestamp);
@@ -39,29 +46,84 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   historyEntries = [],
   onSelect,
   onClear,
+  onStartNewChat,
   isOpen = true,
 }) => {
-  const taskEntries: HistoryEntry[] = useMemo(
-    () =>
-      tasks.map((task) => ({
-        id: task.id,
-        title: task.query || "Untitled",
-        status: task.isLoading ? "Generating..." : task.error ? "Error" : "Done",
-        preview: task.generatedImage?.[0] ?? null,
-      })),
-    [tasks]
-  );
+  // Only surface completed tasks with results; hide in-progress placeholders
+  const taskEntries: HistoryEntry[] = useMemo(() => {
+    const completed = tasks.filter(
+      (task) => !task.isLoading && !task.error && task.generatedImage && task.generatedImage.length
+    );
 
-  const entries = useMemo(() => [...historyEntries, ...taskEntries], [historyEntries, taskEntries]);
+    // Newest task first
+    return [...completed].reverse().map((task) => ({
+      id: task.id,
+      title: task.query || "Untitled",
+      status: "Done",
+      preview: task.generatedImage?.[0] ?? null,
+      queryText: task.query,
+      generatedImages: task.generatedImage ?? [],
+      outfitDetails: task.outfitDetails,
+      outfitItemIds: task.outfitItemIds,
+      createdAt: undefined,
+    }));
+  }, [tasks]);
+
+  const sortedHistoryEntries = useMemo(() => {
+    return [...historyEntries].sort((a, b) => {
+      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return bTime - aTime;
+    });
+  }, [historyEntries]);
+
+  // Show live tasks first, then saved history (newest first)
+  const entries = useMemo(
+    () => [...taskEntries, ...sortedHistoryEntries],
+    [taskEntries, sortedHistoryEntries]
+  );
+  const [currentPage, setCurrentPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+
+  useEffect(() => {
+    // Ensure current page stays within range when entries change
+    setCurrentPage((prev) => Math.min(prev, totalPages));
+  }, [entries.length, totalPages]);
+
+  // Reset to first page when a new batch of history arrives
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [historyEntries.length]);
+
+  const pageEntries = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return entries.slice(start, start + PAGE_SIZE);
+  }, [entries, currentPage]);
 
   return (
     <aside
-      className={`hidden lg:flex flex-col border-l border-gray-200 bg-gray-50/60 transition-all duration-300 ease-in-out dark:bg-gray-900/60 dark:border-gray-800 ${isOpen ? "w-72 min-w-[16rem] opacity-100" : "w-0 min-w-0 opacity-0 pointer-events-none"}`}
+      className={`hidden lg:flex flex-col border-l border-gray-200 bg-gray-50/60 transition-all duration-300 ease-in-out dark:bg-gray-900/60 dark:border-gray-800 rounded-2xl overflow-hidden ${isOpen ? "w-72 min-w-[16rem] opacity-100" : "w-0 min-w-0 opacity-0 pointer-events-none"}`}
     >
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
-        <div>
-          <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">History</p>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Outfit suggestions</h3>
+        <div className="flex items-center gap-3">
+          {onStartNewChat ? (
+            <button
+              onClick={onStartNewChat}
+              className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:text-primary dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+              type="button"
+            >
+              <i className="tabler-plus text-sm" />
+              New chat
+            </button>
+          ) : null}
+          <div>
+            <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              History
+            </p>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              Outfit suggestions
+            </h3>
+          </div>
         </div>
         <button
           onClick={onClear}
@@ -78,10 +140,10 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
             No history yet. Generate your first suggestion to see it here.
           </div>
         ) : (
-          entries.map((entry) => (
+          pageEntries.map((entry) => (
             <button
               key={entry.id}
-              onClick={() => onSelect?.(entry.id)}
+              onClick={() => onSelect?.(entry)}
               className="group w-full text-left rounded-xl border border-transparent bg-white/80 p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg dark:bg-gray-800/70 dark:hover:border-primary/50"
               type="button"
             >
@@ -107,7 +169,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                     {entry.title}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {formatDateTime()}
+                    {formatDateTime(entry.createdAt)}
                   </p>
                 </div>
               </div>
@@ -115,6 +177,30 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
           ))
         )}
       </div>
+
+      {entries.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between border-t border-gray-200 bg-white/80 px-4 py-2 text-xs text-gray-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            disabled={currentPage === 1}
+            className="rounded-full border border-gray-200 bg-white px-2 py-1 font-medium transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800"
+          >
+            Prev
+          </button>
+          <span className="font-medium">
+            Page {currentPage} / {totalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+            disabled={currentPage === totalPages}
+            className="rounded-full border border-gray-200 bg-white px-2 py-1 font-medium transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800"
+          >
+            Next
+          </button>
+        </div>
+      )}
     </aside>
   );
 };

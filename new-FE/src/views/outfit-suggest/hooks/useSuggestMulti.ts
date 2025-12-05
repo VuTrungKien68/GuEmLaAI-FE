@@ -4,6 +4,21 @@ import { showErrorToast } from "@/services/toast.service";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { urlToBase64 } from "../utils/imageHelper";
 
+const extractFileNameFromUrl = (input?: string | null) => {
+  if (!input) return null;
+  try {
+    const url = new URL(input);
+    const nameWithParams = url.pathname.split("/").pop() || "";
+    return nameWithParams.split("?")[0] || null;
+  } catch {
+    // If it's not a valid URL, treat the input as a filename or data URI and return as-is when applicable
+    if (input.startsWith("data:")) return null;
+    const parts = input.split("/");
+    const last = parts.pop();
+    return last?.split("?")[0] || input;
+  }
+};
+
 const GENERATION_MESSAGES = [
   "Rendering your outfits - this can take a minute, please keep this tab open.",
   "Generating try-on images, hang tight for 30-90 seconds.",
@@ -37,6 +52,11 @@ export interface SuggestTask {
 interface SuggestionResponse {
   selected_ids: number[][] | string | any[];
   suggestion?: string;
+}
+
+interface TryOnImageResult {
+  url: string | null;
+  fileName?: string | null;
 }
 
 interface ProfileResponse {
@@ -313,7 +333,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
           );
           const base64Images = [enhancedModelBase64, ...garmentBase64s.filter(Boolean)];
 
-          const tryOnRes = await ClientApi.post<{ imageUrl: string }>(
+          const tryOnRes = await ClientApi.post<{ imageUrl: string; fileName?: string }>(
             "/Workshop/multiTryOn",
             {
               Images: base64Images,
@@ -333,27 +353,34 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             throw new Error(tryOnRaw?.message || `Try-on ${index + 1} failed`);
           }
 
+          const resolvedFileName = tryOnData.fileName || extractFileNameFromUrl(tryOnData.imageUrl);
+
           const end = performance.now();
           console.log(
             `Try-on ${index + 1} success after ${((end - start) / 1000).toFixed(2)}s:`,
             tryOnData.imageUrl
           );
 
-          return tryOnData.imageUrl;
+          return { url: tryOnData.imageUrl, fileName: resolvedFileName };
         } catch (error) {
           const end = performance.now();
           console.error(
             `Try-on ${index + 1} error after ${((end - start) / 1000).toFixed(2)}s:`,
             error
           );
-          return null;
+          return { url: null, fileName: null };
         }
       });
 
       const tryOnResults = await Promise.all(tryOnPromises);
       const totalEnd = performance.now();
       const totalDuration = ((totalEnd - totalStart) / 1000).toFixed(2);
-      const successfulImages = tryOnResults.filter(Boolean) as string[];
+      const successfulImages = tryOnResults.filter(
+        (result): result is TryOnImageResult => Boolean(result?.url)
+      );
+      const generatedImageNames = successfulImages.map(
+        (img) => img.fileName || extractFileNameFromUrl(img.url) || img.url
+      );
 
       setTasks((prev) =>
         prev.map((t) =>
@@ -361,7 +388,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             ? {
               ...t,
               isLoading: false,
-              generatedImage: successfulImages,
+              generatedImage: successfulImages.map((img) => img.url as string),
               outfitDetails: outfitImageSets,
               outfitItemIds: outfitSets,
               statusLabel: `Done in ${totalDuration}s`,
@@ -379,9 +406,9 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             wardrobeVersion: wardrobeSnapshot?.version ?? null,
             wardrobeItemIds,
             outfitItemSets: outfitSets,
-            generatedImages: successfulImages,
-            previewImageUrl: successfulImages[0] ?? null,
-            modelImageUrl: modelImage.url ?? null,
+            generatedImages: generatedImageNames,
+            previewImageUrl: generatedImageNames[0] ?? null,
+            modelImageUrl: modelImage.fileName ?? extractFileNameFromUrl(modelImage.url) ?? null,
           });
           savedTaskIdsRef.current.add(id);
           console.log("Saved outfit suggestion history with id:", saveResult?.id);

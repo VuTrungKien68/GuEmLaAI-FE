@@ -9,7 +9,9 @@ import { userService } from "@/services/user.service";
 import type { ModelUserResponse } from "@/services/user.types";
 import { fileToDataUrl, toDataUrl } from "@/views/try-on/utils/imageUtils";
 import { useSuggestMulti } from "./hooks/useSuggestMulti";
+import type { SuggestTask } from "./hooks/useSuggestMulti";
 import { SuggestionHistorySidebar } from "./components/SuggestionHistorySidebar";
+import type { HistoryEntry } from "./components/SuggestionHistorySidebar";
 import { outfitSuggestService, type OutfitSuggestionHistory } from "@/services/outfit-suggest.service";
 import { showErrorToast } from "@/services/toast.service";
 
@@ -49,22 +51,53 @@ const OutfitSuggestView = () => {
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
   const [historyEntries, setHistoryEntries] = useState<OutfitSuggestionHistory[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [selectedHistoryTask, setSelectedHistoryTask] = useState<SuggestTask | null>(null);
+
+  const resolveImageUrl = useCallback(async (imageName?: string | null) => {
+    if (!imageName) return null;
+    if (imageName.startsWith("http") || imageName.startsWith("data:")) return imageName;
+
+    try {
+      const url = await outfitSuggestService.getPresignedUrl(imageName);
+      return url || null;
+    } catch (err) {
+      console.error("Failed to resolve presigned URL for history image:", err);
+      return null;
+    }
+  }, []);
 
   const loadHistory = useCallback(async () => {
     setIsLoadingHistory(true);
     try {
       const history = await outfitSuggestService.getHistory(100);
-      setHistoryEntries(history ?? []);
+      const hydratedHistory = await Promise.all(
+        (history ?? []).map(async (entry) => {
+          const generatedImages = await Promise.all(
+            (entry.generatedImages ?? []).map(async (img) => (await resolveImageUrl(img)) || null)
+          );
+          const previewSource = entry.previewImageUrl ?? entry.generatedImages?.[0] ?? null;
+          const previewImageUrl = previewSource ? await resolveImageUrl(previewSource) : null;
+
+          return {
+            ...entry,
+            generatedImages: generatedImages.filter(Boolean) as string[],
+            previewImageUrl,
+          };
+        })
+      );
+
+      setHistoryEntries(hydratedHistory);
     } catch (err: any) {
       console.error("Failed to load suggest history:", err);
       showErrorToast(err?.message || "Failed to load history");
     } finally {
       setIsLoadingHistory(false);
     }
-  }, []);
+  }, [resolveImageUrl]);
 
   const suggest = useSuggestMulti({ onHistorySaved: loadHistory });
   const { tasks, handleSend, handleRegenerate, clearTasks } = suggest;
+  const displayedTasks = selectedHistoryTask ? [selectedHistoryTask] : tasks;
 
   const ensureToken = useCallback(() => {
     const token = getAccessToken();
@@ -112,6 +145,37 @@ const OutfitSuggestView = () => {
       }
     },
     [persistModelPicture]
+  );
+
+  const handleStartNewChat = useCallback(() => {
+    setSelectedHistoryTask(null);
+    clearTasks();
+  }, [clearTasks]);
+
+  const handleSelectHistoryEntry = useCallback(
+    (entry: HistoryEntry) => {
+      const filteredImages = (entry.generatedImages ?? []).filter(Boolean) as string[];
+      const hydratedImages = filteredImages.length
+        ? filteredImages
+        : entry.preview
+        ? [entry.preview]
+        : [];
+
+      setSelectedHistoryTask({
+        id: entry.id.toString(),
+        query: entry.queryText || entry.title || "Untitled",
+        isLoading: false,
+        hasSent: true,
+        statusLabel: entry.status || "Done",
+        thinkingDots: "",
+        generatedImage: hydratedImages.length ? hydratedImages : null,
+        outfitDetails: entry.outfitDetails,
+        outfitItemIds: entry.outfitItemIds,
+        error: null,
+      });
+      clearTasks();
+    },
+    [clearTasks]
   );
 
   const handleGenerateModel = useCallback(
@@ -206,10 +270,10 @@ const OutfitSuggestView = () => {
 
     return (
       <SuggestionInputMulti
-        tasks={tasks}
+        tasks={displayedTasks}
         handleSend={handleSend}
         handleRegenerate={handleRegenerate}
-        clearTasks={clearTasks}
+        clearTasks={handleStartNewChat}
       />
     );
   }, [
@@ -219,10 +283,10 @@ const OutfitSuggestView = () => {
     isAuthenticated,
     modelUserData,
     isRestarting,
-    tasks,
+    displayedTasks,
     handleSend,
     handleRegenerate,
-    clearTasks,
+    handleStartNewChat,
   ]);
 
   return (
@@ -237,11 +301,16 @@ const OutfitSuggestView = () => {
           historyEntries={historyEntries.map((h) => ({
             id: h.id,
             title: h.queryText,
+            queryText: h.queryText,
             status: "Done",
             preview: h.previewImageUrl ?? h.generatedImages?.[0] ?? null,
+            generatedImages: h.generatedImages,
+            outfitItemIds: h.outfitItemSets,
             createdAt: h.createdAt,
           }))}
-          onClear={clearTasks}
+          onClear={handleStartNewChat}
+          onStartNewChat={handleStartNewChat}
+          onSelect={handleSelectHistoryEntry}
           isOpen={isHistoryOpen}
         />
         <button

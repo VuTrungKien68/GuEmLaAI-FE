@@ -127,7 +127,7 @@ const LoginV1 = () => {
             outfitUploadCount: responseData.user.outfitUploadCount || responseData.outfitUploadCount,
             virtualTryOnUsedCount: responseData.user.virtualTryOnUsedCount || responseData.virtualTryOnUsedCount,
             fullName: responseData.user.fullName || responseData.user.displayName,
-            avatar: responseData.user.avatar || responseData.user.profilePictureUrl,
+            avatar: responseData.user.avatar || (responseData.user as any).profilePictureUrl,
             createdAt: responseData.user.createdAt,
             updatedAt: responseData.user.updatedAt,
             isActive: responseData.user.isActive
@@ -144,13 +144,13 @@ const LoginV1 = () => {
             itemUploadCount: responseData.itemUploadCount,
             outfitUploadCount: responseData.outfitUploadCount,
             virtualTryOnUsedCount: responseData.virtualTryOnUsedCount,
-            avatar: responseData.avatar || responseData.profilePictureUrl
+            avatar: (responseData as any).avatar || (responseData as any).profilePictureUrl
           }
 
         localStorage.setItem('accessToken', responseData.accessToken)
 
         // Set user in AuthContext
-        setUser(userData as any)
+        await setUser(userData as any)
 
         // Decode and log token expiration for debugging (optional)
         try {

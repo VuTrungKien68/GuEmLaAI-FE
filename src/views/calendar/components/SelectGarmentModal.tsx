@@ -75,7 +75,7 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
             if (!user?.id) {
                 throw new Error('User not found')
             }
-            const userId = user.id
+            const userId = typeof user.id === 'string' ? parseInt(user.id, 10) : user.id
 
             const response = await wardrobeService.getUserItems(userId, 1, 100)
 
@@ -111,7 +111,7 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
             if (!user?.id) {
                 throw new Error('User not found')
             }
-            const userId = user.id
+            const userId = typeof user.id === 'string' ? parseInt(user.id, 10) : user.id
 
             const response = await wardrobeService.getUserOutfits(userId, 1, 100)
 

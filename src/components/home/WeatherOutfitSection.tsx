@@ -74,7 +74,7 @@ const WeatherOutfitSection: React.FC = () => {
         const now = Date.now()
 
         // Check if cache is still valid and belongs to current user
-        if (cached.userId === user.id && now - cached.timestamp < CACHE_EXPIRY_MS) {
+        if (cached.userId === String(user.id) && now - cached.timestamp < CACHE_EXPIRY_MS) {
           setSuggestions(cached.data)
         } else {
           localStorage.removeItem(CACHE_KEY)
@@ -144,7 +144,7 @@ const WeatherOutfitSection: React.FC = () => {
         const cacheData: CachedSuggestions = {
           data,
           timestamp: Date.now(),
-          userId: user.id
+          userId: String(user.id)
         }
 
         localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData))

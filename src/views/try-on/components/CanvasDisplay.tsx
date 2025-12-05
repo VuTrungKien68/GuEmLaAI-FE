@@ -1,0 +1,687 @@
+'use client'
+
+import { useTranslation } from '@/@core/hooks/useTranslation'
+import { useTheme } from '@mui/material/styles'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import CircularProgress from '@mui/material/CircularProgress'
+import Grid from '@mui/material/Grid'
+import IconButton from '@mui/material/IconButton'
+import Paper from '@mui/material/Paper'
+import Typography from '@mui/material/Typography'
+import Collapse from '@mui/material/Collapse'
+import { AnimatePresence, motion } from 'framer-motion'
+import React, { useState, useCallback } from 'react'
+import type { ItemTemplate } from '../types'
+import { POSE_LABEL_KEY_MAP } from '../constants'
+import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon, Trash2Icon } from './icons'
+import Spinner from './Spinner'
+
+// Model image type for the model gallery
+export interface ModelImage {
+  id: number
+  imageUrl: string
+  fileName?: string
+  isDefault?: boolean
+}
+
+interface CanvasDisplayProps {
+  displayImageUrl: string | null
+  onStartOver: () => void
+  isLoading: boolean
+  loadingMessage: string
+  onSelectPose: (index: number) => void
+  poseInstructions: string[]
+  currentPoseIndex: number
+  availablePoseKeys: string[]
+  showPoseMenu?: boolean
+  onOpenHistory?: () => void
+  onShare?: () => void
+  associatedItems?: ItemTemplate[]
+  isLoadingItems?: boolean
+  // New props for model gallery
+  modelImages?: ModelImage[]
+  isLoadingModels?: boolean
+  onModelSelect?: (model: ModelImage) => void
+  onAddModel?: () => void
+  onDeleteModel?: (model: ModelImage) => void
+  selectedModelId?: number | null
+}
+
+const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
+  displayImageUrl,
+  onStartOver,
+  isLoading,
+  loadingMessage,
+  onSelectPose,
+  poseInstructions,
+  currentPoseIndex,
+  availablePoseKeys,
+  showPoseMenu = false,
+  onOpenHistory,
+  onShare,
+  associatedItems = [],
+  isLoadingItems = false,
+  // New props for model gallery
+  modelImages = [],
+  isLoadingModels = false,
+  onModelSelect,
+  onAddModel,
+  onDeleteModel,
+  selectedModelId
+}) => {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false)
+  const [isModelPanelOpen, setIsModelPanelOpen] = useState(false)
+
+  const getPoseLabel = useCallback(
+    (pose: string) => {
+      const key = POSE_LABEL_KEY_MAP[pose]
+      return key ? t(key) : pose
+    },
+    [t]
+  )
+
+  const handlePreviousPose = () => {
+    if (isLoading || availablePoseKeys.length <= 1) return
+    const currentPoseInstruction = poseInstructions[currentPoseIndex]
+    const currentIndex = availablePoseKeys.indexOf(currentPoseInstruction) ?? -1
+
+    if (currentIndex === -1) {
+      onSelectPose((currentPoseIndex - 1 + poseInstructions.length) % poseInstructions.length)
+      return
+    }
+
+    const prevIndex = (currentIndex - 1 + availablePoseKeys.length) % availablePoseKeys.length
+    const prevPoseInstruction = availablePoseKeys[prevIndex]
+    const newGlobalIndex = poseInstructions.indexOf(prevPoseInstruction)
+
+    if (newGlobalIndex !== -1) {
+      onSelectPose(newGlobalIndex)
+    }
+  }
+
+  const handleNextPose = () => {
+    if (isLoading) return
+
+    const currentPoseInstruction = poseInstructions[currentPoseIndex]
+    const currentIndex = availablePoseKeys.indexOf(currentPoseInstruction)
+
+    if (currentIndex === -1 || availablePoseKeys.length === 0) {
+      onSelectPose((currentPoseIndex + 1) % poseInstructions.length)
+      return
+    }
+
+    const nextIndex = currentIndex + 1
+
+    if (nextIndex < availablePoseKeys.length) {
+      const nextPoseInstruction = availablePoseKeys[nextIndex]
+      const newGlobalIndex = poseInstructions.indexOf(nextPoseInstruction)
+
+      if (newGlobalIndex !== -1) {
+        onSelectPose(newGlobalIndex)
+      }
+    } else {
+      const newGlobalIndex = (currentPoseIndex + 1) % poseInstructions.length
+
+      onSelectPose(newGlobalIndex)
+    }
+  }
+
+  return (
+    <Box
+      sx={{
+        position: 'relative',
+        display: 'flex',
+        height: '100%',
+        width: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+        p: { xs: 1, sm: 2 },
+        overflow: 'hidden',
+        '&:hover .pose-menu': {
+          opacity: 1
+        }
+      }}
+    >
+      {/* Simple Toolbar - Top Left */}
+      <Box
+        sx={{
+          position: 'absolute',
+          left: 16,
+          top: 16,
+          zIndex: 30,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1
+        }}
+      >
+        {/* All buttons in one row */}
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <IconButton
+            onClick={onStartOver}
+            sx={{
+              bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid',
+              borderColor: 'divider',
+              p: 1.25,
+              '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+            }}
+            title={t('tryOn.canvas.startOver')}
+          >
+            <RotateCcwIcon style={{ width: 22, height: 22 }} />
+          </IconButton>
+
+          {onOpenHistory && (
+            <IconButton
+              onClick={onOpenHistory}
+              sx={{
+                bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid',
+                borderColor: 'divider',
+                p: 1.25,
+                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+              }}
+              title={t('tryOn.canvas.history') || 'History'}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </IconButton>
+          )}
+
+          {onShare && (
+            <IconButton
+              onClick={onShare}
+              sx={{
+                bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid',
+                borderColor: 'divider',
+                p: 1.25,
+                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+              }}
+              title={t('tryOn.canvas.share') || 'Share'}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+            </IconButton>
+          )}
+
+          <Button
+            onClick={() => setIsModelPanelOpen(!isModelPanelOpen)}
+            variant={isModelPanelOpen ? 'contained' : 'outlined'}
+            sx={{
+              bgcolor: isModelPanelOpen ? 'primary.main' : isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
+              backdropFilter: 'blur(8px)',
+              borderColor: 'divider',
+              color: isModelPanelOpen ? 'white' : 'text.primary',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              textTransform: 'none',
+              minWidth: 'auto',
+              px: 2,
+              py: 1,
+              '&:hover': {
+                bgcolor: isModelPanelOpen ? 'primary.dark' : isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)',
+                borderColor: 'divider'
+              }
+            }}
+          >
+            {t('tryOn.canvas.openModel') || 'Model'}
+          </Button>
+        </Box>
+
+        {/* Model Gallery Panel - Collapsible */}
+        <Collapse in={isModelPanelOpen} timeout={300}>
+          <Paper
+            elevation={4}
+            sx={{
+              p: 2,
+              width: 280,
+              borderRadius: 2,
+              bgcolor: isDark ? 'rgba(15,23,42,0.95)' : 'rgba(255,255,255,0.95)',
+              backdropFilter: 'blur(16px)',
+              border: '1px solid',
+              borderColor: 'divider'
+            }}
+          >
+            {/* Model Images Grid */}
+            {isLoadingModels ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                <CircularProgress size={32} />
+              </Box>
+            ) : (
+              <>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: 1,
+                    mb: 2
+                  }}
+                >
+                  {/* Render model images and fill remaining slots with placeholders (max 6) */}
+                  {[...Array(6)].map((_, idx) => {
+                    const model = modelImages[idx]
+                    if (model) {
+                      return (
+                        <Box
+                          key={model.id}
+                          onClick={() => onModelSelect?.(model)}
+                          sx={{
+                            position: 'relative',
+                            aspectRatio: '1',
+                            borderRadius: 1,
+                            overflow: 'hidden',
+                            cursor: 'pointer',
+                            border: '2px solid',
+                            borderColor: selectedModelId === model.id ? 'primary.main' : 'divider',
+                            transition: 'all 0.2s ease',
+                            '&:hover': {
+                              borderColor: 'primary.light',
+                              transform: 'scale(1.02)',
+                              '& .delete-icon': {
+                                opacity: 1
+                              }
+                            }
+                          }}
+                        >
+                          <Box
+                            component='img'
+                            src={model.imageUrl}
+                            alt={`Model ${model.id}`}
+                            sx={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover'
+                            }}
+                          />
+                          {/* Delete icon - top left */}
+                          <IconButton
+                            className='delete-icon'
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onDeleteModel?.(model)
+                            }}
+                            size='small'
+                            sx={{
+                              position: 'absolute',
+                              top: 4,
+                              left: 4,
+                              opacity: 0,
+                              transition: 'opacity 0.2s ease',
+                              bgcolor: 'rgba(0, 0, 0, 0.6)',
+                              color: 'white',
+                              padding: '2px',
+                              '&:hover': {
+                                bgcolor: 'error.main'
+                              }
+                            }}
+                          >
+                            <Trash2Icon width={14} height={14} />
+                          </IconButton>
+                          {model.isDefault && (
+                            <Box
+                              sx={{
+                                position: 'absolute',
+                                top: 4,
+                                right: 4,
+                                bgcolor: 'primary.main',
+                                color: 'white',
+                                fontSize: '0.625rem',
+                                px: 0.5,
+                                py: 0.25,
+                                borderRadius: 0.5,
+                                fontWeight: 600
+                              }}
+                            >
+                              Default
+                            </Box>
+                          )}
+                        </Box>
+                      )
+                    }
+                    // Empty placeholder slot
+                    return (
+                      <Box
+                        key={`placeholder-${idx}`}
+                        sx={{
+                          aspectRatio: '1',
+                          borderRadius: 1,
+                          bgcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                          border: '1px dashed',
+                          borderColor: 'divider'
+                        }}
+                      />
+                    )
+                  })}
+                </Box>
+
+                {/* + Add Button */}
+                <Button
+                  onClick={onAddModel}
+                  variant='outlined'
+                  fullWidth
+                  startIcon={<span style={{ fontSize: '1.25rem' }}>+</span>}
+                  sx={{
+                    borderRadius: 1,
+                    borderStyle: 'dashed',
+                    borderColor: 'primary.main',
+                    color: 'primary.main',
+                    fontWeight: 600,
+                    mb: 2,
+                    '&:hover': {
+                      bgcolor: 'primary.lighterOpacity',
+                      borderStyle: 'dashed'
+                    }
+                  }}
+                >
+                  {t('tryOn.canvas.addModel') || 'Add'}
+                </Button>
+
+                {/* Model Tabs Section (Collapsible) */}
+                <Box
+                  sx={{
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                    pt: 1.5
+                  }}
+                >
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      fontWeight: 600,
+                      color: 'text.secondary',
+                      textAlign: 'center'
+                    }}
+                  >
+                    {t('tryOn.canvas.modelTabs') || 'Model Tabs'}
+                  </Typography>
+                  <Typography
+                    variant='caption'
+                    sx={{
+                      display: 'block',
+                      color: 'text.disabled',
+                      textAlign: 'center',
+                      mt: 0.5
+                    }}
+                  >
+                    ({t('tryOn.canvas.collapsible') || 'Collapsible'})
+                  </Typography>
+                </Box>
+              </>
+            )}
+          </Paper>
+        </Collapse>
+      </Box>
+
+      <Box sx={{ position: 'relative'
+      , display: 'flex'
+      , flex: 1, minHeight: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center'
+        , overflow: 'hidden' }}>
+        {displayImageUrl ? (
+          <Box
+            component='img'
+            key={displayImageUrl}
+            src={displayImageUrl}
+            alt={t('tryOn.canvas.result')}
+            sx={{
+              maxHeight: { xs: '100%', md: '85vh' },
+              maxWidth: { xs: '100%', md: '100%' },
+              width: 'auto',
+              height: 'auto',
+              borderRadius: { xs: 0, md: 2 },
+              objectFit: 'contain',
+              transition: 'opacity 0.3s ease'
+            }}
+          />
+        ) : (
+          <Box
+            onClick={onAddModel}
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              // Fixed aspect ratio matching 768×1376 (approx 1:1.79)
+              aspectRatio: '768 / 1376',
+              width: { xs: 200, sm: 240, md: 280 },
+              maxHeight: '90%',
+              borderRadius: 3,
+              border: '2px dashed',
+              borderColor: 'primary.main',
+              bgcolor: isDark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.04)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              flexShrink: 0,
+              '&:hover': {
+                borderColor: 'primary.dark',
+                bgcolor: isDark ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.08)',
+                transform: 'scale(1.01)'
+              }
+            }}
+          >
+            <Box
+              sx={{
+                width: { xs: 48, sm: 56, md: 64 },
+                height: { xs: 48, sm: 56, md: 64 },
+                borderRadius: '50%',
+                bgcolor: isDark ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                mb: 3
+              }}
+            >
+              <Typography sx={{ fontSize: { xs: '1.75rem', sm: '2rem', md: '2.25rem' }, color: 'primary.main' }}>+</Typography>
+            </Box>
+            <Typography 
+              variant='h6' 
+              sx={{ 
+                color: 'primary.main', 
+                fontWeight: 600,
+                textAlign: 'center',
+                px: 3,
+                fontSize: { xs: '1rem', sm: '1.125rem', md: '1.25rem' }
+              }}
+            >
+              {t('tryOn.canvas.addModelPlaceholder')}
+            </Typography>
+          </Box>
+        )}
+        <AnimatePresence>
+          {isLoading && (
+            <motion.div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 20,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 8,
+                background: isDark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.88)',
+                backdropFilter: 'blur(10px)'
+              }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                <Spinner />
+                {loadingMessage && (
+                  <Typography
+                    variant='h6'
+                    sx={{
+                      px: 2,
+                      textAlign: 'center',
+                      color: isDark ? 'grey.100' : 'text.primary',
+                      fontWeight: 600,
+                      fontFamily: 'serif'
+                    }}
+                  >
+                    {loadingMessage}
+                  </Typography>
+                )}
+              </Box>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Box>
+
+      {displayImageUrl && !isLoading && showPoseMenu && (
+        <Box
+          className='pose-menu'
+          sx={{
+            position: 'absolute',
+            bottom: 24,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 30,
+            opacity: 0,
+            transition: 'opacity 0.3s ease',
+            '&:hover': {
+              opacity: 1
+            }
+          }}
+          onMouseEnter={() => setIsPoseMenuOpen(true)}
+          onMouseLeave={() => setIsPoseMenuOpen(false)}
+        >
+          <AnimatePresence>
+            {isPoseMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                style={{
+                  position: 'absolute',
+                  bottom: '100%',
+                  marginBottom: 12,
+                  width: 256,
+                  borderRadius: 8,
+                  border: isDark ? '1px solid rgba(148,163,184,0.5)' : '1px solid rgba(0,0,0,0.12)',
+                  background: isDark ? 'rgba(15,23,42,0.96)' : 'rgba(255,255,255,0.92)',
+                  backdropFilter: 'blur(16px)',
+                  padding: 8
+                }}
+              >
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+                   {poseInstructions.map((pose, index) => (
+                    <Button
+                      key={pose}
+                      onClick={() => onSelectPose(index)}
+                      disabled={isLoading || index === currentPoseIndex}
+                      variant={index === currentPoseIndex ? 'contained' : 'text'}
+                      size='small'
+                      sx={{
+                        width: '100%',
+                        borderRadius: 1,
+                        textAlign: 'left',
+                        justifyContent: 'flex-start',
+                        fontSize: '0.875rem',
+                        fontWeight: index === currentPoseIndex ? 700 : 500,
+                        color: index === currentPoseIndex ? 'white' : 'text.primary',
+                        bgcolor: index === currentPoseIndex ? 'primary.main' : 'transparent',
+                        '&:hover': {
+                          bgcolor: index === currentPoseIndex ? 'primary.dark' : 'action.hover'
+                        },
+                        '&.Mui-disabled': {
+                          opacity: 0.5,
+                          cursor: 'not-allowed'
+                        }
+                      }}
+                       >
+                       {getPoseLabel(pose)}
+                    </Button>
+                  ))}
+                </Box>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              borderRadius: 2,
+              border: '1px solid',
+              borderColor: isDark ? 'rgba(148,163,184,0.6)' : 'divider',
+              bgcolor: isDark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.85)',
+              backdropFilter: 'blur(10px)',
+              p: 1
+            }}
+          >
+            <IconButton
+              onClick={handlePreviousPose}
+              disabled={isLoading}
+              size='small'
+              sx={{
+                borderRadius: 2,
+                '&:hover': {
+                  bgcolor: 'rgba(255,255,255,0.8)'
+                },
+                '&:active': {
+                  transform: 'scale(0.9)'
+                },
+                '&.Mui-disabled': {
+                  opacity: 0.5
+                }
+              }}
+              aria-label={t('tryOn.canvas.previousPose')}
+            >
+              <ChevronLeftIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
+            </IconButton>
+             <Typography
+               variant='body2'
+               sx={{
+                 width: 192,
+                 textAlign: 'center',
+                 fontWeight: 600,
+                 color: 'text.primary',
+                 overflow: 'hidden',
+                 textOverflow: 'ellipsis',
+                 whiteSpace: 'nowrap'
+               }}
+               title={getPoseLabel(poseInstructions[currentPoseIndex])}
+             >
+               {getPoseLabel(poseInstructions[currentPoseIndex])}
+             </Typography>
+            <IconButton
+              onClick={handleNextPose}
+              disabled={isLoading}
+              size='small'
+              sx={{
+                borderRadius: 2,
+                '&:hover': {
+                  bgcolor: 'rgba(255,255,255,0.8)'
+                },
+                '&:active': {
+                  transform: 'scale(0.9)'
+                },
+                '&.Mui-disabled': {
+                  opacity: 0.5
+                }
+              }}
+              aria-label={t('tryOn.canvas.nextPose')}
+            >
+              <ChevronRightIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
+            </IconButton>
+          </Box>
+        </Box>
+      )}
+    </Box>
+  )
+}
+
+export default CanvasDisplay
+

@@ -1,0 +1,129 @@
+"use client";
+
+import React from "react";
+import { motion } from "framer-motion";
+import { TryOnResults } from "./TryOnResults";
+import { useSuggestMulti } from "../hooks/useSuggestMulti";
+
+const SUGGESTIONS = [
+  "Casual outfit for a coffee date",
+  "Professional attire for a job interview",
+  "Comfortable look for a long flight",
+  "Stylish outfit for a beach party",
+  "Evening wear for a gala dinner"
+];
+
+export function SuggestionInputMulti() {
+  const { tasks, handleSend, handleRegenerate, clearTasks } = useSuggestMulti();
+  const [input, setInput] = React.useState("");
+  const isSubmitting = tasks.some((t) => t.isLoading);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    if (input.trim()) {
+      handleSend(input);
+      if (tasks.length > 0) {
+        clearTasks();
+      }
+    }
+  };
+
+  const handleSuggestionClick = (suggestion: string) => {
+    setInput(suggestion);
+  };
+
+  return (
+    <main className="flex-1 flex flex-col items-center justify-center min-h-[80vh] relative p-4">
+      <div className="z-10 w-full max-w-4xl flex flex-col items-center space-y-8">
+        {tasks.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center space-y-4"
+          >
+            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 tracking-tight dark:text-white">
+              What’s on the <span className="text-primary">agenda</span> today?
+            </h1>
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto dark:text-gray-300">
+              Describe your occasion, mood, or style, and let AI curate the perfect outfit for you.
+            </p>
+          </motion.div>
+        )}
+
+        {/* Input bar */}
+        <motion.form
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.1 }}
+          onSubmit={handleSubmit}
+          className={`flex items-center w-full max-w-2xl bg-white shadow-xl rounded-2xl border border-gray-100 p-2 transition-all duration-300 dark:bg-gray-800 dark:border-gray-700 ${isSubmitting ? 'opacity-70' : 'hover:shadow-2xl'}`}
+        >
+          <div className="pl-4 text-gray-400">
+            <i className="tabler-sparkles text-xl" />
+          </div>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Tell me what you’d like to wear today..."
+            className="flex-1 px-4 py-3 text-lg text-gray-700 outline-none bg-transparent placeholder:text-gray-400 dark:text-white"
+            disabled={isSubmitting}
+          />
+          <button
+            type="submit"
+            disabled={isSubmitting || !input.trim()}
+            className={`p-3 rounded-xl flex items-center justify-center transition-all duration-200 ${input.trim() && !isSubmitting
+              ? "bg-primary text-white shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+              : "bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-gray-700 dark:text-gray-500"
+              }`}
+          >
+            <i className="tabler-send text-xl" />
+          </button>
+        </motion.form>
+
+        {/* Suggestions Chips */}
+        {tasks.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="flex flex-wrap justify-center gap-3"
+          >
+            {SUGGESTIONS.map((suggestion, idx) => (
+              <button
+                key={idx}
+                onClick={() => handleSuggestionClick(suggestion)}
+                className="px-4 py-2 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-full text-sm text-gray-600 hover:bg-white hover:border-primary hover:text-primary hover:shadow-md transition-all duration-200 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-primary dark:hover:text-primary"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </motion.div>
+        )}
+
+        {/* Results list */}
+        <div className="w-full flex flex-col gap-12 mt-8">
+          {tasks.map((task) => (
+            <div key={task.id} className="w-full">
+              <TryOnResults
+                isLoading={task.isLoading}
+                thinkingDots={task.thinkingDots}
+                statusLabel={task.statusLabel}
+                generatedImage={task.generatedImage}
+                outfitDetails={task.outfitDetails}
+                handleRegenerate={() => handleRegenerate(task.id)}
+              />
+              {task.error && (
+                <div className="text-red-500 text-center mt-4 bg-red-50 p-3 rounded-lg border border-red-100">
+                  {task.error}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}

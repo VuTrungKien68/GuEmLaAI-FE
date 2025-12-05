@@ -17,13 +17,14 @@ import { MealPreference, HealthGoalOptions, ActivityFactorValues } from '@/types
 import CustomTextField from '@/@core/components/mui/TextField'
 import OpenDialogOnElementClick from '@/@core/components/dialogs/OpenDialogOnElementClick'
 import InforDialog from '../edit-infor/EditInfor'
+import { useAuth } from '@/@core/contexts/AuthContext'
 
 interface ProfileAlignProps {
   profile: IProfile
 }
 
 const ProfileAlign = ({ profile }: ProfileAlignProps) => {
-  const user = JSON.parse(localStorage.getItem('user') || '{}')
+  const { user } = useAuth()
 
   const editButton = <i className='tabler tabler-edit cursor-pointer' />
   const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL
@@ -38,7 +39,7 @@ const ProfileAlign = ({ profile }: ProfileAlignProps) => {
               <Avatar
                 sx={{ width: 120, height: 120, bgcolor: 'primary.main' }}
                 alt={user.fullName || 'User'}
-                src={`${storageUrl}${user.avatar || ''}` || undefined}
+                src={user.avatar}
               />
               <Box sx={{ textAlign: 'center' }}>
                 <Typography variant='h5' sx={{ mb: 1 }}>

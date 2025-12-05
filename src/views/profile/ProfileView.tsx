@@ -28,7 +28,7 @@ import type { UserProfile } from '@/services/user.types'
 const ProfileView: React.FC = () => {
   const theme = useTheme()
   const router = useRouter()
-  const { user, setUser } = useAuth()
+  const { user } = useAuth()
   const { t, lang } = useTranslation()
 
   const [loading, setLoading] = useState(true)
@@ -90,17 +90,6 @@ const ProfileView: React.FC = () => {
       // Try to get from backend API first
       const profileData = await userService.getUserProfileFromBackend()
       setProfile(profileData)
-      
-      // Update user context with fetched profile data
-      if (user && setUser) {
-        const updatedUser = {
-          ...user,
-          displayName: profileData.displayName || user.displayName,
-          avatar: profileData.profilePictureUrl || user.avatar
-        }
-        setUser(updatedUser)
-        localStorage.setItem('user', JSON.stringify(updatedUser))
-      }
     } catch (err) {
       console.error('Failed to fetch user profile from backend, trying alternative:', err)
     }
@@ -189,37 +178,15 @@ const ProfileView: React.FC = () => {
       // Update local profile state immediately
       setProfile(updatedProfile)
 
-      // Update user context - always update if user exists
-      if (user && setUser) {
-        const updatedUser = {
-          ...user,
-          displayName: updatedProfile.displayName || user.displayName,
-          // Use profilePictureUrl from response, with fallback to preview or current avatar
-          avatar: updatedProfile.profilePictureUrl || user.avatar
-        }
-        setUser(updatedUser)
-        localStorage.setItem('user', JSON.stringify(updatedUser))
-      }
-
       // Reload profile after a short delay to get the latest data including new avatar URL
       setTimeout(async () => {
         try {
           const latestProfile = await userService.getUserProfileFromBackend()
           setProfile(latestProfile)
           
-          // Update user context again with latest data
-          if (user && setUser && latestProfile.profilePictureUrl) {
-            const refreshedUser = {
-              ...user,
-              avatar: latestProfile.profilePictureUrl
-            }
-            setUser(refreshedUser)
-            localStorage.setItem('user', JSON.stringify(refreshedUser))
-            
-            // Clear preview image now that we have the real URL
-            setProfileImageFile(null)
-            setEditProfileImage(null)
-          }
+          // Clear preview image now that we have the real URL
+          setProfileImageFile(null)
+          setEditProfileImage(null)
         } catch (err) {
           console.error('Failed to reload profile:', err)
           // Still clear preview even if reload fails

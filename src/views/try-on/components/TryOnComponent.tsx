@@ -84,7 +84,7 @@ const canGenerateModel = (modelUserData: ModelUserResponse | null) => {
 }
 
 const TryOnComponent: React.FC = () => {
-  const { user, setUser, isAuthenticated } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const { t } = useTranslation()
   const isMobile = useMediaQuery('(max-width: 767px)')
 

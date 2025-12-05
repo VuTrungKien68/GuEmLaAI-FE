@@ -9,6 +9,7 @@ import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Chip from '@mui/material/Chip'
 import { showErrorToast, showSuccessToast } from '@/services/toast.service'
+import { useAuth } from '@/@core/contexts/AuthContext'
 
 // Định nghĩa kiểu dữ liệu sản phẩm
 interface Product {
@@ -72,6 +73,7 @@ interface ProductSlideProps {
 }
 
 export default function ProductSlide({ direction = 'horizontal', numberShowAdverse = 5, title }: ProductSlideProps) {
+  const { user } = useAuth()
   const [currentIndex, setCurrentIndex] = useState(0)
   const isHorizontal = direction === 'horizontal'
 
@@ -127,8 +129,6 @@ export default function ProductSlide({ direction = 'horizontal', numberShowAdver
 
     if (valid) {
       // Xử lý submit ở đây (gửi API hoặc show toast)
-      const user = JSON.parse(localStorage.getItem('user') || '{}')
-
       const res = await fetch('/api/send-telegram-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -137,7 +137,7 @@ export default function ProductSlide({ direction = 'horizontal', numberShowAdver
           phone: form.phone,
           address: form.address,
           note: form.note,
-          fullName: user.fullName,
+          fullName: user?.fullName,
           email: user.email
         })
       })

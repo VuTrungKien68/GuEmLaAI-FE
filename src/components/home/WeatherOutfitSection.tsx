@@ -12,6 +12,7 @@ import Chip from '@mui/material/Chip'
 import Box from '@mui/material/Box'
 import { ClientApi } from '@/services/client-api.service'
 import OutfitPreviewModal from './OutfitPreviewModal'
+import { useAuth } from '@/@core/contexts/AuthContext'
 
 // Cache key and expiration time (1 hour)
 const CACHE_KEY = 'weatherOutfitSuggestions'
@@ -51,7 +52,6 @@ interface CachedSuggestions {
 }
 
 const WeatherOutfitSection: React.FC = () => {
-  const [user, setUser] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<OutfitSuggestionResponse | null>(null)
@@ -59,18 +59,8 @@ const WeatherOutfitSection: React.FC = () => {
   const [selectedOutfit, setSelectedOutfit] = useState<SuggestedOutfit | null>(null)
   const [showPreviewModal, setShowPreviewModal] = useState(false)
 
-  // Get user from localStorage
-  useEffect(() => {
-    const userStr = localStorage.getItem('user')
-
-    if (userStr) {
-      try {
-        setUser(JSON.parse(userStr))
-      } catch {
-        // Failed to parse user
-      }
-    }
-  }, [])
+  // Get user from context
+  const { user } = useAuth()
 
   // Load cached suggestions on mount
   useEffect(() => {

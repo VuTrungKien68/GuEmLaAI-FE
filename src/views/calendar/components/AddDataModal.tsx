@@ -25,6 +25,7 @@ import { wardrobeService } from '@/services/wardrobe.service'
 import { getCachedItemImage, getCachedOutfitImage } from '@/utils/calendar-image.utils'
 import { showErrorToast } from '@/services/toast.service'
 import { useTranslation } from '@/@core/hooks/useTranslation'
+import { useAuth } from '@/@core/contexts/AuthContext'
 
 interface AddDataModalProps {
     isOpen: boolean
@@ -72,11 +73,11 @@ const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDa
         setIsLoading(true)
 
         try {
-            const userStr = localStorage.getItem('user')
+            const { user } = useAuth()
 
-            if (!userStr) throw new Error('User not found')
+            if (!user?.id) throw new Error('User not found')
 
-            const userId = JSON.parse(userStr).id
+            const userId = user.id
             const response = await wardrobeService.getUserItems(userId, 1, 100)
 
             const fetchedItems = await Promise.all(
@@ -109,11 +110,11 @@ const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDa
         setIsLoading(true)
 
         try {
-            const userStr = localStorage.getItem('user')
+            const { user } = useAuth()
 
-            if (!userStr) throw new Error('User not found')
+            if (!user?.id) throw new Error('User not found')
 
-            const userId = JSON.parse(userStr).id
+            const userId = user.id
             const response = await wardrobeService.getUserOutfits(userId, 1, 100)
 
             const fetchedOutfits = await Promise.all(

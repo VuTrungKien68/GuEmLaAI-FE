@@ -284,10 +284,7 @@ class ClientApiService {
       this.unauthorizedHandler()
     } else {
       // Fallback: clear local storage if no handler registered
-      localStorage.removeItem('user')
       localStorage.removeItem('accessToken')
-      localStorage.removeItem('authToken')
-      localStorage.removeItem('userRole')
       this.clearToken()
     }
 

@@ -146,9 +146,7 @@ const LoginV1 = () => {
             virtualTryOnUsedCount: responseData.virtualTryOnUsedCount
           }
 
-        localStorage.setItem('user', JSON.stringify(userData))
         localStorage.setItem('accessToken', responseData.accessToken)
-        localStorage.setItem('userRole', userData.role?.toString() || '2')
 
         // Set user in AuthContext
         setUser(userData as any)

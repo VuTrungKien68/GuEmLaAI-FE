@@ -22,6 +22,7 @@ import { wardrobeService } from '@/services/wardrobe.service'
 import { getCachedItemImage, getCachedOutfitImage } from '@/utils/calendar-image.utils'
 import { showErrorToast } from '@/services/toast.service'
 import { useTranslation } from '@/@core/hooks/useTranslation'
+import { useAuth } from '@/@core/contexts/AuthContext'
 
 interface SelectGarmentModalProps {
     isOpen: boolean
@@ -70,11 +71,10 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
     const fetchItems = async () => {
         setIsLoading(true)
         try {
-            const userStr = localStorage.getItem('user')
-            if (!userStr) {
+            const { user } = useAuth()
+            if (!user?.id) {
                 throw new Error('User not found')
             }
-            const user = JSON.parse(userStr)
             const userId = user.id
 
             const response = await wardrobeService.getUserItems(userId, 1, 100)
@@ -107,11 +107,10 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
     const fetchOutfits = async () => {
         setIsLoading(true)
         try {
-            const userStr = localStorage.getItem('user')
-            if (!userStr) {
+            const { user } = useAuth()
+            if (!user?.id) {
                 throw new Error('User not found')
             }
-            const user = JSON.parse(userStr)
             const userId = user.id
 
             const response = await wardrobeService.getUserOutfits(userId, 1, 100)

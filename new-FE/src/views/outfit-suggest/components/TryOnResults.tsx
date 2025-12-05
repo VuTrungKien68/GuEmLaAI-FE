@@ -17,12 +17,14 @@ function OutfitDetailModal({
   imageUrl,
   outfitItems,
   outfitItemIds,
+  outfitItemCategories,
 }: {
   isOpen: boolean;
   onClose: () => void;
   imageUrl: string;
   outfitItems: string[];
   outfitItemIds: number[];
+  outfitItemCategories?: (string | null)[];
 }) {
   const router = useRouter();
   const params = useParams();
@@ -73,6 +75,22 @@ function OutfitDetailModal({
       );
       setIsSaving(false);
     }
+  };
+
+  const formatCategoryLabel = (category?: string | null) => {
+    if (!category) return null;
+    const trimmed = category.trim();
+    if (!trimmed) return null;
+
+    // Drop the leading prefix (e.g., "top_") and turn underscores into spaces
+    if (trimmed.includes("_")) {
+      const [, ...rest] = trimmed.split("_");
+      const withoutPrefix = rest.join(" ").replace(/\s+/g, " ").trim();
+      if (withoutPrefix) return withoutPrefix;
+      return trimmed.replace(/_/g, " ").trim();
+    }
+
+    return trimmed;
   };
 
   return (
@@ -129,7 +147,7 @@ function OutfitDetailModal({
                     </div>
 
                     <div className="text-sm font-medium text-gray-700 text-center truncate">
-                      Item {idx + 1}
+                      {formatCategoryLabel(outfitItemCategories?.[idx]) || `Item ${idx + 1}`}
                     </div>
                   </motion.div>
                 ))
@@ -174,6 +192,7 @@ export function TryOnResults({
   generatedImage,
   outfitDetails,
   outfitItemIds,
+  outfitItemCategories,
   handleRegenerate,
 }: {
   isLoading: boolean;
@@ -182,6 +201,7 @@ export function TryOnResults({
   generatedImage: string[] | null;
   outfitDetails?: string[][];
   outfitItemIds?: number[][];
+  outfitItemCategories?: (string | null)[][];
   handleRegenerate: () => void;
 }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -253,6 +273,7 @@ export function TryOnResults({
               imageUrl={generatedImage[selectedIndex]}
               outfitItems={outfitDetails?.[selectedIndex] || []}
               outfitItemIds={outfitItemIds?.[selectedIndex] || []}
+              outfitItemCategories={outfitItemCategories?.[selectedIndex] || []}
             />
           )}
         </>

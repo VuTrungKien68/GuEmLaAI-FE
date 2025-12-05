@@ -46,6 +46,8 @@ export interface SuggestTask {
   generatedImage: string[] | null;
   outfitDetails?: string[][];
   outfitItemIds?: number[][];
+  outfitItemNames?: string[][];
+   outfitItemCategories?: (string | null)[][];
   error?: string | null;
 }
 
@@ -54,10 +56,7 @@ interface SuggestionResponse {
   suggestion?: string;
 }
 
-interface TryOnImageResult {
-  url: string | null;
-  fileName?: string | null;
-}
+type TryOnImageResult = { url: string; fileName: string | null } | { url: null; fileName: null };
 
 interface ProfileResponse {
   modelPicture?: string | null;
@@ -202,6 +201,8 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
         generatedImage: null,
         outfitDetails: [],
         outfitItemIds: [],
+        outfitItemNames: [],
+        outfitItemCategories: [],
         error: null,
       },
     ]);
@@ -302,11 +303,43 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
       const enhancedModelBase64 = originalModelBase64;
 
       const allItemIds = [...new Set(outfitSets.flat())];
+      const itemDataMap = new Map<
+        number,
+        { imageUrl: string | null; name?: string | null; category?: string | null }
+      >();
+
       const imagePromises = [
         Promise.resolve(modelImage.url),
         ...allItemIds.map(async (itemId: number) => {
-          const itemRes = await ClientApi.get<{ imageUrl: string }>(`/Item/${itemId}`);
-          return itemRes.getRaw().data?.imageUrl;
+          const itemRes = await ClientApi.get<{
+            imageUrl?: string;
+            name?: string;
+            itemName?: string;
+            title?: string;
+            categoryName?: string;
+            CategoryName?: string;
+            category_code?: string;
+            categoryCode?: string;
+          }>(
+            `/Item/${itemId}`
+          );
+          const raw = itemRes.getRaw()?.data ?? {};
+          const imageUrl =
+            raw.imageUrl ?? null;
+          const name =
+            raw.name ||
+            null;
+          const category =
+            raw.categoryName ||
+            raw.CategoryName ||
+            raw.category_code ||
+            raw.categoryCode ||
+            null;
+          const normalizedName = typeof name === "string" ? name.trim() : name;
+          const normalizedCategory =
+            typeof category === "string" && category.trim() ? category.trim() : null;
+          itemDataMap.set(itemId, { imageUrl, name: normalizedName, category: normalizedCategory });
+          return imageUrl;
         }),
       ];
 
@@ -314,7 +347,21 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
       const itemUrls = urls.slice(1);
 
       const outfitImageSets = outfitSets.map((set) =>
-        set.map((itemId) => itemUrls[allItemIds.indexOf(itemId)])
+        set.map((itemId) => {
+          const mapped = itemDataMap.get(itemId)?.imageUrl;
+          const fallback = itemUrls[allItemIds.indexOf(itemId)];
+          return mapped || fallback || "";
+        })
+      );
+      const outfitNameSets = outfitSets.map((set) =>
+        set.map((itemId, idx) => {
+          const mappedName = itemDataMap.get(itemId)?.name;
+          if (mappedName) return mappedName;
+          return Number.isFinite(itemId) ? `Item ${idx + 1}` : "Item";
+        })
+      );
+      const outfitCategorySets = outfitSets.map((set) =>
+        set.map((itemId) => itemDataMap.get(itemId)?.category ?? null)
       );
 
       const totalStart = performance.now();
@@ -376,11 +423,11 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
       const totalEnd = performance.now();
       const totalDuration = ((totalEnd - totalStart) / 1000).toFixed(2);
       const successfulImages = tryOnResults.filter(
-        (result): result is TryOnImageResult => Boolean(result?.url)
+        (result): result is Extract<TryOnImageResult, { url: string }> => Boolean(result.url)
       );
-      const generatedImageNames = successfulImages.map(
-        (img) => img.fileName || extractFileNameFromUrl(img.url) || img.url
-      );
+      const generatedImageNames = successfulImages
+        .map((img) => img.fileName || extractFileNameFromUrl(img.url) || img.url)
+        .filter((name): name is string => Boolean(name));
 
       setTasks((prev) =>
         prev.map((t) =>
@@ -388,13 +435,15 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             ? {
               ...t,
               isLoading: false,
-              generatedImage: successfulImages.map((img) => img.url as string),
+              generatedImage: successfulImages.map((img) => img.url),
               outfitDetails: outfitImageSets,
               outfitItemIds: outfitSets,
+              outfitItemNames: outfitNameSets,
+              outfitItemCategories: outfitCategorySets,
               statusLabel: `Done in ${totalDuration}s`,
               thinkingDots: "",
             }
-          : t
+            : t
         )
       );
 
@@ -409,6 +458,8 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             generatedImages: generatedImageNames,
             previewImageUrl: generatedImageNames[0] ?? null,
             modelImageUrl: modelImage.fileName ?? extractFileNameFromUrl(modelImage.url) ?? null,
+            outfitItemNames: outfitNameSets,
+            outfitItemCategories: outfitCategorySets,
           });
           savedTaskIdsRef.current.add(id);
           console.log("Saved outfit suggestion history with id:", saveResult?.id);

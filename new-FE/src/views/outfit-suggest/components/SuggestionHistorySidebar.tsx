@@ -13,6 +13,8 @@ export interface HistoryEntry {
   generatedImages?: string[];
   outfitDetails?: string[][];
   outfitItemIds?: number[][];
+  outfitItemCategories?: (string | null)[][];
+  outfitItemNames?: string[][];
 }
 
 interface SuggestionHistorySidebarProps {
@@ -63,6 +65,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
       generatedImages: task.generatedImage ?? [],
       outfitDetails: task.outfitDetails,
       outfitItemIds: task.outfitItemIds,
+      outfitItemCategories: task.outfitItemCategories,
       createdAt: undefined,
     }));
   }, [tasks]);

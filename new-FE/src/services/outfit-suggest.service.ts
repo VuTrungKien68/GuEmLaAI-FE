@@ -8,6 +8,8 @@ export interface SaveSuggestionHistoryRequest {
   generatedImages: string[]
   previewImageUrl?: string | null
   modelImageUrl?: string | null
+  outfitItemNames?: string[][]
+  outfitItemCategories?: (string | null)[][]
 }
 
 export interface SaveSuggestionHistoryResponse {
@@ -23,6 +25,8 @@ export interface OutfitSuggestionHistory {
   generatedImages: string[]
   previewImageUrl?: string | null
   modelImageUrl?: string | null
+  outfitItemNames?: string[][]
+  outfitItemCategories?: (string | null)[][]
   createdAt: string
 }
 
@@ -124,7 +128,9 @@ export const outfitSuggestService = {
       ...item,
       wardrobeItemIds: safeParseArray<number>(item.wardrobeItemIds),
       outfitItemSets: safeParseArray<number[]>(item.outfitItemSets),
-      generatedImages: safeParseArray<string>(item.generatedImages)
+      generatedImages: safeParseArray<string>(item.generatedImages),
+      outfitItemNames: safeParseArray<string[]>(item.outfitItemNames),
+      outfitItemCategories: safeParseArray<string[]>(item.outfitItemCategories)
     }))
   }
 }

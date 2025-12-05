@@ -161,6 +161,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                 generatedImage={task.generatedImage}
                 outfitDetails={task.outfitDetails}
                 outfitItemIds={task.outfitItemIds}
+                outfitItemCategories={task.outfitItemCategories}
                 handleRegenerate={() => handleRegenerate(task.id)}
               />
               {task.error && (

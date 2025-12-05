@@ -154,7 +154,9 @@ const OutfitSuggestView = () => {
   }, [clearTasks]);
 
   const fetchOutfitItemData = useCallback(async (outfitItemIds?: number[][]) => {
-    if (!outfitItemIds || !outfitItemIds.length) return { images: [], names: [] };
+    if (!outfitItemIds || !outfitItemIds.length) {
+      return { images: [], names: [], categories: [] };
+    }
 
     const allIds = Array.from(
       new Set(
@@ -165,7 +167,7 @@ const OutfitSuggestView = () => {
       )
     );
 
-    const cache = new Map<number, { imageUrl: string; name?: string }>();
+    const cache = new Map<number, { imageUrl: string; name?: string; category?: string | null }>();
 
     await Promise.all(
       allIds.map(async (id) => {
@@ -175,26 +177,33 @@ const OutfitSuggestView = () => {
           );
           const raw = itemRes.getRaw()?.data ?? {};
           const imageUrl =
-            raw.imageUrl ?? raw.ImageUrl ?? raw.imageURL ?? raw.image_url ?? raw.src ?? raw.Url ?? "";
-          const rawName = raw.name || raw.itemName || raw.title || raw.Name || raw.ItemName || undefined;
+            raw.imageUrl ?? "";
+          const rawName = raw.name || undefined;
           const name = typeof rawName === "string" ? rawName.trim() : rawName;
-          cache.set(id, { imageUrl, name });
+          const category =
+            raw.categoryName ||
+            raw.CategoryName ||
+            raw.category_code ||
+            raw.categoryCode ||
+            null;
+          const normalizedCategory = typeof category === "string" && category.trim() ? category.trim() : null;
+          cache.set(id, { imageUrl: imageUrl || "", name, category: normalizedCategory });
         } catch (err) {
-          console.error("Failed to fetch item data for id", id, err);
-          cache.set(id, { imageUrl: "", name: undefined });
+          console.error("Failed to fetch item image for id", id, err);
+          cache.set(id, { imageUrl: "", name: undefined, category: null });
         }
       })
     );
 
     const images = outfitItemIds.map((set) => set.map((id) => cache.get(Number(id))?.imageUrl || ""));
     const names = outfitItemIds.map((set) =>
-      set.map((id, idx) => {
-        const nm = cache.get(Number(id))?.name;
-        return nm && nm.trim() ? nm.trim() : `Item ${idx + 1}`;
-      })
+      set.map((id, idx) => cache.get(Number(id))?.name || `Item ${idx + 1}`)
+    );
+    const categories = outfitItemIds.map((set) =>
+      set.map((id) => cache.get(Number(id))?.category ?? null)
     );
 
-    return { images, names };
+    return { images, names, categories };
   }, []);
 
   const handleSelectHistoryEntry = useCallback(
@@ -203,8 +212,8 @@ const OutfitSuggestView = () => {
       const hydratedImages = filteredImages.length
         ? filteredImages
         : entry.preview
-        ? [entry.preview]
-        : [];
+          ? [entry.preview]
+          : [];
 
       setSelectedHistoryTask({
         id: entry.id.toString(),
@@ -216,22 +225,33 @@ const OutfitSuggestView = () => {
         generatedImage: hydratedImages.length ? hydratedImages : null,
         outfitDetails: entry.outfitDetails,
         outfitItemIds: entry.outfitItemIds,
-        outfitItemNames: undefined,
+        outfitItemNames: entry.outfitItemNames,
+        outfitItemCategories: entry.outfitItemCategories,
         error: null,
       });
       clearTasks();
 
-      const needsHydration = entry.outfitItemIds && entry.outfitItemIds.length && !entry.outfitDetails;
+      const hasIds = entry.outfitItemIds && entry.outfitItemIds.length > 0;
+      const hasNames = entry.outfitItemNames && entry.outfitItemNames.flat().some(Boolean);
+      const hasCategories = entry.outfitItemCategories && entry.outfitItemCategories.flat().some(Boolean);
+      const needsHydration = hasIds && (!entry.outfitDetails || !hasNames || !hasCategories);
+
       if (needsHydration) {
         const resolved = await fetchOutfitItemData(entry.outfitItemIds);
         setSelectedHistoryTask((prev) =>
           prev && prev.id === entry.id.toString()
             ? {
-                ...prev,
-                outfitDetails: resolved.images,
-                outfitItemIds: entry.outfitItemIds,
-                outfitItemNames: resolved.names,
-              }
+              ...prev,
+              outfitDetails: prev.outfitDetails?.length ? prev.outfitDetails : resolved.images,
+              outfitItemNames:
+                prev.outfitItemNames && prev.outfitItemNames.flat().some(Boolean)
+                  ? prev.outfitItemNames
+                  : resolved.names,
+              outfitItemCategories:
+                prev.outfitItemCategories && prev.outfitItemCategories.flat().some(Boolean)
+                  ? prev.outfitItemCategories
+                  : resolved.categories,
+            }
             : prev
         );
       }
@@ -367,6 +387,8 @@ const OutfitSuggestView = () => {
             preview: h.previewImageUrl ?? h.generatedImages?.[0] ?? null,
             generatedImages: h.generatedImages,
             outfitItemIds: h.outfitItemSets,
+            outfitItemNames: h.outfitItemNames,
+            outfitItemCategories: h.outfitItemCategories,
             createdAt: h.createdAt,
           }))}
           onClear={handleStartNewChat}

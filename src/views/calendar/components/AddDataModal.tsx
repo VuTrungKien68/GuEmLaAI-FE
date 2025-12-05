@@ -77,7 +77,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDa
 
             if (!user?.id) throw new Error('User not found')
 
-            const userId = user.id
+            const userId = typeof user.id === 'string' ? parseInt(user.id, 10) : user.id
             const response = await wardrobeService.getUserItems(userId, 1, 100)
 
             const fetchedItems = await Promise.all(
@@ -114,7 +114,7 @@ const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDa
 
             if (!user?.id) throw new Error('User not found')
 
-            const userId = user.id
+            const userId = typeof user.id === 'string' ? parseInt(user.id, 10) : user.id
             const response = await wardrobeService.getUserOutfits(userId, 1, 100)
 
             const fetchedOutfits = await Promise.all(

@@ -1,23 +1,25 @@
 'use client'
 
 // Third-party Imports
-import classnames from 'classnames'
 import { useRouter } from 'next/navigation'
+import classnames from 'classnames'
 
 // Component Imports
+import { Button } from '@mui/material'
 import NavToggle from './NavToggle'
 import ModeDropdown from '@components/layout/shared/ModeDropdown'
 import UserDropdown from '@components/layout/shared/UserDropdown'
+import RealtimeHeaderWidgets from '@components/layout/shared/RealtimeHeaderWidgets'
 
 // Util Imports
 import { verticalLayoutClasses } from '@layouts/utils/layoutClasses'
 import LanguageDropdown from '../shared/LanguageDropdown'
 import { useAuth } from '@/@core/contexts/AuthContext'
-import { Button } from '@mui/material'
+import { USER_ROLE } from '@/@core/constants/global.const'
 
 const NavbarContent = () => {
   const router = useRouter()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
 
   return (
     <div className={classnames(verticalLayoutClasses.navbarContent, 'flex items-center justify-between gap-4 is-full')}>
@@ -25,6 +27,7 @@ const NavbarContent = () => {
         <NavToggle />
       </div>
       <div className='flex items-center gap-2'>
+        {isAuthenticated && user?.role === USER_ROLE.USER && <RealtimeHeaderWidgets />}
         <LanguageDropdown />
         <ModeDropdown />
         {isAuthenticated ? (

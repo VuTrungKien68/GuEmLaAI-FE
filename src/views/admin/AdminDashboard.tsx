@@ -87,20 +87,13 @@ const AdminDashboard: React.FC = () => {
 
   const theme = useTheme()
 
-  // Prepare chart data for ApexCharts - ensure data is always an array
-  const chartSeries = [
-    {
-      name: t('admin.dashboard.analytics.totalVisits') || 'Visits',
-      data: (chartData || []).map((point) => point?.count || 0)
-    }
-  ]
-
-  const chartCategories = (chartData || []).map((point) => {
+  // Prepare chart data cho ApexCharts
+  const chartCategories = (chartData || []).map(point => {
     if (!point?.date) return ''
-    
+
     try {
       const date = new Date(point.date)
-      
+
       return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric'
@@ -110,45 +103,35 @@ const AdminDashboard: React.FC = () => {
     }
   })
 
-  // Create chart options
+  const chartSeries = [
+    {
+      name: t('admin.dashboard.analytics.totalVisits') || 'Visits',
+      data: (chartData || []).map(point => point?.count || 0)
+    }
+  ]
+
+  // Create chart options - copy cấu hình chart line chuẩn đang dùng trong project
   const chartOptions: ApexOptions = {
     chart: {
-      type: 'area',
-      toolbar: { show: false },
-      parentHeightOffset: 0,
-      animations: {
-        enabled: true,
-        speed: 800
-      },
+      type: 'line',
       zoom: {
         enabled: false
-      }
+      },
+      parentHeightOffset: 0,
+      animations: { enabled: true },
+      toolbar: { show: false }
     },
+    dataLabels: { enabled: false },
     stroke: {
+      width: 5,
       curve: 'smooth',
-      width: 3,
-      colors: [theme.palette.primary.main]
+      colors: ['var(--mui-palette-primary-main)']
     },
-    colors: [theme.palette.primary.main],
-    fill: {
-      type: 'gradient',
-      gradient: {
-        shade: 'light',
-        type: 'vertical',
-        shadeIntensity: 0.5,
-        gradientToColors: [theme.palette.primary.light || theme.palette.primary.main],
-        inverseColors: false,
-        opacityFrom: 0.7,
-        opacityTo: 0.1,
-        stops: [0, 100]
-      }
-    },
-    dataLabels: {
-      enabled: false
-    },
+    colors: ['var(--mui-palette-primary-main)'],
     grid: {
-      borderColor: theme.palette.divider,
-      strokeDashArray: 3,
+      show: true,
+      borderColor: 'var(--mui-palette-divider)',
+      strokeDashArray: 4,
       xaxis: {
         lines: {
           show: true
@@ -158,77 +141,41 @@ const AdminDashboard: React.FC = () => {
         lines: {
           show: true
         }
-      },
-      padding: {
-        top: 10,
-        right: 10,
-        bottom: 10,
-        left: 10
       }
+    },
+    markers: {
+      size: 4,
+      colors: ['var(--mui-palette-primary-main)'],
+      strokeColors: 'var(--mui-palette-background-paper)',
+      strokeWidth: 2
     },
     xaxis: {
       categories: chartCategories,
       labels: {
-        show: true,
-        rotate: -45,
-        rotateAlways: false,
         style: {
-          colors: theme.palette.text.secondary,
           fontSize: '12px',
+          colors: 'var(--mui-palette-text-secondary)',
           fontFamily: theme.typography.fontFamily
         }
       },
       axisBorder: {
-        show: true,
-        color: theme.palette.divider
+        color: 'var(--mui-palette-divider)'
       },
       axisTicks: {
-        show: true,
-        color: theme.palette.divider
+        color: 'var(--mui-palette-divider)'
       }
     },
     yaxis: {
       labels: {
         style: {
-          colors: theme.palette.text.secondary,
           fontSize: '12px',
+          colors: 'var(--mui-palette-text-secondary)',
           fontFamily: theme.typography.fontFamily
-        },
-        formatter: function (val: number) {
-          return val.toString()
         }
       }
     },
     tooltip: {
-      enabled: true,
-      theme: theme.palette.mode,
-      shared: true,
-      intersect: false,
-      custom: function({ series, seriesIndex, dataPointIndex, w }: any) {
-        const dateLabel = chartCategories[dataPointIndex] || ''
-        const value = series[seriesIndex][dataPointIndex]
-        const seriesName = w.globals.seriesNames[seriesIndex]
-
-        return `
-          <div style="padding: 8px 12px; background: ${theme.palette.mode === 'dark' ? '#2b2b2b' : '#fff'}; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-            <div style="font-weight: 600; margin-bottom: 4px; color: ${theme.palette.text.primary};">${dateLabel}</div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="width: 10px; height: 10px; border-radius: 50%; background: ${theme.palette.primary.main}; display: inline-block;"></span>
-              <span style="color: ${theme.palette.text.secondary};">${seriesName}:</span>
-              <span style="font-weight: 600; color: ${theme.palette.text.primary};">${value} ${t('admin.dashboard.analytics.totalVisits') || 'visits'}</span>
-            </div>
-          </div>
-        `
-      }
-    },
-    markers: {
-      size: 5,
-      colors: [theme.palette.primary.main],
-      strokeColors: theme.palette.background.paper,
-      strokeWidth: 2,
-      hover: {
-        size: 7
-      }
+      enabled: true
     }
   }
 
@@ -324,7 +271,9 @@ const AdminDashboard: React.FC = () => {
         }}
       >
         <Box sx={{ maxWidth: 'xl', mx: 'auto', px: { xs: 2, sm: 4, lg: 6 } }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}
+          >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               <Box
                 sx={{
@@ -587,7 +536,16 @@ const AdminDashboard: React.FC = () => {
           {/* Visits Chart */}
           <Card sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3, flexWrap: 'wrap', gap: 2 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  mb: 3,
+                  flexWrap: 'wrap',
+                  gap: 2
+                }}
+              >
                 <Typography variant='h6' fontWeight={700}>
                   {t('admin.dashboard.analytics.visitsOverTime')}
                 </Typography>
@@ -606,29 +564,20 @@ const AdminDashboard: React.FC = () => {
                 </Box>
               </Box>
 
-              {/* ApexCharts Area Chart */}
+              {/* ApexCharts Area Chart - dùng trục & tooltip mặc định */}
               {chartData && chartData.length > 0 && chartSeries[0]?.data?.length > 0 ? (
-                <AppReactApexCharts
-                  type="area"
-                  height={350}
-                  options={chartOptions}
-                  series={chartSeries}
-                />
+                <AppReactApexCharts type='area' height={350} options={chartOptions} series={chartSeries} />
               ) : (
                 <Box sx={{ textAlign: 'center', py: 8 }}>
-                  <Typography color="text.secondary">
-                    {t('admin.dashboard.analytics.noVisitData')}
-                  </Typography>
+                  <Typography color='text.secondary'>{t('admin.dashboard.analytics.noVisitData')}</Typography>
                 </Box>
               )}
             </CardContent>
           </Card>
         </Box>
-
       </Box>
     </Box>
   )
 }
 
 export default AdminDashboard
-

@@ -25,10 +25,11 @@ import verticalMenuItemStyles from '@core/styles/vertical/menuItemStyles'
 import verticalMenuSectionStyles from '@core/styles/vertical/menuSectionStyles'
 import MenuContent from '../shared/MenuContent'
 import { MappingMenuByRoles } from '@/configs/sidebar.config'
-import type { USER_ROLE } from '@/@core/constants/global.const'
+import { USER_ROLE } from '@/@core/constants/global.const'
 import Logo from '../shared/Logo'
 import ModeDropdown from '../shared/ModeDropdown'
 import UserDropdown from '../shared/UserDropdown'
+import NotificationButton from '../shared/NotificationButton'
 import { useAuth } from '@/@core/contexts/AuthContext'
 
 type RenderExpandIconProps = {
@@ -96,9 +97,10 @@ const HorizontalMenu = () => {
           <Logo />
           <div className='flex'>{<MenuContent items={menuItems} layout='horizontal' />}</div>
           {isAuthenticated ? (
-            <div className='flex items-center ml-auto'>
+            <div className='flex items-center ml-auto gap-2'>
+              {userRole === USER_ROLE.USER && <NotificationButton />}
               <ModeDropdown />
-              <UserDropdown />
+              <UserDropdown layout='horizontal' />
             </div>
           ) : (
             <div className='flex gap-2 ml-auto'>

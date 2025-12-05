@@ -29,6 +29,10 @@ const ProfileAlign = ({ profile }: ProfileAlignProps) => {
   const editButton = <i className='tabler tabler-edit cursor-pointer' />
   const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL
 
+  if (!user || !user.avatar) {
+    return null
+  }
+
   return (
     <Grid container spacing={6}>
       {/* Thông tin cơ bản */}

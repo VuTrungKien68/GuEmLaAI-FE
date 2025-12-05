@@ -50,6 +50,10 @@ const UserDropdown = () => {
   const { settings } = useSettings()
   const { lang, t } = useTranslation()
 
+    if (!user || !user.avatar) {
+    return null
+  }
+
   const handleDropdownOpen = () => {
     !open ? setOpen(true) : setOpen(false)
   }
@@ -73,6 +77,11 @@ const UserDropdown = () => {
   }
 
   const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL
+
+  // Debug avatar URL
+  if (user?.avatar == null) {
+    console.log('Avatar URL:', user.avatar)
+  }
 
   return (
     <>

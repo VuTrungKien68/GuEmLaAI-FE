@@ -127,7 +127,7 @@ const LoginV1 = () => {
             outfitUploadCount: responseData.user.outfitUploadCount || responseData.outfitUploadCount,
             virtualTryOnUsedCount: responseData.user.virtualTryOnUsedCount || responseData.virtualTryOnUsedCount,
             fullName: responseData.user.fullName || responseData.user.displayName,
-            avatar: responseData.user.avatar,
+            avatar: responseData.user.avatar || responseData.user.profilePictureUrl,
             createdAt: responseData.user.createdAt,
             updatedAt: responseData.user.updatedAt,
             isActive: responseData.user.isActive
@@ -143,7 +143,8 @@ const LoginV1 = () => {
             referredById: responseData.referredById,
             itemUploadCount: responseData.itemUploadCount,
             outfitUploadCount: responseData.outfitUploadCount,
-            virtualTryOnUsedCount: responseData.virtualTryOnUsedCount
+            virtualTryOnUsedCount: responseData.virtualTryOnUsedCount,
+            avatar: responseData.avatar || responseData.profilePictureUrl
           }
 
         localStorage.setItem('accessToken', responseData.accessToken)

@@ -50,7 +50,7 @@ const UserDropdown = () => {
   const { settings } = useSettings()
   const { lang, t } = useTranslation()
 
-    if (!user || !user.avatar) {
+  if (!user || !user.avatar) {
     return null
   }
 

@@ -32,6 +32,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUserState] = useState<IAccount | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [tokenLoaded, setTokenLoaded] = useState(false)
 
   const logout = useCallback(() => {
     setUserState(null)
@@ -39,60 +40,78 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     ClientApi.setAccessToken('')
   }, [])
 
-  // Load access token from localStorage on mount
+  // Stage 1: Load and restore token from localStorage IMMEDIATELY
   useEffect(() => {
-    const loadToken = async () => {
+    try {
+      const accessToken = localStorage.getItem('accessToken')
+
+      if (accessToken) {
+        // Set access token for API calls BEFORE anything else
+        ClientApi.setAccessToken(accessToken)
+      } else {
+        setUserState(null)
+        ClientApi.setAccessToken('')
+      }
+    } catch (error) {
+      console.error('Error loading access token from localStorage:', error)
+      setUserState(null)
+      ClientApi.setAccessToken('')
+    } finally {
+      // Mark token as loaded so components know they can use it
+      setTokenLoaded(true)
+    }
+  }, [])
+
+  // Stage 2: Fetch user profile ONLY after token is loaded
+  useEffect(() => {
+    if (!tokenLoaded) return
+
+    const fetchUserProfile = async () => {
       try {
         const accessToken = localStorage.getItem('accessToken')
 
-        if (accessToken) {
-          // Set access token for API calls
-          ClientApi.setAccessToken(accessToken)
+        if (!accessToken) {
+          setUserState(null)
+          setIsLoading(false)
+          return
+        }
 
-          // Fetch user profile from backend
-          try {
-            const response = await ClientApi.get<any>('/UserProfile/profile')
-            const profileData = response.getRaw().data
+        // Fetch user profile from backend
+        try {
+          const response = await ClientApi.get<any>('/UserProfile/profile')
+          const profileData = response.getRaw().data
 
-            if (profileData) {
-              // Create user object from profile data
-              const userData: IAccount = {
-                id: profileData.id || '',
-                email: profileData.email || '',
-                displayName: profileData.displayName || '',
-                fullName: profileData.fullName || profileData.displayName || '',
-                avatar: profileData.profilePictureUrl,
-                role: profileData.role || 3,
-                accessToken: accessToken,
-                isActive: profileData.isActive !== false
-              }
-              setUserState(userData)
-            } else {
-              setUserState(null)
+          if (profileData) {
+            // Create user object from profile data
+            const userData: IAccount = {
+              id: profileData.id || '',
+              email: profileData.email || '',
+              displayName: profileData.displayName || '',
+              fullName: profileData.fullName || profileData.displayName || '',
+              avatar: profileData.profilePictureUrl,
+              role: profileData.role || 3,
+              accessToken: accessToken,
+              isActive: profileData.isActive !== false
             }
-          } catch (profileError) {
-            console.warn('Failed to fetch user profile, will be null until explicitly set:', profileError)
+            setUserState(userData)
+          } else {
             setUserState(null)
           }
-        } else {
+        } catch (profileError) {
+          console.warn('Failed to fetch user profile:', profileError)
           setUserState(null)
-          ClientApi.setAccessToken('')
         }
-      } catch (error) {
-        console.error('Error loading access token from localStorage:', error)
-        setUserState(null)
-        ClientApi.setAccessToken('')
       } finally {
         setIsLoading(false)
       }
     }
 
-    loadToken()
+    fetchUserProfile()
 
     // Listen for storage changes (e.g., from other tabs)
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'accessToken') {
-        loadToken()
+        fetchUserProfile()
       }
     }
 
@@ -101,7 +120,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => {
       window.removeEventListener('storage', handleStorageChange)
     }
-  }, [])
+  }, [tokenLoaded])
 
   const setUser = (userData: IAccount | null) => {
     setUserState(userData)

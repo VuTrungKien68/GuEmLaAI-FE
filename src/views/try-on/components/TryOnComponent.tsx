@@ -1377,7 +1377,6 @@ const TryOnComponent: React.FC = () => {
                               gridTemplateColumns: 'repeat(2, 1fr)',
                               gap: 1,
                               overflow: 'auto',
-                              flex: 1,
                               pr: 0.5
                             }}
                           >

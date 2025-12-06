@@ -3,6 +3,7 @@ import { ClientApi } from "@/services/client-api.service";
 import { showErrorToast } from "@/services/toast.service";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { urlToBase64 } from "../utils/imageHelper";
+import { Console } from "console";
 
 const extractFileNameFromUrl = (input?: string | null) => {
   if (!input) return null;
@@ -41,6 +42,8 @@ export interface SuggestTask {
   query: string;
   isLoading: boolean;
   hasSent?: boolean;
+  historyId?: string | number;
+  isSavedToHistory?: boolean;
   statusLabel: string;
   thinkingDots: string;
   generatedImage: string[] | null;
@@ -277,6 +280,8 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
         throw new Error(suggestionRaw?.message || "Failed to get suggestions");
       }
 
+      console.log("Suggestion Raw Data:", suggestionRaw);
+
       const data = suggestionRaw.data;
       let outfitSets: number[][] = [];
 
@@ -490,6 +495,17 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
           });
           savedTaskIdsRef.current.add(id);
           console.log("Saved outfit suggestion history with id:", saveResult?.id);
+          setTasks((prev) =>
+            prev.map((t) =>
+              t.id === id
+                ? {
+                  ...t,
+                  historyId: saveResult?.id ?? t.historyId,
+                  isSavedToHistory: true,
+                }
+                : t
+            )
+          );
           onHistorySaved?.();
         } else {
           console.debug("Suggestion history already saved for task:", id);

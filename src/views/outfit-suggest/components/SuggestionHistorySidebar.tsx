@@ -8,6 +8,8 @@ export interface HistoryEntry {
   title: string;
   status: string;
   preview: string | null;
+  historyId?: string | number;
+  sourceTaskId?: string | number;
   createdAt?: string | number | null;
   queryText?: string;
   generatedImages?: string[];
@@ -58,6 +60,8 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
     // Newest task first
     return [...completed].reverse().map((task) => ({
       id: task.id,
+      historyId: task.historyId,
+      sourceTaskId: task.id,
       title: task.query || "Untitled",
       status: "Done",
       preview: task.generatedImage?.[0] ?? null,
@@ -78,10 +82,21 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
     });
   }, [historyEntries]);
 
+  const dedupedTaskEntries = useMemo(() => {
+    const historyIds = new Set(sortedHistoryEntries.map((h) => h.id?.toString()).filter(Boolean));
+
+    return taskEntries.filter((entry) => {
+      if (entry.historyId && historyIds.has(entry.historyId.toString())) {
+        return false;
+      }
+      return true;
+    });
+  }, [sortedHistoryEntries, taskEntries]);
+
   // Show live tasks first, then saved history (newest first)
   const entries = useMemo(
-    () => [...taskEntries, ...sortedHistoryEntries],
-    [taskEntries, sortedHistoryEntries]
+    () => [...dedupedTaskEntries, ...sortedHistoryEntries],
+    [dedupedTaskEntries, sortedHistoryEntries]
   );
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));

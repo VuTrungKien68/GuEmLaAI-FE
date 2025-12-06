@@ -31,8 +31,38 @@ const PAGE_SIZE = 8;
 
 const formatDateTime = (timestamp?: number | string | null) => {
   if (!timestamp) return "";
+
+  const toDate = (value: number | string) => {
+    // Normalize numbers (seconds vs ms) and strings (missing timezone)
+    if (typeof value === "number") {
+      const isSeconds = value < 1e12;
+      return new Date(isSeconds ? value * 1000 : value);
+    }
+
+    const raw = value.trim();
+    if (!raw) return null;
+
+    // Detect explicit timezone (+hh:mm, -hhmm or trailing Z)
+    const hasTimeZone = /([+-]\d{2}:?\d{2}|Z)$/i.test(raw);
+    let normalized = raw.replace(" ", "T");
+
+    // If backend timestamp is missing timezone, treat it as UTC to avoid offset drift
+    if (!hasTimeZone) {
+      normalized = `${normalized}Z`;
+    }
+
+    const parsed = new Date(normalized);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+
+    // Fallback to native parsing
+    const fallback = new Date(raw);
+    return Number.isNaN(fallback.getTime()) ? null : fallback;
+  };
+
   try {
-    const date = new Date(timestamp);
+    const date = toDate(timestamp);
+    if (!date) return "";
+
     return date.toLocaleString(undefined, {
       hour: "2-digit",
       minute: "2-digit",

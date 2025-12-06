@@ -1,0 +1,136 @@
+import { ClientApi } from './client-api.service'
+
+export interface SaveSuggestionHistoryRequest {
+  queryText: string
+  wardrobeVersion?: string | null
+  wardrobeItemIds: number[]
+  outfitItemSets: number[][]
+  generatedImages: string[]
+  previewImageUrl?: string | null
+  modelImageUrl?: string | null
+  outfitItemNames?: string[][]
+  outfitItemCategories?: (string | null)[][]
+}
+
+export interface SaveSuggestionHistoryResponse {
+  id: number
+}
+
+export interface OutfitSuggestionHistory {
+  id: number
+  queryText: string
+  wardrobeVersion?: string | null
+  wardrobeItemIds: number[]
+  outfitItemSets: number[][]
+  generatedImages: string[]
+  previewImageUrl?: string | null
+  modelImageUrl?: string | null
+  outfitItemNames?: string[][]
+  outfitItemCategories?: (string | null)[][]
+  createdAt: string
+}
+
+const resolvePresignedUrl = (raw?: { url?: string; presignedUrl?: string; src?: string }): string | null => {
+  if (!raw) return null
+  return raw.url || raw.presignedUrl || raw.src || null
+}
+
+export const outfitSuggestService = {
+  /**
+   * Fetch a fresh presigned URL for an image stored in Wasabi.
+   * The backend accepts a folder query param (defaults to "items").
+   */
+  getPresignedUrl: async (fileName: string, folder: string = 'items'): Promise<string | null> => {
+    if (!fileName) return null
+    const encodedFileName = encodeURIComponent(fileName)
+    const response = await ClientApi.get<{ url?: string; presignedUrl?: string; src?: string }>(
+      `/Wasabi/presigned-url/${encodedFileName}?folder=${folder}`,
+      undefined,
+      false
+    )
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to fetch presigned URL')
+    }
+    return resolvePresignedUrl(raw.data)
+  },
+  saveHistory: async (payload: SaveSuggestionHistoryRequest) => {
+    const response = await ClientApi.post<SaveSuggestionHistoryResponse>('/OutfitSuggest/history', payload)
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to save suggestion history')
+    }
+    return raw.data
+  },
+  getHistory: async (limit = 50) => {
+    const tryParse = (raw: any) => {
+      if (!raw?.success) {
+        throw new Error(raw?.message || 'Failed to load suggestion history')
+      }
+      return raw.data?.data || []
+    }
+
+    const safeLimit = Math.max(1, Math.min(limit, 200))
+
+    const fetchViaGet = async () => {
+      const getRes = await ClientApi.get<{ data: OutfitSuggestionHistory[] }>(
+        `/OutfitSuggest/history?limit=${safeLimit}`
+      )
+      return tryParse(getRes.getRaw())
+    }
+
+    const fetchViaPost = async () => {
+      // API expects a raw number in the body, not an object
+      const postRes = await ClientApi.post<{ data: OutfitSuggestionHistory[] }>(
+        `/OutfitSuggest/history/list`,
+        safeLimit
+      )
+      return tryParse(postRes.getRaw())
+    }
+
+    let history: OutfitSuggestionHistory[] = []
+    let lastError: unknown = null
+
+    try {
+      // Primary: GET endpoint
+      history = await fetchViaGet()
+    } catch (err) {
+      lastError = err
+    }
+
+    // Fallback to POST if GET failed or returned empty
+    if (!history.length) {
+      try {
+        history = await fetchViaPost()
+      } catch (err) {
+        lastError = err
+      }
+    }
+
+    if (!history.length && lastError) {
+      throw lastError instanceof Error ? lastError : new Error('Failed to load suggestion history')
+    }
+
+    const safeParseArray = <T>(value: unknown): T[] => {
+      if (Array.isArray(value)) return value as T[]
+      if (typeof value === 'string') {
+        try {
+          const parsed = JSON.parse(value)
+          return Array.isArray(parsed) ? parsed : []
+        } catch {
+          return []
+        }
+      }
+      return []
+    }
+
+    return history.map(item => ({
+      ...item,
+      wardrobeItemIds: safeParseArray<number>(item.wardrobeItemIds),
+      outfitItemSets: safeParseArray<number[]>(item.outfitItemSets),
+      generatedImages: safeParseArray<string>(item.generatedImages),
+      outfitItemNames: safeParseArray<string[]>(item.outfitItemNames),
+      outfitItemCategories: safeParseArray<string[]>(item.outfitItemCategories)
+    }))
+  }
+}

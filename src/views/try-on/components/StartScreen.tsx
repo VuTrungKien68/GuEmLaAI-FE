@@ -51,6 +51,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
   const [userImageUrl, setUserImageUrl] = useState<string | null>(null)
   const [generatedModelUrl, setGeneratedModelUrl] = useState<string | null>(null)
   const [generatedModelBase64, setGeneratedModelBase64] = useState<string | null>(null)
+  const [generatedFileName, setGeneratedFileName] = useState<string | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [originalFile, setOriginalFile] = useState<File | null>(null)
@@ -105,6 +106,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
 
           setGeneratedModelUrl(generated.displayUrl)
           setGeneratedModelBase64(generated.base64Data || null)
+          setGeneratedFileName(generated.fileName || null)
         } catch (err) {
           setError(getFriendlyErrorMessage(err, t('tryOn.startScreen.generationFailed')))
           setUserImageUrl(null)
@@ -141,6 +143,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
     setUserImageUrl(null)
     setGeneratedModelUrl(null)
     setGeneratedModelBase64(null)
+    setGeneratedFileName(null)
     setOriginalFile(null)
     setIsGenerating(false)
     setError(null)
@@ -150,9 +153,11 @@ const StartScreen: React.FC<StartScreenProps> = ({
     if (!generatedModelUrl) return
 
     void onModelFinalized(generatedModelUrl, {
-      persist: true,
+      // The backend already saves the generated model; skip re-saving to avoid format conversion to webp
+      persist: false,
       base64Data: generatedModelBase64 ?? generatedModelUrl,
-      originalFile: originalFile ?? undefined
+      originalFile: originalFile ?? undefined,
+      fileName: generatedFileName ?? undefined
     })
   }
 

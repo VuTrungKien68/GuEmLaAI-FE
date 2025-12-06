@@ -57,6 +57,63 @@ const StartScreen: React.FC<StartScreenProps> = ({
   const [originalFile, setOriginalFile] = useState<File | null>(null)
   const [isWebcamModalOpen, setIsWebcamModalOpen] = useState(false)
 
+  // Compress image if too large for API payload
+  const compressImageIfNeeded = useCallback(async (imageDataUrl: string, maxSizeMB: number = 4): Promise<string> => {
+    // Calculate approximate base64 size (base64 is ~33% larger than binary)
+    const base64Size = (imageDataUrl.length * 3) / 4 / (1024 * 1024) // Size in MB
+    
+    console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
+
+    if (base64Size <= maxSizeMB) {
+      console.log('✅ Image size is acceptable, no compression needed')
+      return imageDataUrl
+    }
+
+    console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
+
+    return new Promise((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        let width = img.width
+        let height = img.height
+
+        // Calculate scale factor to reduce size
+        const scaleFactor = Math.sqrt(maxSizeMB / base64Size)
+        width = Math.floor(width * scaleFactor)
+        height = Math.floor(height * scaleFactor)
+
+        canvas.width = width
+        canvas.height = height
+
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('Failed to get canvas context'))
+          return
+        }
+
+        ctx.drawImage(img, 0, 0, width, height)
+
+        // Convert to JPEG with quality adjustment
+        let quality = 0.85
+        let compressed = canvas.toDataURL('image/jpeg', quality)
+
+        // If still too large, reduce quality further
+        while ((compressed.length * 3) / 4 / (1024 * 1024) > maxSizeMB && quality > 0.5) {
+          quality -= 0.05
+          compressed = canvas.toDataURL('image/jpeg', quality)
+        }
+
+        const finalSize = (compressed.length * 3) / 4 / (1024 * 1024)
+        console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
+
+        resolve(compressed)
+      }
+      img.onerror = () => reject(new Error('Failed to load image for compression'))
+      img.src = imageDataUrl
+    })
+  }, [])
+
   const shouldSkipToStyling = Boolean(
     modelUserData?.modelPictureUrls && 
     modelUserData.modelPictureUrls.length > 0 && 
@@ -97,12 +154,27 @@ const StartScreen: React.FC<StartScreenProps> = ({
       const reader = new FileReader()
 
       reader.onload = async event => {
-        const dataUrl = event.target?.result as string
+        let dataUrl = event.target?.result as string
+
+        // Compress if needed before setting and processing
+        try {
+          dataUrl = await compressImageIfNeeded(dataUrl, 4) // 4MB limit for API payload
+        } catch (error) {
+          console.error('Image compression failed:', error)
+          setError(t('tryOn.startScreen.readError') || 'Failed to process image. Please try a different image.')
+          setIsGenerating(false)
+          return
+        }
 
         setUserImageUrl(dataUrl)
 
         try {
-          const generated = await onGenerateModel(file)
+          // Convert compressed data URL back to File for API
+          const response = await fetch(dataUrl)
+          const blob = await response.blob()
+          const compressedFile = new File([blob], file.name, { type: 'image/jpeg' })
+
+          const generated = await onGenerateModel(compressedFile)
 
           setGeneratedModelUrl(generated.displayUrl)
           setGeneratedModelBase64(generated.base64Data || null)
@@ -122,7 +194,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
 
       reader.readAsDataURL(file)
     },
-    [isAuthenticated, onGenerateModel, t]
+    [isAuthenticated, onGenerateModel, t, compressImageIfNeeded]
   )
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {

@@ -53,6 +53,7 @@ const formatDateLocal = (date: Date): string => {
 const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDate, onAddData }) => {
     const theme = useTheme()
     const { t } = useTranslation()
+    const { user } = useAuth()
     const [activeTab, setActiveTab] = useState<string>('0')
     const [searchQuery, setSearchQuery] = useState('')
     const [items, setItems] = useState<GarmentItem[]>([])
@@ -73,8 +74,6 @@ const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDa
         setIsLoading(true)
 
         try {
-            const { user } = useAuth()
-
             if (!user?.id) throw new Error('User not found')
 
             const userId = typeof user.id === 'string' ? parseInt(user.id, 10) : user.id
@@ -100,18 +99,17 @@ const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDa
             setItems(fetchedItems)
             setHasFetchedItems(true)
         } catch (error) {
+            //console.error('❌ [DEBUG] fetchItems error:', error)
             showErrorToast(t('wardrobe.errors.fetchItems'))
         } finally {
             setIsLoading(false)
         }
-    }, [t])
+    }, [t, user])
 
     const fetchOutfits = useCallback(async () => {
         setIsLoading(true)
 
         try {
-            const { user } = useAuth()
-
             if (!user?.id) throw new Error('User not found')
 
             const userId = typeof user.id === 'string' ? parseInt(user.id, 10) : user.id
@@ -137,11 +135,12 @@ const AddDataModal: React.FC<AddDataModalProps> = ({ isOpen, onClose, selectedDa
             setOutfits(fetchedOutfits)
             setHasFetchedOutfits(true)
         } catch (error) {
+            //console.error('❌ [DEBUG] fetchOutfits error:', error)
             showErrorToast(t('wardrobe.errors.fetchOutfits'))
         } finally {
             setIsLoading(false)
         }
-    }, [t])
+    }, [t, user])
 
     useEffect(() => {
         if (!isOpen) return

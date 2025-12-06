@@ -30,16 +30,20 @@ export interface OutfitSuggestionHistory {
   createdAt: string
 }
 
+export interface UserModels {
+  defaultModelName ?: string | null
+  modelUrls ?: string[] | null
+}
+
+
+
 const resolvePresignedUrl = (raw?: { url?: string; presignedUrl?: string; src?: string }): string | null => {
   if (!raw) return null
   return raw.url || raw.presignedUrl || raw.src || null
 }
 
 export const outfitSuggestService = {
-  /**
-   * Fetch a fresh presigned URL for an image stored in Wasabi.
-   * The backend accepts a folder query param (defaults to "items").
-   */
+
   getPresignedUrl: async (fileName: string, folder: string = 'items'): Promise<string | null> => {
     if (!fileName) return null
     const encodedFileName = encodeURIComponent(fileName)
@@ -132,5 +136,33 @@ export const outfitSuggestService = {
       outfitItemNames: safeParseArray<string[]>(item.outfitItemNames),
       outfitItemCategories: safeParseArray<string[]>(item.outfitItemCategories)
     }))
-  }
+  },
+  getModelUser: async (): Promise<UserModels> => {
+      const response = await ClientApi.get<UserModels>('/OutfitSuggest/loadModels')
+      const raw = response.getRaw()
+      
+      if (!raw?.success) {
+        throw new Error(raw?.message || 'Failed to load user models')
+      }
+      
+      // The actual data is nested in raw.data.data due to API wrapper
+      const data = (raw.data as any)?.data || raw.data
+      
+      return {
+        defaultModelName: data?.defaultModelName || null,
+        modelUrls: data?.modelUrls || []
+      }
+    },
+
+  setDefaultModel: async (fileName: string): Promise<void> => {
+    const response = await ClientApi.get<void>(
+      `/OutfitSuggest/setDefaultModel?fileName=${encodeURIComponent(fileName)}`
+    )
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to set default model')
+    }
+  },
+
+    
 }

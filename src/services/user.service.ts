@@ -9,8 +9,9 @@ export const userService = {
    */
   getUserProfileFromBackend: async (): Promise<UserProfile> => {
     const response = await ClientApi.get<UserProfile>('/UserProfile/profile')
-
-    return response.getRaw().data
+    const raw = response.getRaw()
+    const profileData = raw.data
+    return profileData
   },
 
   /**

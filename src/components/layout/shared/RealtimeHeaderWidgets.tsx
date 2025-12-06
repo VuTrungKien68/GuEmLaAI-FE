@@ -26,6 +26,7 @@ import { showErrorToast } from '@/services/toast.service'
 import { useCountdownToMidnight } from '../../../views/try-on/hooks/useCountdownToMidnight'
 import { ClientApi } from '@/services/client-api.service'
 import { USER_ROLE } from '@/@core/constants/global.const'
+import { set } from 'date-fns'
 
 type NotificationType = 'success' | 'warning' | 'info' | 'default'
 
@@ -43,7 +44,12 @@ type CountUpdatePayload = {
   timestamp?: string
 }
 
-const DAILY_LIMIT = 40
+type CountDailyLimitUpdatePayload = {
+ maxImageGenerated: number
+ maxItemGenerated: number
+ maxModelGenerated: number
+ timestamp?: string
+}
 
 const toWsUrl = (httpUrl?: string | null) => {
   if (!httpUrl) return null
@@ -70,6 +76,10 @@ const RealtimeHeaderWidgets = () => {
   const { isAuthenticated, user } = useAuth()
   const [tryOnCount, setTryOnCount] = useState(0)
   const [modelCount, setModelCount] = useState(0)
+  const [itemCount, setItemCount] = useState(0)
+  const [tryOnLimit, setTryOnLimit] = useState(40)
+  const [itemLimit, setItemLimit] = useState(10)
+  const [modelLimit, setModelLimit] = useState(20)
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [isConnecting, setIsConnecting] = useState(false)
   const [connected, setConnected] = useState(false)
@@ -80,22 +90,28 @@ const RealtimeHeaderWidgets = () => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL
   const hubUrl = useMemo(() => toWsUrl(apiUrl), [apiUrl])
 
-  // Fetch initial counters
+  // Fetch initial counters and limits from user profile
   useEffect(() => {
-    const loadModelUser = async () => {
+    const loadUserData = async () => {
       if (!isAuthenticated) return
 
       try {
-        const data = await userService.getModelUser()
-
-        setTryOnCount(data.todayImageGeneratedCount || 0)
-        setModelCount(data.todayModelPictureCreatedCount || 0)
+        // Load counts from model user endpoint
+        const modelData = await userService.getModelUser()
+        setTryOnCount(modelData.todayImageGeneratedCount || 0)
+        setModelCount(modelData.todayModelPictureCreatedCount || 0)
+        setItemCount(modelData.todayItemGeneratedCount || 0)
+        // Load limits from user profile
+        const profileData = await userService.getUserProfileFromBackend()
+        setTryOnLimit(profileData.maxImageGeneratePerDay || 40)
+        setItemLimit(profileData.maxItemGeneratePerDay || 10)
+        setModelLimit(profileData.maxModelCreatePerDay || 20)
       } catch (error) {
-        console.error('Failed to load model user data:', error)
+        console.error('Failed to load user data:', error)
       }
     }
 
-    loadModelUser()
+    loadUserData()
   }, [isAuthenticated])
 
   // SignalR connection
@@ -153,7 +169,36 @@ const RealtimeHeaderWidgets = () => {
           setModelCount(data?.count ?? 0)
         })
 
+        connection.on('ReceiveItemGenerationCountUpdate', (data: CountUpdatePayload) => {
+          console.log('📦 ReceiveItemGenerationCountUpdate:', data)
+          setItemCount(data?.count ?? 0)
+        })
+
+        connection.on('ReceiveDailyLimitCountUpdate', (data: CountDailyLimitUpdatePayload) => {
+          console.log('🔔 receiveDailyLimitCountUpdate received:', data)
+          console.log('📊 New limits:', {
+            tryOn: data?.maxImageGenerated ?? 20,
+            item: data?.maxItemGenerated ?? 10,
+            model: data?.maxModelGenerated ?? 15
+          })
+          setTryOnLimit(data?.maxImageGenerated ?? 20)
+          setItemLimit(data?.maxItemGenerated ?? 10)
+          setModelLimit(data?.maxModelGenerated ?? 15)
+        })
+
+        // Log all registered event handlers
+        console.log('✅ SignalR event handlers registered:', {
+          handlers: [
+            'ReceiveNotification',
+            'ReceiveImageGenerationCountUpdate', 
+            'ReceiveModelPictureCountUpdate',
+            'ReceiveItemGenerationCountUpdate',
+            'ReceiveDailyLimitCountUpdate'
+          ]
+        })
+
         await connection.start()
+        console.log('🚀 SignalR connection started successfully')
 
         if (cancelled) {
           connection.stop()
@@ -229,9 +274,7 @@ const RealtimeHeaderWidgets = () => {
     } catch (error) {
       console.error('Failed to mark read:', error)
     } finally {
-      setNotifications(prev =>
-        remove ? prev.filter(n => n.id !== id) : prev.map(n => (n.id === id ? { ...n, read: true } : n))
-      )
+      
     }
   }
 
@@ -277,7 +320,17 @@ const RealtimeHeaderWidgets = () => {
             icon={<i className='tabler-bolt' />}
             label={
               <Typography variant='caption' fontWeight={600}>
-                Try-on {tryOnCount}/{DAILY_LIMIT}
+                Item {itemCount}/{itemLimit}
+              </Typography>
+            }
+            sx={{ pl: 0.5, pr: 1, height: 28, borderRadius: 2, fontWeight: 700 }}
+          />
+          <Chip
+            size='small'
+            icon={<i className='tabler-bolt' />}
+            label={
+              <Typography variant='caption' fontWeight={600}>
+                Try-on {tryOnCount}/{tryOnLimit}
               </Typography>
             }
             sx={{ pl: 0.5, pr: 1, height: 28, borderRadius: 2, fontWeight: 700 }}
@@ -287,7 +340,7 @@ const RealtimeHeaderWidgets = () => {
             icon={<i className='tabler-user' />}
             label={
               <Typography variant='caption' fontWeight={600}>
-                Model {modelCount}/{DAILY_LIMIT}
+                Model {modelCount}/{modelLimit}
               </Typography>
             }
             sx={{ pl: 0.5, pr: 1, height: 28, borderRadius: 2, fontWeight: 700 }}
@@ -382,20 +435,20 @@ const RealtimeHeaderWidgets = () => {
                       transform: 'none'
                     }
                   }}
-                  onClick={() => markRead(item.id, true)}
-                  secondaryAction={
-                    <IconButton
-                      edge='end'
-                      size='small'
-                      onClick={e => {
-                        e.stopPropagation()
-                        handleRemove(item.id)
-                      }}
-                      sx={{ mt: 0 }}
-                    >
-                      <i className='tabler-x' />
-                    </IconButton>
-                  }
+                  // onClick={() => markRead(item.id, true)}
+                  // secondaryAction={
+                  //   <IconButton
+                  //     edge='end'
+                  //     size='small'
+                  //     onClick={e => {
+                  //       e.stopPropagation()
+                  //       handleRemove(item.id)
+                  //     }}
+                  //     sx={{ mt: 0 }}
+                  //   >
+                  //     <i className='tabler-x' />
+                  //   </IconButton>
+                  // }
                 >
                   <ListItemAvatar>
                     <Avatar

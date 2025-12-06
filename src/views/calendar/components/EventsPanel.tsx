@@ -26,6 +26,7 @@ interface EventsPanelProps {
     onGetDisplayTime?: (event: CalendarEvent, dateStr: string) => string
     onUpdateEvent?: (eventId: number, updatedEvent: CalendarEvent) => void
     onDeleteEvent?: (eventId: number) => void
+    onAddEvent?: () => void
 }
 
 const getGarmentsForDate = (event: CalendarEvent, dateKey: string) => {
@@ -58,6 +59,7 @@ const EventsPanel: React.FC<EventsPanelProps> = ({
     onGetDisplayTime,
     onUpdateEvent,
     onDeleteEvent,
+    onAddEvent,
 }) => {
     const theme = useTheme()
     const { t } = useTranslation()
@@ -90,6 +92,18 @@ const EventsPanel: React.FC<EventsPanelProps> = ({
 
         const dateKey = currentDate.toISOString().split('T')[0]
         const { key: resolvedKey, garments: currentGarments } = getGarmentsForDate(eventToUpdate, dateKey)
+
+        // Check if garment already exists in this event
+        const isDuplicate = currentGarments.some(
+            garment => garment.id === id && garment.type === type
+        )
+
+        if (isDuplicate) {
+            showErrorToast(t('calendar.error.garmentAlreadyInEvent'))
+            setIsSelectModalOpen(false)
+            setSelectedEventId(null)
+            return
+        }
 
         // Create new garment object
         const newGarment = {
@@ -182,9 +196,23 @@ const EventsPanel: React.FC<EventsPanelProps> = ({
                 gap: { xs: 1.5, sm: 2 },
             }}
         >
-            <Typography variant='subtitle1' sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                {t('calendar.panel.events')}
-            </Typography>
+            {/* Header with Add Event Button */}
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Typography variant='subtitle1' sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                    {t('calendar.panel.events')}
+                </Typography>
+                {onAddEvent && (
+                    <Button
+                        variant='contained'
+                        size='small'
+                        onClick={onAddEvent}
+                        startIcon={<Plus size={14} />}
+                        title='Add new event'
+                    >
+                        {t('calendar.panel.addEvent')}
+                    </Button>
+                )}
+            </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2 } }}>
                 {events.map((event, index) => {

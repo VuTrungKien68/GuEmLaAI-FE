@@ -5,6 +5,20 @@ import { motion } from "framer-motion";
 import { TryOnResults } from "./TryOnResults";
 import { useSuggestMulti } from "../hooks/useSuggestMulti";
 import type { SuggestTask } from "../hooks/useSuggestMulti";
+import Box from "@mui/material/Box";
+import TextField from "@mui/material/TextField";
+import IconButton from "@mui/material/IconButton";
+import Chip from "@mui/material/Chip";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import Paper from "@mui/material/Paper";
+import Collapse from "@mui/material/Collapse";
+import CircularProgress from "@mui/material/CircularProgress";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import { styled, useTheme } from "@mui/material/styles";
 
 const SUGGESTIONS = [
   "Casual outfit for a coffee date",
@@ -19,18 +33,50 @@ interface SuggestionInputMultiProps {
   handleSend?: (query: string) => void | Promise<void>;
   handleRegenerate?: (id: string) => void;
   clearTasks?: () => void;
+  onToggleHistory?: () => void;
+  isHistoryOpen?: boolean;
+  modelUrls?: string[];
+  isLoadingModels?: boolean;
+  onModelSelect?: (url: string) => void;
+  defaultModelName?: string | null;
 }
+
+const GradientPaper = styled(Paper)(({ theme }) => ({
+  background: `linear-gradient(135deg, ${theme.palette.primary.main}15 0%, ${theme.palette.secondary.main}15 100%)`,
+  backdropFilter: "blur(20px)",
+  border: `1px solid ${theme.palette.divider}`,
+  transition: "all 0.3s ease",
+  "&:hover": {
+    boxShadow: theme.shadows[8],
+    borderColor: theme.palette.primary.main,
+  },
+}));
 
 const ChatBubble = ({ text }: { text: string }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.2 }}
-    className="flex w-full justify-end"
+    transition={{ duration: 0.3, ease: "easeOut" }}
   >
-    <div className="max-w-[80%] rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-4 py-3 text-white shadow-lg ring-1 ring-blue-200 dark:ring-blue-800">
-      <p className="whitespace-pre-line text-base leading-relaxed">{text}</p>
-    </div>
+    <Box display="flex" justifyContent="flex-end" width="100%">
+      <Paper
+        elevation={3}
+        sx={{
+          maxWidth: { xs: "90%", sm: "80%", md: "70%" },
+          px: 3,
+          py: 2,
+          borderRadius: 4,
+          background: (theme) =>
+            `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+          color: "primary.contrastText",
+          boxShadow: (theme) => `0 8px 24px ${theme.palette.primary.main}40`,
+        }}
+      >
+        <Typography variant="body1" sx={{ whiteSpace: "pre-line", lineHeight: 1.6 }}>
+          {text}
+        </Typography>
+      </Paper>
+    </Box>
   </motion.div>
 );
 
@@ -40,9 +86,46 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const handleSend = props.handleSend ?? hook.handleSend;
   const handleRegenerate = props.handleRegenerate ?? hook.handleRegenerate;
   const clearTasks = props.clearTasks ?? hook.clearTasks;
+  const { onToggleHistory, isHistoryOpen, modelUrls = [], isLoadingModels = false, onModelSelect, defaultModelName } = props;
   const [input, setInput] = React.useState("");
+  const [isModelPanelOpen, setIsModelPanelOpen] = React.useState(false);
+  const [confirmDialog, setConfirmDialog] = React.useState<{ open: boolean; url: string; fileName: string } | null>(null);
   const isSubmitting = tasks.some((t) => t.isLoading);
   const hasTasks = tasks.length > 0;
+  const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
+
+  React.useEffect(() => {
+    console.log('🔍 [DEBUG] SuggestionInputMulti received modelUrls:', modelUrls);
+    console.log('🔍 [DEBUG] isLoadingModels:', isLoadingModels);
+  }, [modelUrls, isLoadingModels]);
+
+  const extractFileName = (url: string): string | null => {
+    // Extract filename from presigned URL using regex
+    // Pattern matches the last segment after the last slash, including extension
+    const match = url.match(/\/([^/\?]+\.(jpg|jpeg|png|gif|webp|bmp))(?:\?|$)/i);
+    return match ? match[1] : null;
+  };
+
+  const handleModelClick = (url: string) => {
+    const fileName = extractFileName(url);
+    if (!fileName) {
+      console.error("Failed to extract filename from URL:", url);
+      return;
+    }
+    setConfirmDialog({ open: true, url, fileName });
+  };
+
+  const handleConfirmSetDefault = async () => {
+    if (!confirmDialog) return;
+
+    try {
+      await onModelSelect?.(confirmDialog.url);
+      setConfirmDialog(null);
+    } catch (err) {
+      console.error("Failed to set default model:", err);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,96 +146,405 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const showInputForm = tasks.length === 0;
 
   return (
-    <main
-      className={`flex-1 flex flex-col items-center ${showInputForm ? "justify-center" : "justify-start"} min-h-[80vh] relative p-4`}
+    <Box
+      component="main"
+      sx={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: showInputForm ? "center" : "flex-start",
+        minHeight: { xs: "calc(100vh - 64px)", md: "80vh" },
+        position: "relative",
+        p: { xs: 2, sm: 3, md: 4 },
+        background: (theme) =>
+          theme.palette.mode === "dark"
+            ? `radial-gradient(circle at 20% 50%, ${theme.palette.primary.dark}15 0%, transparent 50%),
+               radial-gradient(circle at 80% 80%, ${theme.palette.secondary.dark}15 0%, transparent 50%)`
+            : `radial-gradient(circle at 20% 50%, ${theme.palette.primary.light}20 0%, transparent 50%),
+               radial-gradient(circle at 80% 80%, ${theme.palette.secondary.light}20 0%, transparent 50%)`,
+      }}
     >
-      <div
-        className={`relative z-10 w-full max-w-4xl flex flex-col items-center space-y-8 ${hasTasks ? "pt-12" : ""}`}
-      >
-        {hasTasks && clearTasks ? (
-          <div className="absolute left-0 top-0">
-            <button
-              onClick={clearTasks}
-              className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:text-primary dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-              type="button"
+      {/* History Toggle Button */}
+      {onToggleHistory && (
+        <Box
+          sx={{
+            position: "absolute",
+            top: { xs: 16, md: 24 },
+            right: { xs: 16, md: 24 },
+            zIndex: 20,
+            display: "flex",
+            flexDirection: "column",
+            gap: 1,
+            alignItems: "flex-end",
+          }}
+        >
+          {/* Toggle Buttons Row */}
+          <Box sx={{ display: "flex", gap: 1 }}>
+            <IconButton
+              onClick={() => setIsModelPanelOpen(!isModelPanelOpen)}
+              sx={{
+                bgcolor: "background.paper",
+                border: "2px solid",
+                borderColor: isModelPanelOpen ? "primary.main" : "divider",
+                boxShadow: 3,
+                "&:hover": {
+                  bgcolor: "background.paper",
+                  borderColor: "primary.main",
+                  transform: "translateY(-2px)",
+                  boxShadow: 6,
+                },
+                transition: "all 0.2s ease",
+              }}
+              title={isModelPanelOpen ? "Hide Models" : "Show Models"}
             >
-              <i className="tabler-plus text-sm" />
-              New chat
-            </button>
-          </div>
-        ) : null}
+              <i className="tabler-user" style={{ fontSize: "1.25rem" }} />
+            </IconButton>
+
+            <IconButton
+              onClick={onToggleHistory}
+              sx={{
+                bgcolor: "background.paper",
+                border: "2px solid",
+                borderColor: isHistoryOpen ? "primary.main" : "divider",
+                boxShadow: 3,
+                "&:hover": {
+                  bgcolor: "background.paper",
+                  borderColor: "primary.main",
+                  transform: "translateY(-2px)",
+                  boxShadow: 6,
+                },
+                transition: "all 0.2s ease",
+              }}
+              title={isHistoryOpen ? "Hide History" : "Show History"}
+            >
+              <i className="tabler-history" style={{ fontSize: "1.25rem" }} />
+            </IconButton>
+          </Box>
+
+          {/* Model Gallery Panel */}
+          <Collapse in={isModelPanelOpen} timeout={300}>
+            <Paper
+              elevation={4}
+              sx={{
+                p: 2,
+                width: 280,
+                borderRadius: 2,
+                bgcolor: isDark ? "rgba(15,23,42,0.95)" : "rgba(255,255,255,0.95)",
+                backdropFilter: "blur(16px)",
+                border: "1px solid",
+                borderColor: "divider",
+              }}
+            >
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 2 }}>
+                Model Gallery
+              </Typography>
+
+              {isLoadingModels ? (
+                <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+                  <CircularProgress size={32} />
+                </Box>
+              ) : (
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gap: 1,
+                  }}
+                >
+                  {/* Render model images and fill remaining slots with placeholders (max 6) */}
+                  {[...Array(6)].map((_, idx) => {
+                    const modelUrl = modelUrls[idx];
+                    if (modelUrl) {
+                      const fileName = extractFileName(modelUrl);
+                      const isDefault = fileName && defaultModelName && fileName === defaultModelName;
+                      
+                      return (
+                        <Box
+                          key={idx}
+                          onClick={() => handleModelClick(modelUrl)}
+                          sx={{
+                            position: "relative",
+                            aspectRatio: "1",
+                            borderRadius: 1,
+                            overflow: "hidden",
+                            cursor: "pointer",
+                            border: "2px solid",
+                            borderColor: isDefault ? "primary.main" : "divider",
+                            transition: "all 0.2s ease",
+                            "&:hover": {
+                              borderColor: "primary.main",
+                              transform: "scale(1.05)",
+                              boxShadow: 3,
+                            },
+                          }}
+                        >
+                          <Box
+                            component="img"
+                            src={modelUrl}
+                            alt={`Model ${idx + 1}`}
+                            sx={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                            }}
+                          />
+                          
+                          {/* Default badge */}
+                          {isDefault && (
+                            <Box
+                              sx={{
+                                position: "absolute",
+                                top: 4,
+                                right: 4,
+                                bgcolor: "primary.main",
+                                color: "primary.contrastText",
+                                px: 1.5,
+                                py: 0.5,
+                                borderRadius: 1,
+                                fontSize: "0.65rem",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                                boxShadow: 2,
+                              }}
+                            >
+                              Default
+                            </Box>
+                          )}
+                        </Box>
+                      );
+                    }
+                    // Empty placeholder slot
+                    return (
+                      <Box
+                        key={`placeholder-${idx}`}
+                        sx={{
+                          aspectRatio: "1",
+                          borderRadius: 1,
+                          bgcolor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)",
+                          border: "1px dashed",
+                          borderColor: "divider",
+                        }}
+                      />
+                    );
+                  })}
+                </Box>
+              )}
+            </Paper>
+          </Collapse>
+        </Box>
+      )}
+      <Box
+        sx={{
+          position: "relative",
+          zIndex: 10,
+          width: "100%",
+          maxWidth: { xs: "100%", sm: "720px", md: "900px" },
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: { xs: 4, md: 6 },
+          pt: hasTasks ? { xs: 8, md: 12 } : 0,
+        }}
+      >
+        {/* New Chat Button */}
+        {hasTasks && clearTasks && (
+          <Box sx={{ position: "absolute", left: 0, top: 0 }}>
+            <Button
+              onClick={clearTasks}
+              variant="outlined"
+              startIcon={<i className="tabler-plus" />}
+              sx={{
+                borderRadius: 8,
+                textTransform: "none",
+                fontWeight: 600,
+                px: 3,
+                py: 1,
+                borderWidth: 2,
+                "&:hover": {
+                  borderWidth: 2,
+                  transform: "translateY(-2px)",
+                  boxShadow: (theme) => theme.shadows[4],
+                },
+              }}
+            >
+              New Chat
+            </Button>
+          </Box>
+        )}
+
+        {/* Welcome Section */}
         {showInputForm && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center space-y-4"
+            transition={{ duration: 0.5 }}
+            style={{ width: "100%", textAlign: "center" }}
           >
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 tracking-tight dark:text-white">
-              What&apos;s on the <span className="text-primary">agenda</span> today?
-            </h1>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto dark:text-gray-300">
-              Describe your occasion, mood, or style, and let AI curate the perfect outfit for you.
-            </p>
+            <Box sx={{ mb: 3 }}>
+              <Box
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 1,
+                  px: 2.5,
+                  py: 1,
+                  borderRadius: 50,
+                  bgcolor: "primary.lighter",
+                  border: "2px solid",
+                  borderColor: "primary.main",
+                  mb: 3,
+                }}
+              >
+                <i className="tabler-sparkles" style={{ fontSize: "1.2rem" }} />
+                <Typography variant="caption" fontWeight={700} color="primary">
+                  AI-Powered Styling
+                </Typography>
+              </Box>
+
+              <Typography
+                variant="h3"
+                sx={{
+                  fontWeight: 800,
+                  fontSize: { xs: "2rem", sm: "2.5rem", md: "3rem" },
+                  mb: 2,
+                  background: (theme) =>
+                    `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                }}
+              >
+                What&apos;s on the{" "}
+                <Box component="span" sx={{ color: "primary.main" }}>
+                  agenda
+                </Box>{" "}
+                today?
+              </Typography>
+
+              <Typography
+                variant="h6"
+                color="text.secondary"
+                sx={{
+                  maxWidth: "600px",
+                  mx: "auto",
+                  fontWeight: 400,
+                  lineHeight: 1.6,
+                }}
+              >
+                Describe your occasion, mood, or style, and let AI curate the perfect outfit for you.
+              </Typography>
+            </Box>
           </motion.div>
         )}
 
-        {/* Input bar */}
+        {/* Input Form */}
         {showInputForm && (
-          <motion.form
-            initial={{ opacity: 0, scale: 0.9 }}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1 }}
-            onSubmit={handleSubmit}
-            className={`flex items-center w-full max-w-2xl bg-white shadow-xl rounded-2xl border border-gray-100 p-2 transition-all duration-300 dark:bg-gray-800 dark:border-gray-700 ${isSubmitting ? "opacity-70" : "hover:shadow-2xl"}`}
+            transition={{ delay: 0.2, duration: 0.4 }}
+            style={{ width: "100%" }}
           >
-            <div className="pl-4 text-gray-400">
-              <i className="tabler-sparkles text-xl" />
-            </div>
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Tell me what you&apos;d like to wear today..."
-              className="flex-1 px-4 py-3 text-lg text-gray-700 outline-none bg-transparent placeholder:text-gray-400 dark:text-white"
-              disabled={isSubmitting}
-            />
-            <button
-              type="submit"
-              disabled={isSubmitting || !input.trim()}
-              className={`p-3 rounded-xl flex items-center justify-center transition-all duration-200 ${input.trim() && !isSubmitting
-                ? "bg-primary text-white shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
-                : "bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-gray-700 dark:text-gray-500"
-                }`}
+            <Box
+              component="form"
+              onSubmit={handleSubmit}
             >
-              <i className="tabler-send text-xl" />
-            </button>
-          </motion.form>
+              <GradientPaper
+                elevation={6}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  p: 1,
+                  borderRadius: 4,
+                  opacity: isSubmitting ? 0.7 : 1,
+                }}
+              >
+                <Box sx={{ pl: 2, color: "primary.main", display: "flex", alignItems: "center" }}>
+                  <i className="tabler-sparkles" style={{ fontSize: "1.5rem" }} />
+                </Box>
+
+                <TextField
+                  fullWidth
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Tell me what you'd like to wear today..."
+                  disabled={isSubmitting}
+                  variant="standard"
+                  InputProps={{
+                    disableUnderline: true,
+                    sx: {
+                      px: 2,
+                      py: 1.5,
+                      fontSize: { xs: "1rem", md: "1.125rem" },
+                      fontWeight: 500,
+                    },
+                  }}
+                />
+
+                <IconButton
+                  type="submit"
+                  disabled={isSubmitting || !input.trim()}
+                  sx={{
+                    bgcolor: input.trim() && !isSubmitting ? "primary.main" : "action.disabledBackground",
+                    color: input.trim() && !isSubmitting ? "primary.contrastText" : "action.disabled",
+                    borderRadius: 3,
+                    p: 1.5,
+                    m: 0.5,
+                    "&:hover": {
+                      bgcolor: input.trim() && !isSubmitting ? "primary.dark" : "action.disabledBackground",
+                      transform: input.trim() && !isSubmitting ? "translateY(-2px)" : "none",
+                    },
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  <i className="tabler-send" style={{ fontSize: "1.25rem" }} />
+                </IconButton>
+              </GradientPaper>
+            </Box>
+          </motion.div>
         )}
 
-        {/* Suggestions Chips */}
+        {/* Suggestion Chips */}
         {showInputForm && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="flex flex-wrap justify-center gap-3"
+            transition={{ delay: 0.4, duration: 0.5 }}
+            style={{ width: "100%" }}
           >
-            {SUGGESTIONS.map((suggestion, idx) => (
-              <button
-                key={idx}
-                onClick={() => handleSuggestionClick(suggestion)}
-                className="px-4 py-2 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-full text-sm text-gray-600 hover:bg-white hover:border-primary hover:text-primary hover:shadow-md transition-all duration-200 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-primary dark:hover:text-primary"
-              >
-                {suggestion}
-              </button>
-            ))}
+            <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1.5 }}>
+              {SUGGESTIONS.map((suggestion, idx) => (
+                <Chip
+                  key={idx}
+                  label={suggestion}
+                  onClick={() => handleSuggestionClick(suggestion)}
+                  variant="outlined"
+                  sx={{
+                    borderRadius: 3,
+                    px: 1,
+                    py: 2.5,
+                    fontWeight: 500,
+                    fontSize: { xs: "0.813rem", sm: "0.875rem" },
+                    borderWidth: 2,
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      borderColor: "primary.main",
+                      bgcolor: "primary.lighter",
+                      transform: "translateY(-2px)",
+                      boxShadow: (theme) => theme.shadows[3],
+                    },
+                  }}
+                />
+              ))}
+            </Box>
           </motion.div>
         )}
 
-        {/* Results list */}
-        <div className="w-full flex flex-col gap-12 mt-8">
+        {/* Results List */}
+        <Box sx={{ width: "100%", display: "flex", flexDirection: "column", gap: { xs: 6, md: 8 }, mt: 4 }}>
           {tasks.map((task) => (
-            <div key={task.id} className="w-full flex flex-col gap-6">
+            <Box key={task.id} sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 3 }}>
               <ChatBubble text={task.query} />
               <TryOnResults
                 isLoading={task.isLoading}
@@ -165,14 +557,84 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                 handleRegenerate={() => handleRegenerate(task.id)}
               />
               {task.error && (
-                <div className="text-red-500 text-center mt-4 bg-red-50 p-3 rounded-lg border border-red-100">
-                  {task.error}
-                </div>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    bgcolor: "error.lighter",
+                    border: "1px solid",
+                    borderColor: "error.light",
+                    borderRadius: 3,
+                    p: 2,
+                    textAlign: "center",
+                  }}
+                >
+                  <Typography variant="body2" color="error.main" fontWeight={500}>
+                    {task.error}
+                  </Typography>
+                </Paper>
               )}
-            </div>
+            </Box>
           ))}
-        </div>
-      </div>
-    </main>
+        </Box>
+      </Box>
+
+      {/* Confirmation Dialog */}
+      <Dialog
+        open={confirmDialog?.open ?? false}
+        onClose={() => setConfirmDialog(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          Set Default Model
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            Are you sure you want to set this as your default model?
+          </Typography>
+          {confirmDialog?.url && (
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "center",
+                mb: 2,
+              }}
+            >
+              <Box
+                component="img"
+                src={confirmDialog.url}
+                alt="Selected model"
+                sx={{
+                  maxWidth: 200,
+                  maxHeight: 200,
+                  borderRadius: 2,
+                  border: "2px solid",
+                  borderColor: "primary.main",
+                }}
+              />
+            </Box>
+          )}
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center" }}>
+            File: {confirmDialog?.fileName}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button
+            onClick={() => setConfirmDialog(null)}
+            variant="outlined"
+            sx={{ borderRadius: 2 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmSetDefault}
+            variant="contained"
+            sx={{ borderRadius: 2 }}
+          >
+            Confirm
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

@@ -53,6 +53,8 @@ const OutfitSuggestView = () => {
   const [historyEntries, setHistoryEntries] = useState<OutfitSuggestionHistory[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [selectedHistoryTask, setSelectedHistoryTask] = useState<SuggestTask | null>(null);
+  const [userModels, setUserModels] = useState<{ defaultModelName?: string | null; modelUrls?: string[] | null } | null>(null);
+  const [isLoadingUserModels, setIsLoadingUserModels] = useState(true);
 
   const resolveImageUrl = useCallback(async (imageName?: string | null) => {
     if (!imageName) return null;
@@ -68,9 +70,13 @@ const OutfitSuggestView = () => {
   }, []);
 
   const loadHistory = useCallback(async () => {
+    console.log('📜 [DEBUG] Loading outfit suggestion history...');
     setIsLoadingHistory(true);
     try {
+      console.log('📤 [DEBUG] Calling outfitSuggestService.getHistory(100)...');
       const history = await outfitSuggestService.getHistory(100);
+      console.log('✅ [DEBUG] getHistory response:', history?.length, 'entries');
+      
       const hydratedHistory = await Promise.all(
         (history ?? []).map(async (entry) => {
           const generatedImages = await Promise.all(
@@ -87,9 +93,10 @@ const OutfitSuggestView = () => {
         })
       );
 
+      console.log('✅ [DEBUG] History hydrated with', hydratedHistory.length, 'entries');
       setHistoryEntries(hydratedHistory);
     } catch (err: any) {
-      console.error("Failed to load suggest history:", err);
+      console.error('❌ [DEBUG] Failed to load suggest history:', err);
       showErrorToast(err?.message || "Failed to load history");
     } finally {
       setIsLoadingHistory(false);
@@ -110,22 +117,32 @@ const OutfitSuggestView = () => {
 
   const persistModelPicture = useCallback(
     async (imageDataUrl: string) => {
+      console.log('🔍 [DEBUG] persistModelPicture called with imageDataUrl length:', imageDataUrl.length);
+      
       // Save to backend and refresh profile
+      console.log('📤 [DEBUG] Calling workshopService.saveModelPicture...');
       const response = await workshopService.saveModelPicture({ ImageBase64: imageDataUrl });
+      console.log('✅ [DEBUG] saveModelPicture response:', response);
+      
+      console.log('📤 [DEBUG] Calling userService.getUserProfileFromBackend...');
       const profile = await userService.getUserProfileFromBackend();
+      console.log('✅ [DEBUG] getUserProfileFromBackend response:', profile);
 
       const storedUserRaw = typeof window !== "undefined" ? localStorage.getItem("user") : null;
       const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+      console.log('💾 [DEBUG] Stored user from localStorage:', storedUser);
 
       const updatedUser = {
         ...storedUser,
         modelPicture: profile?.modelPicture || response.fileName,
         modelPictureUrl: profile?.modelPictureUrl ?? storedUser?.modelPictureUrl,
       };
+      console.log('🔄 [DEBUG] Updated user object:', updatedUser);
 
       if (typeof window !== "undefined") {
         localStorage.setItem("user", JSON.stringify(updatedUser));
       }
+      console.log('📞 [DEBUG] Calling setUser with updated user');
       setUser?.(updatedUser);
     },
     [setUser]
@@ -270,9 +287,13 @@ const OutfitSuggestView = () => {
 
   const handleGenerateModel = useCallback(
     async (file: File) => {
+      console.log('🔍 [DEBUG] handleGenerateModel called with file:', file.name, file.type, file.size);
+      
       ensureToken();
 
       const limitCheck = canGenerateModel(modelUserData);
+      console.log('📊 [DEBUG] Model generation limit check:', limitCheck);
+      
       if (!limitCheck.canGenerate) {
         throw new Error(limitCheck.message);
       }
@@ -285,12 +306,16 @@ const OutfitSuggestView = () => {
         });
       }
 
+      console.log('🖼️ [DEBUG] Converting file to data URL...');
       const imageDataUrl = await fileToDataUrl(file);
+      console.log('✅ [DEBUG] File converted, data URL length:', imageDataUrl.length);
 
       try {
+        console.log('📤 [DEBUG] Calling workshopService.generateModelEnhancement...');
         const response = await workshopService.generateModelEnhancement({
           Images: [imageDataUrl],
         });
+        console.log('✅ [DEBUG] generateModelEnhancement response:', response);
 
         return {
           displayUrl: response.imageUrl ?? toDataUrl(response.ImageBase64, response.mimeType),
@@ -298,6 +323,8 @@ const OutfitSuggestView = () => {
           fileName: response.fileName,
         };
       } catch (err) {
+        console.error('❌ [DEBUG] generateModelEnhancement error:', err);
+        
         if (modelUserData) {
           setModelUserData({
             ...modelUserData,
@@ -324,6 +351,21 @@ const OutfitSuggestView = () => {
     }
   }, []);
 
+  const fetchUserModels = useCallback(async () => {
+    try {
+      console.log('🔍 [DEBUG] Fetching user models...');
+      const data = await outfitSuggestService.getModelUser();
+      console.log('✅ [DEBUG] User models fetched:', data);
+      console.log('📊 [DEBUG] Model URLs:', data?.modelUrls);
+      setUserModels(data);
+    } catch (err) {
+      console.error("❌ [DEBUG] Failed to fetch user models:", err);
+      showErrorToast("Failed to load model gallery");
+    } finally {
+      setIsLoadingUserModels(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated && isLoadingModelUser) {
       void fetchModelUserData();
@@ -333,8 +375,9 @@ const OutfitSuggestView = () => {
   useEffect(() => {
     if (isAuthenticated) {
       void loadHistory();
+      void fetchUserModels();
     }
-  }, [isAuthenticated, loadHistory]);
+  }, [isAuthenticated, loadHistory, fetchUserModels]);
 
   useEffect(() => {
     if (!modelImageUrl && modelUserData?.modelPictureUrls?.[0] && isAuthenticated) {
@@ -364,6 +407,35 @@ const OutfitSuggestView = () => {
         handleSend={handleSend}
         handleRegenerate={handleRegenerate}
         clearTasks={handleStartNewChat}
+        onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
+        isHistoryOpen={isHistoryOpen}
+        modelUrls={userModels?.modelUrls ?? []}
+        isLoadingModels={isLoadingUserModels}
+        defaultModelName={userModels?.defaultModelName ?? null}
+        onModelSelect={async (url) => {
+          console.log('🖼️ [DEBUG] Model selected:', url);
+          console.log('🖼️ [DEBUG] Current userModels:', userModels);
+          console.log('🖼️ [DEBUG] All modelUrls:', userModels?.modelUrls);
+          // Extract filename from URL
+          const match = url.match(/\/([^/\?]+\.(jpg|jpeg|png|gif|webp|bmp))(?:\?|$)/i);
+          const fileName = match ? match[1] : null;
+          
+          if (!fileName) {
+            console.error("Failed to extract filename from URL:", url);
+            showErrorToast("Invalid model URL");
+            return;
+          }
+
+          try {
+            await outfitSuggestService.setDefaultModel(fileName);
+            // Refresh models list
+            await fetchUserModels();
+            console.log("✅ Default model set successfully");
+          } catch (err: any) {
+            console.error("❌ Failed to set default model:", err);
+            showErrorToast(err?.message || "Failed to set default model");
+          }
+        }}
       />
     );
   }, [
@@ -403,17 +475,9 @@ const OutfitSuggestView = () => {
           onClear={handleStartNewChat}
           onSelect={handleSelectHistoryEntry}
           isOpen={isHistoryOpen}
+          onToggle={() => setIsHistoryOpen((prev) => !prev)}
         />
-        <button
-          type="button"
-          onClick={() => setIsHistoryOpen((prev) => !prev)}
-          className="hidden lg:flex items-center gap-2 absolute top-3 -right-3 translate-x-full z-30 rounded-full border border-gray-200 bg-white/90 px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:text-primary dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-          aria-expanded={isHistoryOpen}
-          aria-label="Toggle suggestion history"
-        >
-          <i className="tabler-layout-sidebar-right text-base" />
-          {isHistoryOpen ? "Hide" : "Show"}
-        </button>
+        
       </div>
     </div>
   );

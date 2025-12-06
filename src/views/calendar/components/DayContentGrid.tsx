@@ -64,6 +64,7 @@ const DayContentGrid: React.FC<DayContentGridProps> = ({
                             onGetDisplayTime={getEventDisplayTime}
                             onUpdateEvent={onUpdateEvent}
                             onDeleteEvent={onDeleteEvent}
+                            onAddEvent={onOpenModal}
                         />
                     )}
                 </>

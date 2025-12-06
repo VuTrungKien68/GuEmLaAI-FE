@@ -2,6 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import type { SuggestTask } from "../hooks/useSuggestMulti";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
+import Drawer from "@mui/material/Drawer";
+import Chip from "@mui/material/Chip";
+import Divider from "@mui/material/Divider";
+import { styled } from "@mui/material/styles";
+import { motion, AnimatePresence } from "framer-motion";
 
 export interface HistoryEntry {
   id: string | number;
@@ -25,9 +35,34 @@ interface SuggestionHistorySidebarProps {
   onSelect?: (entry: HistoryEntry) => void;
   onClear?: () => void;
   isOpen?: boolean;
+  onToggle?: () => void;
 }
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 4;
+
+const HistoryCard = styled(Paper)(({ theme }) => ({
+  position: "relative",
+  overflow: "hidden",
+  borderRadius: theme.spacing(2),
+  transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+  cursor: "pointer",
+  backgroundColor: theme.palette.background.paper,
+  border: `1px solid ${theme.palette.divider}`,
+  "&:hover": {
+    transform: "translateY(-2px)",
+    boxShadow: theme.shadows[6],
+    borderColor: theme.palette.primary.main,
+  },
+}));
+
+const GradientBox = styled(Box)(({ theme }) => ({
+  background:
+    theme.palette.mode === "dark"
+      ? `linear-gradient(135deg, ${theme.palette.primary.dark}15 0%, ${theme.palette.secondary.dark}15 100%)`
+      : `linear-gradient(135deg, ${theme.palette.primary.light}20 0%, ${theme.palette.secondary.light}20 100%)`,
+  backdropFilter: "blur(10px)",
+  borderRadius: theme.spacing(3),
+}));
 
 const formatDateTime = (timestamp?: number | string | null) => {
   if (!timestamp) return "";
@@ -80,6 +115,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   onSelect,
   onClear,
   isOpen = true,
+  onToggle,
 }) => {
   // Only surface completed tasks with results; hide in-progress placeholders
   const taskEntries: HistoryEntry[] = useMemo(() => {
@@ -146,97 +182,286 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
     return entries.slice(start, start + PAGE_SIZE);
   }, [entries, currentPage]);
 
-  return (
-    <aside
-      className={`hidden lg:flex flex-col border-l border-gray-200 bg-gray-50/60 transition-all duration-300 ease-in-out dark:bg-gray-900/60 dark:border-gray-800 rounded-2xl overflow-hidden ${isOpen ? "w-72 min-w-[16rem] opacity-100" : "w-0 min-w-0 opacity-0 pointer-events-none"}`}
+  const sidebarContent = (
+    <GradientBox
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+      }}
     >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
-        <div className="flex items-center">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      {/* Header */}
+      <Box
+        sx={{
+          px: { xs: 2, sm: 2.5, lg: 2, xl: 3 },
+          py: { xs: 2, sm: 2.5 },
+          borderBottom: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          borderRadius: "24px 24px 0 0",
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1 } }}>
+            <i className="tabler-history" style={{ fontSize: "clamp(1.25rem, 1.5vw, 1.5rem)", color: "var(--mui-palette-primary-main)" }} />
+            <Typography variant="h6" fontWeight={700} color="text.primary" sx={{ fontSize: { xs: "0.95rem", sm: "1.1rem", lg: "1rem", xl: "1.25rem" } }}>
               History
-            </p>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-              Outfit suggestions
-            </h3>
-          </div>
-        </div>
-        <button
-          onClick={onClear}
-          className="text-xs px-3 py-1.5 rounded-full bg-white shadow-sm border border-gray-200 text-gray-700 hover:border-primary hover:text-primary transition dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200"
-          type="button"
-        >
-          Clear
-        </button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-2">
-        {entries.length === 0 ? (
-          <div className="mx-2 rounded-lg border border-dashed border-gray-200 bg-white/70 p-4 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-300">
-            No history yet. Generate your first suggestion to see it here.
-          </div>
-        ) : (
-          pageEntries.map((entry) => (
-            <button
-              key={entry.id}
-              onClick={() => onSelect?.(entry)}
-              className="group w-full text-left rounded-xl border border-transparent bg-white/80 p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg dark:bg-gray-800/70 dark:hover:border-primary/50"
-              type="button"
+            </Typography>
+          </Box>
+          <Box sx={{ display: "flex", gap: 0.5 }}>
+            <Button
+              onClick={onClear}
+              size="small"
+              variant="outlined"
+              sx={{
+                borderRadius: 8,
+                fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" },
+                px: { xs: 1.5, sm: 2 },
+                py: 0.5,
+                fontWeight: 600,
+                textTransform: "none",
+              }}
             >
-              <div className="flex items-start gap-3">
-                <div className="relative h-14 w-12 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-700">
-                  {entry.preview ? (
-                    <img
-                      src={entry.preview}
-                      alt={entry.title}
-                      className="h-full w-full object-cover transition group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
-                      N/A
-                    </div>
-                  )}
-                  <span className="absolute bottom-1 left-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-gray-700 shadow-sm dark:bg-gray-900 dark:text-gray-200">
-                    {entry.status}
-                  </span>
-                </div>
-                <div className="flex-1 space-y-1">
-                  <p className="line-clamp-2 text-sm font-medium text-gray-900 dark:text-white">
-                    {entry.title}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {formatDateTime(entry.createdAt)}
-                  </p>
-                </div>
-              </div>
-            </button>
-          ))
-        )}
-      </div>
+              Clear
+            </Button>
+            {onToggle && (
+              <IconButton
+                onClick={onToggle}
+                size="small"
+                sx={{
+                  display: { xs: "flex", lg: "none" },
+                  bgcolor: "background.default",
+                }}
+              >
+                <i className="tabler-x" />
+              </IconButton>
+            )}
+          </Box>
+        </Box>
+        <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase", letterSpacing: 1, fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" } }}>
+          Outfit Suggestions
+        </Typography>
+      </Box>
 
+      {/* Scrollable Content */}
+      <Box
+        sx={{
+          flex: 1,
+          overflowY: "auto",
+          px: { xs: 1.5, sm: 2 },
+          py: { xs: 1.5, sm: 2 },
+          "&::-webkit-scrollbar": {
+            width: { xs: 4, sm: 6 },
+          },
+          "&::-webkit-scrollbar-track": {
+            bgcolor: "transparent",
+          },
+          "&::-webkit-scrollbar-thumb": {
+            bgcolor: "divider",
+            borderRadius: 3,
+          },
+        }}
+      >
+        {entries.length === 0 ? (
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 3, sm: 4 },
+              textAlign: "center",
+              border: "2px dashed",
+              borderColor: "divider",
+              borderRadius: 3,
+              bgcolor: "background.default",
+            }}
+          >
+            <i className="tabler-file-search" style={{ fontSize: "clamp(2rem, 3vw, 3rem)", color: "var(--mui-palette-text-secondary)", opacity: 0.5 }} />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 2, fontSize: { xs: "0.8rem", sm: "0.875rem" } }}>
+              No history yet. Generate your first suggestion to see it here.
+            </Typography>
+          </Paper>
+        ) : (
+          <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 1, sm: 1.5 } }}>
+            <AnimatePresence>
+              {pageEntries.map((entry, index) => (
+                <motion.div
+                  key={entry.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.2, delay: index * 0.05 }}
+                >
+                  <HistoryCard elevation={2} onClick={() => onSelect?.(entry)}>
+                    <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 2 }, p: { xs: 1.5, sm: 2 } }}>
+                      {/* Preview Image */}
+                      <Box
+                        sx={{
+                          position: "relative",
+                          width: { xs: 50, sm: 55, lg: 50, xl: 60 },
+                          height: { xs: 70, sm: 75, lg: 70, xl: 80 },
+                          borderRadius: 1.5,
+                          overflow: "hidden",
+                          bgcolor: "background.default",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {entry.preview ? (
+                          <Box
+                            component="img"
+                            src={entry.preview}
+                            alt={entry.title}
+                            sx={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                              transition: "transform 0.3s eas e",
+                              "&:hover": {
+                                transform: "scale(1.1)",
+                              },
+                            }}
+                          />
+                        ) : (
+                          <Box
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              height: "100%",
+                            }}
+                          >
+                            <Typography variant="caption" color="text.secondary">
+                              N/A
+                            </Typography>
+                          </Box>
+                        )}
+                       
+                      </Box>
+
+                      {/* Content */}
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography
+                          variant="body2"
+                          fontWeight={600}
+                          color="text.primary"
+                          sx={{
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                            mb: 0.5,
+                            lineHeight: 1.4,
+                            fontSize: { xs: "0.8rem", sm: "0.85rem", lg: "0.8rem", xl: "0.875rem" },
+                          }}
+                        >
+                          {entry.title}
+                        </Typography>
+                        {entry.createdAt && (
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                            <i className="tabler-clock" style={{ fontSize: "clamp(0.75rem, 0.875vw, 0.875rem)", color: "var(--mui-palette-text-secondary)" }} />
+                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" } }}>
+                              {formatDateTime(entry.createdAt)}
+                            </Typography>
+                          </Box>
+                        )}
+                      </Box>
+                    </Box>
+                  </HistoryCard>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </Box>
+        )}
+      </Box>
+
+      {/* Pagination */}
       {entries.length > PAGE_SIZE && (
-        <div className="flex items-center justify-between border-t border-gray-200 bg-white/80 px-4 py-2 text-xs text-gray-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-300">
-          <button
-            type="button"
-            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-            disabled={currentPage === 1}
-            className="rounded-full border border-gray-200 bg-white px-2 py-1 font-medium transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800"
-          >
-            Prev
-          </button>
-          <span className="font-medium">
-            Page {currentPage} / {totalPages}
-          </span>
-          <button
-            type="button"
-            onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-            disabled={currentPage === totalPages}
-            className="rounded-full border border-gray-200 bg-white px-2 py-1 font-medium transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800"
-          >
-            Next
-          </button>
-        </div>
+        <Box
+          sx={{
+            px: { xs: 2, sm: 2.5, lg: 2, xl: 3 },
+            py: { xs: 1.5, sm: 2 },
+            borderTop: 1,
+            borderColor: "divider",
+            bgcolor: "background.paper",
+            borderRadius: "0 0 24px 24px",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <Button
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              size="small"
+              variant="outlined"
+              sx={{
+                borderRadius: 8,
+                px: { xs: 1.5, sm: 2 },
+                py: 0.5,
+                fontWeight: 600,
+                fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" },
+              }}
+            >
+              Prev
+            </Button>
+            <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" } }}>
+              Page {currentPage} / {totalPages}
+            </Typography>
+            <Button
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              size="small"
+              variant="outlined"
+              sx={{
+                borderRadius: 8,
+                px: { xs: 1.5, sm: 2 },
+                py: 0.5,
+                fontWeight: 600,
+                fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" },
+              }}
+            >
+              Next
+            </Button>
+          </Box>
+        </Box>
       )}
-    </aside>
+    </GradientBox>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <Box
+        component="aside"
+        sx={{
+          display: { xs: "none", lg: "flex" },
+          flexDirection: "column",
+          width: isOpen ? { lg: "20vw", xl: "18vw" } : 0,
+          minWidth: isOpen ? { lg: 280, xl: 320 } : 0,
+          maxWidth: isOpen ? { lg: 400 } : 0,
+          opacity: isOpen ? 1 : 0,
+          transition: "all 0.3s ease-in-out",
+          overflow: "hidden",
+          pointerEvents: isOpen ? "auto" : "none",
+        }}
+      >
+        {sidebarContent}
+      </Box>
+
+      {/* Mobile Drawer */}
+      <Drawer
+        anchor="right"
+        open={isOpen}
+        onClose={onToggle}
+        sx={{
+          display: { xs: "block", lg: "none" },
+          "& .MuiDrawer-paper": {
+            width: { xs: "85vw", sm: "70vw", md: "50vw" },
+            maxWidth: 400,
+            bgcolor: "transparent",
+            boxShadow: "none",
+          },
+        }}
+      >
+        {sidebarContent}
+      </Drawer>
+    </>
   );
 };

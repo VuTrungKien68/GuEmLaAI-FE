@@ -86,6 +86,63 @@ const AddItemView: React.FC = () => {
     loadData()
   }, [t])
 
+  // Compress image if too large for API payload
+  const compressImageIfNeeded = async (imageDataUrl: string, maxSizeMB: number = 4): Promise<string> => {
+    // Calculate approximate base64 size (base64 is ~33% larger than binary)
+    const base64Size = (imageDataUrl.length * 3) / 4 / (1024 * 1024) // Size in MB
+    
+    console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
+
+    if (base64Size <= maxSizeMB) {
+      console.log('✅ Image size is acceptable, no compression needed')
+      return imageDataUrl
+    }
+
+    console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
+
+    return new Promise((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        let width = img.width
+        let height = img.height
+
+        // Calculate scale factor to reduce size
+        const scaleFactor = Math.sqrt(maxSizeMB / base64Size)
+        width = Math.floor(width * scaleFactor)
+        height = Math.floor(height * scaleFactor)
+
+        canvas.width = width
+        canvas.height = height
+
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('Failed to get canvas context'))
+          return
+        }
+
+        ctx.drawImage(img, 0, 0, width, height)
+
+        // Convert to JPEG with quality adjustment
+        let quality = 0.85
+        let compressed = canvas.toDataURL('image/jpeg', quality)
+
+        // If still too large, reduce quality further
+        while ((compressed.length * 3) / 4 / (1024 * 1024) > maxSizeMB && quality > 0.5) {
+          quality -= 0.05
+          compressed = canvas.toDataURL('image/jpeg', quality)
+        }
+
+        const finalSize = (compressed.length * 3) / 4 / (1024 * 1024)
+        console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
+
+        resolve(compressed)
+      }
+      img.onerror = () => reject(new Error('Failed to load image for compression'))
+      img.src = imageDataUrl
+    })
+  }
+
   // Handle image upload
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -104,8 +161,18 @@ const AddItemView: React.FC = () => {
     }
 
     const reader = new FileReader()
-    reader.onload = event => {
-      const imageUrl = event.target?.result as string
+    reader.onload = async event => {
+      let imageUrl = event.target?.result as string
+      
+      // Compress if needed before setting
+      try {
+        imageUrl = await compressImageIfNeeded(imageUrl, 4) // 4MB limit for API payload
+      } catch (error) {
+        console.error('Image compression failed:', error)
+        webcam.setError('Failed to process image. Please try a different image.')
+        return
+      }
+
       webcam.setCapturedImage(imageUrl)
       segmentation.resetSegmentation()
     }
@@ -149,9 +216,15 @@ const AddItemView: React.FC = () => {
       segmentation.setIsAIProcessing(true)
       segmentation.setAiError(null)
 
-      // Send imageBase64 as-is (data URL or base64 string) - same as GuEmLaAI
-      // GuEmLaAI sends webcam.capturedImage directly which is a data URL
-      const imageBase64 = webcam.capturedImage
+      // Compress image if needed before sending to API
+      let imageBase64 = webcam.capturedImage
+      
+      try {
+        imageBase64 = await compressImageIfNeeded(imageBase64, 4) // 4MB limit for API
+      } catch (error) {
+        console.error('Failed to compress image:', error)
+        throw new Error('Image is too large to process. Please use a smaller image.')
+      }
 
       console.log('🤖 Sending AI garment segmentation request...')
 

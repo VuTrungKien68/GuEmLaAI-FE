@@ -1140,7 +1140,13 @@
       "loadItems": "Failed to load items",
       "loadOutfits": "Failed to load outfits",
       "loadImage": "Failed to load image",
-      "loginRequired": "Please login to continue"
+      "loginRequired": "Please login to continue",
+      "itemAlreadyExists": "This item already exists on this date",
+      "outfitAlreadyExists": "This outfit already exists on this date",
+      "eventAlreadyExists": "This event already exists",
+      "garmentAlreadyInEvent": "This garment is already added to this event",
+      "maxItemsReached": "Maximum items limit reached ({max} items per day). You currently have {current} items.",
+      "maxEventsReached": "Maximum events limit reached ({max} events per day) on {date}"
     },
     "modal": {
       "title": "Add to Calendar",

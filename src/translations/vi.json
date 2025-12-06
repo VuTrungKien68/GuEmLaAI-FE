@@ -1341,7 +1341,13 @@
       "loadItems": "Không thể tải món đồ",
       "loadOutfits": "Không thể tải trang phục",
       "loadImage": "Không thể tải hình ảnh",
-      "loginRequired": "Vui lòng đăng nhập để tiếp tục"
+      "loginRequired": "Vui lòng đăng nhập để tiếp tục",
+      "itemAlreadyExists": "Món đồ này đã tồn tại trong ngày này",
+      "outfitAlreadyExists": "Trang phục này đã tồn tại trong ngày này",
+      "eventAlreadyExists": "Sự kiện này đã tồn tại",
+      "garmentAlreadyInEvent": "Món đồ này đã được thêm vào sự kiện",
+      "maxItemsReached": "Đã đạt giới hạn tối đa ({max} món đồ mỗi ngày). Hiện tại bạn có {current} món đồ.",
+      "maxEventsReached": "Đã đạt giới hạn tối đa ({max} sự kiện mỗi ngày) vào ngày {date}"
     },
     "modal": {
       "title": "Thêm vào Lịch",

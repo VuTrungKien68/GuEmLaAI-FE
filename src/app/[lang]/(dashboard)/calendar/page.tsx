@@ -424,7 +424,29 @@ const normalizeAssociatedGarments = (
                 events: []
             }
 
-            const updatedDayData = { ...dayData, items: [...dayData.items, ...data] }
+            // Check for duplicate items
+            const newItems = data.filter(newItem => {
+                const isDuplicate = dayData.items.some(existingItem => existingItem.id === newItem.id)
+                if (isDuplicate) {
+                    showErrorToast(t('calendar.error.itemAlreadyExists'))
+                }
+                return !isDuplicate
+            })
+
+            if (newItems.length === 0) {
+                setIsModalOpen(false)
+                return
+            }
+
+            // Check maximum items limit (10 per day)
+            const totalItems = dayData.items.length + newItems.length
+            if (totalItems > 10) {
+                showErrorToast(t('calendar.error.maxItemsReached', { max: 10, current: dayData.items.length }))
+                setIsModalOpen(false)
+                return
+            }
+
+            const updatedDayData = { ...dayData, items: [...dayData.items, ...newItems] }
 
             setCalendarData((prev) => ({
                 ...prev,
@@ -436,6 +458,13 @@ const normalizeAssociatedGarments = (
                 items: [],
                 outfit: null,
                 events: []
+            }
+
+            // Check if outfit already exists
+            if (dayData.outfit && dayData.outfit.id === (data as Outfit).id) {
+                showErrorToast(t('calendar.error.outfitAlreadyExists'))
+                setIsModalOpen(false)
+                return
             }
 
             const updatedDayData = { ...dayData, outfit: data as Outfit }
@@ -450,11 +479,54 @@ const normalizeAssociatedGarments = (
             const startDate = new Date(event.startDate || dateKey)
             const endDate = new Date(event.endDate || dateKey)
 
-            const updatedCalendarData = { ...calendarData }
-            const currentDate = new Date(startDate)
+            // Check if event already exists and max events limit in any day within the date range
+            const checkDate = new Date(startDate)
+            let eventExists = false
+            let exceedsMaxEvents = false
+            let exceedingDate = ''
+            
+            while (checkDate <= endDate) {
+                const currentDateKey = toISODateString(checkDate)
+                const dayData = calendarData[currentDateKey]
+                
+                // Check for duplicate
+                if (dayData?.events?.some(e => e.id === event.id)) {
+                    eventExists = true
+                    break
+                }
+                
+                // Check max events limit (10 per day)
+                const currentEventCount = dayData?.events?.length || 0
+                if (currentEventCount >= 5) {
+                    exceedsMaxEvents = true
+                    exceedingDate = checkDate.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                    })
+                    break
+                }
+                
+                checkDate.setDate(checkDate.getDate() + 1)
+            }
 
-            while (currentDate <= endDate) {
-                const currentDateKey = toISODateString(currentDate)
+            if (eventExists) {
+                showErrorToast(t('calendar.error.eventAlreadyExists'))
+                setIsModalOpen(false)
+                return
+            }
+            
+            if (exceedsMaxEvents) {
+                showErrorToast(t('calendar.error.maxEventsReached', { max: 10, date: exceedingDate }))
+                setIsModalOpen(false)
+                return
+            }
+
+            const updatedCalendarData = { ...calendarData }
+            const addDate = new Date(startDate)
+
+            while (addDate <= endDate) {
+                const currentDateKey = toISODateString(addDate)
 
                 const dayData = updatedCalendarData[currentDateKey] || {
                     items: [],
@@ -467,7 +539,7 @@ const normalizeAssociatedGarments = (
                     events: [...dayData.events, event]
                 }
 
-                currentDate.setDate(currentDate.getDate() + 1)
+                addDate.setDate(addDate.getDate() + 1)
             }
 
             setCalendarData(updatedCalendarData)

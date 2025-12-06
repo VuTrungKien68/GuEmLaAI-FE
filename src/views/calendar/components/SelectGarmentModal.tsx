@@ -48,6 +48,7 @@ interface GarmentItem {
 const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose, onSelect }) => {
     const theme = useTheme()
     const { t } = useTranslation()
+    const { user } = useAuth()
     const [activeTab, setActiveTab] = useState<string>('0')
     const [searchQuery, setSearchQuery] = useState('')
     const [items, setItems] = useState<GarmentItem[]>([])
@@ -71,7 +72,6 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
     const fetchItems = async () => {
         setIsLoading(true)
         try {
-            const { user } = useAuth()
             if (!user?.id) {
                 throw new Error('User not found')
             }
@@ -98,6 +98,7 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
             setItems(fetchedItems)
             setHasFetchedItems(true)
         } catch (error) {
+            //console.error('❌ [DEBUG] fetchItems error:', error)
             showErrorToast(t('wardrobe.errors.fetchItems'))
         } finally {
             setIsLoading(false)
@@ -107,7 +108,6 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
     const fetchOutfits = async () => {
         setIsLoading(true)
         try {
-            const { user } = useAuth()
             if (!user?.id) {
                 throw new Error('User not found')
             }
@@ -134,6 +134,7 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
             setOutfits(fetchedOutfits)
             setHasFetchedOutfits(true)
         } catch (error) {
+            //console.error('❌ [DEBUG] fetchOutfits error:', error)
             showErrorToast(t('wardrobe.errors.fetchOutfits'))
         } finally {
             setIsLoading(false)

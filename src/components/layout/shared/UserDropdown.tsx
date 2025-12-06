@@ -78,7 +78,7 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
     loadCounts()
   }, [])
 
-  if (!user || !user.avatar) {
+  if (!user) {
     return null
   }
 
@@ -127,8 +127,8 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
       >
         <Avatar
           ref={anchorRef}
-          alt={user?.fullName || ''}
-          src={user?.avatar ?? undefined}
+          alt={user?.fullName || user?.displayName || user?.email || ''}
+          src={user?.avatar || undefined}
           onClick={handleDropdownOpen}
           className='cursor-pointer bs-[38px] is-[38px]'
         />
@@ -152,8 +152,8 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
                 <MenuList>
                   <div className='flex items-center plb-2 pli-6 gap-2' tabIndex={-1}>
                     <Avatar 
-                      alt={user?.fullName || ''} 
-                      src={user?.avatar ?? undefined}
+                      alt={user?.fullName || user?.displayName || user?.email || ''} 
+                      src={user?.avatar || undefined}
                     />
                     <div className='flex items-start flex-col'>
                       <Typography className='font-medium' color='text.primary'>

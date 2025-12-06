@@ -18,11 +18,16 @@ export interface UserProfile {
   referralCode?: string
   todayModelPictureCreatedCount?: number
   todayImageGeneratedCount?: number
+  todayItemGeneratedCount?: number
+  maxImageGeneratePerDay?: number
+  maxItemGeneratePerDay?: number
+  maxModelCreatePerDay?: number
 }
 
 export interface ModelUserResponse {
   modelPictureUrls?: string[]
   todayModelPictureCreatedCount: number
   todayImageGeneratedCount: number
+  todayItemGeneratedCount: number
 }
 

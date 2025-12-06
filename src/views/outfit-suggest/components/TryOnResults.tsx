@@ -3,6 +3,19 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
+import Grid from "@mui/material/Grid";
+import Chip from "@mui/material/Chip";
+import CircularProgress from "@mui/material/CircularProgress";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import Divider from "@mui/material/Divider";
+import Tooltip from "@mui/material/Tooltip";
+import { styled } from "@mui/material/styles";
 
 const LOADING_VARIANTS = [
   "Rendering your outfits—this may take up to a minute.",
@@ -10,6 +23,39 @@ const LOADING_VARIANTS = [
   "Stitching the pieces together. Thanks for waiting!",
   "Almost there—making sure the outfits look sharp.",
 ];
+
+const StyledDialog = styled(Dialog)(({ theme }) => ({
+  "& .MuiDialog-paper": {
+    borderRadius: theme.spacing(3),
+    maxWidth: "35vw",
+    maxHeight: "90vh",
+    backgroundColor: theme.palette.background.paper,
+  },
+}));
+
+const ItemCard = styled(Paper)(({ theme }) => ({
+  position: "relative",
+  overflow: "hidden",
+  borderRadius: theme.spacing(2),
+  transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+  cursor: "pointer",
+  "&:hover": {
+    transform: "translateY(-4px)",
+    boxShadow: theme.shadows[8],
+  },
+}));
+
+const OutfitCard = styled(Paper)(({ theme }) => ({
+  position: "relative",
+  overflow: "hidden",
+  borderRadius: theme.spacing(3),
+  transition: "all 0.3s ease",
+  cursor: "pointer",
+  "&:hover": {
+    transform: "translateY(-8px)",
+    boxShadow: theme.shadows[12],
+  },
+}));
 
 function OutfitDetailModal({
   isOpen,
@@ -30,12 +76,6 @@ function OutfitDetailModal({
   const params = useParams();
   const lang = (Array.isArray(params?.lang) ? params?.lang[0] : params?.lang) || "";
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose]);
 
   const handleCopy = async () => {
     try {
@@ -82,7 +122,6 @@ function OutfitDetailModal({
     const trimmed = category.trim();
     if (!trimmed) return null;
 
-    // Drop the leading prefix (e.g., "top_") and turn underscores into spaces
     if (trimmed.includes("_")) {
       const [, ...rest] = trimmed.split("_");
       const withoutPrefix = rest.join(" ").replace(/\s+/g, " ").trim();
@@ -94,94 +133,178 @@ function OutfitDetailModal({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          className="fixed inset-0 bg-black/70 flex items-center justify-center z-[9999]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
-          <motion.div
-            className="bg-white rounded-2xl shadow-2xl overflow-hidden flex relative max-w-6xl w-full mx-4"
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
-            transition={{ type: "spring", duration: 0.4 }}
-            onClick={(e) => e.stopPropagation()}
+    <StyledDialog
+      open={isOpen}
+      onClose={onClose}
+      maxWidth={false}
+      fullWidth
+    >
+      <DialogContent sx={{ p: 0 }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, height: "100%" }}>
+          {/* Left: Items Panel */}
+          <Box
+            sx={{
+              width: { xs: "100%", md: 135 },
+              bgcolor: "background.default",
+              borderRight: { md: 1 },
+              borderBottom: { xs: 1, md: 0 },
+              borderColor: "divider",
+              p: 3,
+              maxHeight: { xs: "40vh", md: "85vh" },
+              overflowY: "auto",
+            }}
           >
-            {/* Left: clothing items */}
-            <div className="bg-gray-100 p-4 flex flex-col justify-start items-center gap-4 w-56 border-r border-gray-200 overflow-y-auto max-h-[80vh]">
-              <div className="flex justify-between items-center w-full mb-2">
-                <span className="text-gray-700 font-semibold">Items</span>
-                <button
-                  onClick={handleCopy}
-                  className="p-1 bg-blue-500 hover:bg-blue-600 text-white rounded-full flex items-center justify-center"
-                  title="Copy URLs"
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+              <Typography variant="h6" fontWeight={700}>
+                Garments
+              </Typography>
+              <Tooltip title="Items from your Wardrobe">
+                <IconButton
+                  size="small"
+                  sx={{
+                    bgcolor: "primary.main",
+                    color: "primary.contrastText",
+                    "&:hover": { bgcolor: "primary.dark" },
+                  }}
                 >
-                  <i className="tabler-copy text-base" />
-                </button>
-              </div>
+                  <i className="tabler-copy" style={{ fontSize: "1rem" }} />
+                </IconButton>
+              </Tooltip>
+            </Box>
 
-              {outfitItems && outfitItems.length > 0 ? (
-                outfitItems.map((url, idx) => (
+            {outfitItems && outfitItems.length > 0 ? (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                {outfitItems.map((url, idx) => (
                   <motion.div
                     key={idx}
-                    className="group flex flex-col items-center cursor-pointer"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: idx * 0.1 }}
                   >
-                    <div className="relative w-24 h-24 rounded-lg overflow-hidden bg-gray-100 mb-2 hover:shadow-lg transition-shadow">
-                      <img
-                        src={url}
-                        alt={`Item ${idx + 1}`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                      />
-                      {/* Hover Overlay */}
-                      <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity duration-200"></div>
-                    </div>
-
-                    <div className="text-sm font-medium text-gray-700 text-center truncate">
-                      {formatCategoryLabel(outfitItemCategories?.[idx]) || `Item ${idx + 1}`}
-                    </div>
+                    <ItemCard elevation={2}>
+                      <Box sx={{ position: "relative", width: "100%", paddingTop: "100%" }}>
+                        <img
+                          src={url && url.trim() ? url : "/placeholder.png"}
+                          alt={`N/A`}
+                          style={{
+                            position: "absolute",
+                            top: 0,
+                            left: 0,
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.src = "/placeholder.png";
+                          }}
+                        />
+                      </Box>
+                      <Box sx={{ p: 1.5, textAlign: "center" }}>
+                        <Chip
+                          label={formatCategoryLabel(outfitItemCategories?.[idx]) || `Item ${idx + 1}`}
+                          size="small"
+                          sx={{ fontWeight: 600, fontSize: "0.75rem" }}
+                        />
+                      </Box>
+                    </ItemCard>
                   </motion.div>
-                ))
-              ) : (
-                <div className="text-gray-500 text-sm mt-10">No item data</div>
-              )}
-            </div>
+                ))}
+              </Box>
+            ) : (
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 4 }}>
+                <Box
+                  component="img"
+                  src="/placeholder.png"
+                  alt="No items"
+                  sx={{
+                    maxWidth: "100%",
+                    maxHeight: 200,
+                    opacity: 0.5,
+                    objectFit: "contain",
+                  }}
+                />
+              </Box>
+            )}
+          </Box>
 
-            {/* Right: full-size outfit image */}
-            <div className="relative bg-white p-4 flex justify-center items-center flex-1">
-              <img
+          {/* Right: Main Image */}
+          <Box
+            sx={{
+              flex: 1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              p: { xs: 2, md: 4 },
+              bgcolor: "background.paper",
+              minWidth: 0,
+            }}
+          >
+            <Box
+              sx={{
+                position: "relative",
+                display: "inline-flex",
+                maxWidth: "100%",
+                maxHeight: { xs: "50vh", md: "85vh" },
+              }}
+            >
+              <Box
+                component="img"
                 src={imageUrl}
                 alt="Full Outfit"
-                className="max-h-[80vh] rounded-xl object-contain"
+                sx={{
+                  maxWidth: "100%",
+                  maxHeight: { xs: "50vh", md: "85vh" },
+                  width: "auto",
+                  height: "auto",
+                  objectFit: "contain",
+                  borderRadius: 3,
+                  display: "block",
+                }}
               />
-              <button
+
+              {/* Close Button */}
+              <IconButton
                 onClick={onClose}
-                className="absolute top-4 right-4 bg-white/80 hover:bg-white rounded-full p-2 shadow flex items-center justify-center"
+                sx={{
+                  position: "absolute",
+                  top: -8,
+                  right: -8,
+                  bgcolor: "background.paper",
+                  boxShadow: 3,
+                  "&:hover": { bgcolor: "background.paper", transform: "scale(1.1)" },
+                }}
               >
-                <i className="tabler-x text-xl text-gray-700" />
-              </button>
-              <button
+                <i className="tabler-x" style={{ fontSize: "1.5rem" }} />
+              </IconButton>
+
+              {/* Save Button */}
+              <Button
                 onClick={handleSaveOutfit}
                 disabled={isSaving}
-                className="absolute bottom-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-full shadow-lg hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                variant="contained"
+                startIcon={<i className="tabler-cloud-upload" />}
+                sx={{
+                  position: "absolute",
+                  bottom: -0,
+                  right: -0,
+                  borderRadius: 8,
+                  px: 3,
+                  py: 1.5,
+                  fontWeight: 600,
+                  boxShadow: 6,
+                  "&:hover": {
+                    transform: "translateY(-2px)",
+                    boxShadow: 8,
+                  },
+                }}
               >
-                <i className="tabler-cloud-upload text-lg" />
-                {isSaving ? "Saving..." : "Save to outfits"}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+                {isSaving ? "Saving..." : "Save to Outfits"}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      </DialogContent>
+    </StyledDialog>
   );
 }
 
@@ -226,45 +349,137 @@ export function TryOnResults({
       : LOADING_VARIANTS[(cycleIndex - 1) % LOADING_VARIANTS.length];
 
   return (
-    <main
-      className={`flex-1 flex flex-col items-center justify-center p-8 relative ${
-        isLoading ? "opacity-70 blur-[0.5px] pointer-events-none" : ""
-      }`}
+    <Box
+      component="main"
+      sx={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        p: { xs: 2, md: 4 },
+        position: "relative",
+        opacity: isLoading ? 0.6 : 1,
+        filter: isLoading ? "blur(0.5px)" : "none",
+        pointerEvents: isLoading ? "none" : "auto",
+        transition: "all 0.3s ease",
+      }}
     >
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center gap-4 py-12 relative">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-            className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full"
-          />
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 3,
+            py: 8,
+          }}
+        >
+          <Box sx={{ position: "relative" }}>
+            <CircularProgress
+              size={64}
+              thickness={4}
+              sx={{
+                color: "primary.main",
+                animationDuration: "1s",
+              }}
+            />
+            <Box
+              sx={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              <i className="tabler-sparkles" style={{ fontSize: "1.5rem", color: "var(--mui-palette-primary-main)" }} />
+            </Box>
+          </Box>
 
           <motion.div
-            initial={{ opacity: 0.3 }}
-            animate={{ opacity: [0.3, 1, 0.3] }}
-            transition={{ duration: 1.2, repeat: Infinity }}
-            className="text-gray-600 text-lg"
+            initial={{ opacity: 0.5 }}
+            animate={{ opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
           >
-            {loadingText}
-            {thinkingDots}
+            <Typography variant="h6" color="text.primary" fontWeight={500} textAlign="center">
+              {loadingText}
+              {thinkingDots}
+            </Typography>
           </motion.div>
-        </div>
+        </Box>
       ) : generatedImage && generatedImage.length > 0 ? (
         <>
-          <div className="flex flex-wrap justify-center gap-8 overflow-y-auto max-h-[70vh] p-4">
+          <Grid
+            container
+            spacing={{ xs: 2, sm: 3, md: 4 }}
+            sx={{
+              maxHeight: { xs: "calc(100vh - 200px)", md: "70vh" },
+              overflowY: "auto",
+              px: { xs: 1, md: 2 },
+              py: 2,
+            }}
+          >
             {generatedImage.map((imgUrl, index) => (
-              <motion.img
-                key={index}
-                src={imgUrl}
-                alt={`Generated try-on result ${index + 1}`}
-                className="rounded-xl shadow-lg w-80 h-80 object-cover cursor-pointer hover:scale-105 transition-transform"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5 }}
-                onClick={() => setSelectedIndex(index)}
-              />
+              <Grid item xs={12} sm={6} md={4} key={index}>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.4, delay: index * 0.1 }}
+                >
+                  <OutfitCard
+                    elevation={4}
+                    onClick={() => setSelectedIndex(index)}
+                  >
+                    <Box
+                      sx={{
+                        position: "relative",
+                        width: "100%",
+                        paddingTop: "133.33%",
+                        bgcolor: "background.default",
+                      }}
+                    >
+                      <Box
+                        component="img"
+                        src={imgUrl}
+                        alt={`Generated outfit ${index + 1}`}
+                        sx={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          transition: "transform 0.3s ease",
+                          "&:hover": {
+                            transform: "scale(1.05)",
+                          },
+                        }}
+                      />
+                      <Box
+                        sx={{
+                          position: "absolute",
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          background: "linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%)",
+                          p: 2,
+                          opacity: 0,
+                          transition: "opacity 0.3s ease",
+                          "&:hover": {
+                            opacity: 1,
+                          },
+                        }}
+                      >
+                        <Typography variant="body2" color="white" fontWeight={600}>
+                          Outfit {index + 1}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </OutfitCard>
+                </motion.div>
+              </Grid>
             ))}
-          </div>
+          </Grid>
 
           {selectedIndex !== null && (
             <OutfitDetailModal
@@ -278,16 +493,51 @@ export function TryOnResults({
           )}
         </>
       ) : (
-        <div className="flex flex-col items-center">
-          <div className="text-gray-500 text-lg">{statusLabel}</div>
-          <button
-            onClick={handleRegenerate}
-            className="mt-10 px-6 py-3 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition flex items-center gap-2"
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 3,
+            py: 8,
+          }}
+        >
+          <Paper
+            elevation={0}
+            sx={{
+              p: 4,
+              borderRadius: 4,
+              border: "2px dashed",
+              borderColor: "divider",
+              textAlign: "center",
+              maxWidth: 400,
+            }}
           >
-            <i className="tabler-sparkles text-lg" /> Try Again
-          </button>
-        </div>
+            <i className="tabler-mood-sad" style={{ fontSize: "3rem", color: "var(--mui-palette-text-secondary)" }} />
+            <Typography variant="h6" color="text.secondary" sx={{ mt: 2 }}>
+              {statusLabel}
+            </Typography>
+          </Paper>
+
+          <Button
+            onClick={handleRegenerate}
+            variant="contained"
+            startIcon={<i className="tabler-refresh" />}
+            sx={{
+              borderRadius: 8,
+              px: 4,
+              py: 1.5,
+              fontWeight: 600,
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: 6,
+              },
+            }}
+          >
+            Try Again
+          </Button>
+        </Box>
       )}
-    </main>
+    </Box>
   );
 }

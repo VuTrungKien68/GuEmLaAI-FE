@@ -112,7 +112,7 @@ const OutfitSuggestView = () => {
     async (imageDataUrl: string) => {
       // Save to backend and refresh profile
       const response = await workshopService.saveModelPicture({ ImageBase64: imageDataUrl });
-      const profile = await userService.getUserProfile();
+      const profile = await userService.getUserProfileFromBackend();
 
       const storedUserRaw = typeof window !== "undefined" ? localStorage.getItem("user") : null;
       const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
@@ -172,7 +172,16 @@ const OutfitSuggestView = () => {
     await Promise.all(
       allIds.map(async (id) => {
         try {
-          const itemRes = await ClientApi.get<{ imageUrl?: string; name?: string; itemName?: string; title?: string }>(
+          const itemRes = await ClientApi.get<{ 
+            imageUrl?: string; 
+            name?: string; 
+            itemName?: string; 
+            title?: string;
+            categoryName?: string;
+            CategoryName?: string;
+            category_code?: string;
+            categoryCode?: string;
+          }>(
             `/Item/${id}`
           );
           const raw = itemRes.getRaw()?.data ?? {};
@@ -284,8 +293,8 @@ const OutfitSuggestView = () => {
         });
 
         return {
-          displayUrl: response.imageUrl ?? toDataUrl(response.imageBase64, response.mimeType),
-          base64Data: response.imageBase64,
+          displayUrl: response.imageUrl ?? toDataUrl(response.ImageBase64, response.mimeType),
+          base64Data: response.ImageBase64,
           fileName: response.fileName,
         };
       } catch (err) {
@@ -328,13 +337,13 @@ const OutfitSuggestView = () => {
   }, [isAuthenticated, loadHistory]);
 
   useEffect(() => {
-    if (!modelImageUrl && modelUserData?.modelPictureUrl && isAuthenticated) {
-      void handleModelFinalized(modelUserData.modelPictureUrl, {
+    if (!modelImageUrl && modelUserData?.modelPictureUrls?.[0] && isAuthenticated) {
+      void handleModelFinalized(modelUserData.modelPictureUrls[0], {
         persist: false,
-        fileName: modelUserData.modelPicture || undefined,
+        fileName: undefined,
       });
     }
-  }, [modelImageUrl, modelUserData?.modelPictureUrl, modelUserData?.modelPicture, isAuthenticated, handleModelFinalized]);
+  }, [modelImageUrl, modelUserData?.modelPictureUrls, isAuthenticated, handleModelFinalized]);
 
   const content = useMemo(() => {
     if (!modelImageUrl) {

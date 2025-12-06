@@ -15,12 +15,10 @@ export interface TryOnResponse {
 }
 
 export interface GeminiImageResponse {
-  imageUrl: string
+  imageUrl?: string
   ImageBase64?: string
   fileName?: string
   mimeType?: string
-  imageUrl?: string
-  fileName?: string
 }
 
 export interface ModelPictureRequest {

@@ -1,13 +1,6 @@
 'use client'
 
-import itemData from '@/../public/item.json'
-import { useAuth } from '@/@core/contexts/AuthContext'
-import { useTranslation } from '@/@core/hooks/useTranslation'
-import { historyService } from '@/services/history.service'
-import { userService } from '@/services/user.service'
-import type { ModelUserResponse } from '@/services/user.types'
-import { workshopService } from '@/services/workshop.service'
-import { Outfit, WardrobeItem as WardrobeCatalogItem } from '@/types/wardrobe.type'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
@@ -24,7 +17,16 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { AnimatePresence, motion } from 'framer-motion'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import introJs from 'intro.js'
+import type { Outfit, WardrobeItem as WardrobeCatalogItem } from '@/types/wardrobe.type'
+import { workshopService } from '@/services/workshop.service'
+import type { ModelUserResponse } from '@/services/user.types'
+import { userService } from '@/services/user.service'
+import { historyService } from '@/services/history.service'
+import { useTranslation } from '@/@core/hooks/useTranslation'
+import { useAuth } from '@/@core/contexts/AuthContext'
+import itemData from '@/../public/item.json'
+import 'intro.js/introjs.css'
 import { POSE_INSTRUCTIONS } from '../constants'
 import type { HistoryBoardImage, ItemTemplate, OutfitLayer, TryOnWardrobeItem, PoseImage } from '../types'
 import { extractFileNameFromUrl } from '../types'
@@ -120,7 +122,11 @@ const TryOnComponent: React.FC = () => {
   const [outfitIsFavorite, setOutfitIsFavorite] = useState(false)
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([])
   const [isSavingOutfit, setIsSavingOutfit] = useState(false)
-  const [generatedPoseImages, setGeneratedPoseImages] = useState<Array<{ poseInstruction: string; imageUrl: string }>>([])
+
+  const [generatedPoseImages, setGeneratedPoseImages] = useState<Array<{ poseInstruction: string; imageUrl: string }>>(
+    []
+  )
+
   const [selectedModelIndex, setSelectedModelIndex] = useState<number | null>(null)
   const [showStartScreen, setShowStartScreen] = useState(false)
   const [showModelChangeWarning, setShowModelChangeWarning] = useState(false)
@@ -130,6 +136,7 @@ const TryOnComponent: React.FC = () => {
   const [pendingDeleteModel, setPendingDeleteModel] = useState<ModelImage | null>(null)
   const [isDeletingModel, setIsDeletingModel] = useState(false)
   const [showStartOverWarning, setShowStartOverWarning] = useState(false)
+
   const activeOutfitLayers = useMemo(
     () => outfitHistory.slice(0, currentOutfitIndex + 1),
     [outfitHistory, currentOutfitIndex]
@@ -138,15 +145,18 @@ const TryOnComponent: React.FC = () => {
   const displayImageUrl = useMemo(() => {
     if (outfitHistory.length === 0) return modelImageUrl
     const currentLayer = outfitHistory[currentOutfitIndex]
+
     if (!currentLayer) return modelImageUrl
     const poseInstruction = POSE_INSTRUCTIONS[currentPoseIndex]
     const poseImage = currentLayer.poseImages[poseInstruction] || Object.values(currentLayer.poseImages)[0]
+
     return poseImage?.url || modelImageUrl
   }, [outfitHistory, currentOutfitIndex, currentPoseIndex, modelImageUrl])
 
   const availablePoseKeys = useMemo(() => {
     if (outfitHistory.length === 0) return []
     const currentLayer = outfitHistory[currentOutfitIndex]
+
     return currentLayer ? Object.keys(currentLayer.poseImages) : []
   }, [outfitHistory, currentOutfitIndex])
 
@@ -155,6 +165,7 @@ const TryOnComponent: React.FC = () => {
     if (!modelUserData?.modelPictureUrls || modelUserData.modelPictureUrls.length === 0) {
       return []
     }
+
     return modelUserData.modelPictureUrls.map((url, index) => ({
       id: index,
       imageUrl: url,
@@ -165,9 +176,11 @@ const TryOnComponent: React.FC = () => {
 
   const ensureToken = useCallback(() => {
     const token = getAccessToken()
+
     if (!token) {
       throw new Error(t('tryOn.errors.loginRequired'))
     }
+
     return token
   }, [t])
 
@@ -185,20 +198,25 @@ const TryOnComponent: React.FC = () => {
       }
     ) => {
       const { fileName } = options || {}
+
       setModelImageUrl(modelUrl)
+
       if (fileName) {
         setModelFileName(fileName)
       }
+
       const poseImage: PoseImage = {
         url: modelUrl,
         fileName: fileName || extractFileNameFromUrl(modelUrl)
       }
+
       setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage } }])
       setCurrentOutfitIndex(0)
       setCurrentPoseIndex(0)
       setError(null)
       setIsSheetCollapsed(false)
       setAllowAutoLoad(true)
+
       // No need to persist - backend auto-saves during generateModelEnhancement
     },
     []
@@ -207,6 +225,7 @@ const TryOnComponent: React.FC = () => {
   const fetchModelUserData = useCallback(async () => {
     try {
       const data = await userService.getModelUser()
+
       console.log('📸 [TryOnComponent] Model user data loaded:', data)
       console.log('📸 [TryOnComponent] modelPictureUrls:', data?.modelPictureUrls)
       setModelUserData(data)
@@ -221,47 +240,54 @@ const TryOnComponent: React.FC = () => {
   const hasDataToReset = useMemo(() => {
     // Check if there are outfit layers beyond the base model
     const hasOutfitLayers = outfitHistory.length > 1
+
     // Check if there are pending garments
     const hasPendingGarments = pendingGarments.length > 0
+
     // Check if there's a selected outfit
     const hasSelectedOutfit = selectedOutfit !== null
+
     // Check if there are multiple poses generated
     const hasMultiplePoses = outfitHistory.some(layer => Object.keys(layer.poseImages).length > 1)
-    
+
     return hasOutfitLayers || hasPendingGarments || hasSelectedOutfit || hasMultiplePoses
   }, [outfitHistory, pendingGarments, selectedOutfit])
 
   // Handler for selecting a model from the model gallery
-  const handleModelSelect = useCallback((model: ModelImage) => {
-    console.log('🎯 [TryOnComponent] Model selected:', model)
-    
-    // If there's data that would be lost, show confirmation modal
-    if (hasDataToReset) {
-      setPendingModelSelection(model)
-      setShowModelChangeWarning(true)
-      return
-    }
-    
-    // No data to lose, proceed directly
-    setSelectedModelIndex(model.id)
-    setModelImageUrl(model.imageUrl)
-    setModelFileName(model.fileName || extractFileNameFromUrl(model.imageUrl))
-    
-    // Reset all outfit-related state
-    setPendingGarments([])
-    setSelectedOutfit(null)
-    setGeneratedPoseImages([])
-    
-    // Initialize outfit history with selected model (reset to base)
-    const poseImage: PoseImage = {
-      url: model.imageUrl,
-      fileName: model.fileName || extractFileNameFromUrl(model.imageUrl)
-    }
-    setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage } }])
-    setCurrentOutfitIndex(0)
-    setCurrentPoseIndex(0)
-    setError(null)
-  }, [hasDataToReset])
+  const handleModelSelect = useCallback(
+    (model: ModelImage) => {
+      console.log('🎯 [TryOnComponent] Model selected:', model)
+
+      // If there's data that would be lost, show confirmation modal
+      if (hasDataToReset) {
+        setPendingModelSelection(model)
+        setShowModelChangeWarning(true)
+        return
+      }
+
+      // No data to lose, proceed directly
+      setSelectedModelIndex(model.id)
+      setModelImageUrl(model.imageUrl)
+      setModelFileName(model.fileName || extractFileNameFromUrl(model.imageUrl))
+
+      // Reset all outfit-related state
+      setPendingGarments([])
+      setSelectedOutfit(null)
+      setGeneratedPoseImages([])
+
+      // Initialize outfit history with selected model (reset to base)
+      const poseImage: PoseImage = {
+        url: model.imageUrl,
+        fileName: model.fileName || extractFileNameFromUrl(model.imageUrl)
+      }
+
+      setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage } }])
+      setCurrentOutfitIndex(0)
+      setCurrentPoseIndex(0)
+      setError(null)
+    },
+    [hasDataToReset]
+  )
 
   // Apply the model selection (used after confirmation)
   const applyModelSelection = useCallback((model: ModelImage) => {
@@ -269,17 +295,18 @@ const TryOnComponent: React.FC = () => {
     setSelectedModelIndex(model.id)
     setModelImageUrl(model.imageUrl)
     setModelFileName(model.fileName || extractFileNameFromUrl(model.imageUrl))
-    
+
     // Reset all outfit-related state
     setPendingGarments([])
     setSelectedOutfit(null)
     setGeneratedPoseImages([])
-    
+
     // Initialize outfit history with selected model (reset to base)
     const poseImage: PoseImage = {
       url: model.imageUrl,
       fileName: model.fileName || extractFileNameFromUrl(model.imageUrl)
     }
+
     setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage } }])
     setCurrentOutfitIndex(0)
     setCurrentPoseIndex(0)
@@ -291,6 +318,7 @@ const TryOnComponent: React.FC = () => {
     if (pendingModelSelection) {
       applyModelSelection(pendingModelSelection)
     }
+
     setShowModelChangeWarning(false)
     setPendingModelSelection(null)
   }, [pendingModelSelection, applyModelSelection])
@@ -320,26 +348,28 @@ const TryOnComponent: React.FC = () => {
       }
     ) => {
       console.log('✅ [TryOnComponent] StartScreen model finalized:', { modelUrl, fileName: options?.fileName })
-      
+
       // Close the StartScreen
       setShowStartScreen(false)
-      
+
       // Set the new model as the active model
       setModelImageUrl(modelUrl)
+
       if (options?.fileName) {
         setModelFileName(options.fileName)
       }
-      
+
       // Initialize outfit history with the new model
       const poseImage: PoseImage = {
         url: modelUrl,
         fileName: options?.fileName || extractFileNameFromUrl(modelUrl)
       }
+
       setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage } }])
       setCurrentOutfitIndex(0)
       setCurrentPoseIndex(0)
       setError(null)
-      
+
       // Refresh the model gallery to include the newly uploaded model
       // No need to call saveModelPicture - backend auto-saves during generateModelEnhancement
       setIsLoadingModelUser(true)
@@ -360,10 +390,13 @@ const TryOnComponent: React.FC = () => {
 
   const fetchHistory = useCallback(async () => {
     const numericUserId = typeof user?.id === 'string' ? Number(user.id) : user?.id
+
     if (!numericUserId || Number.isNaN(numericUserId)) return
     setIsLoadingHistory(true)
+
     try {
       const images = await historyService.getHistoryBoardImages(numericUserId)
+
       setHistoryImages(images)
     } catch (err) {
       console.error('Failed to fetch history', err)
@@ -380,25 +413,28 @@ const TryOnComponent: React.FC = () => {
 
   const fetchAssociatedItems = useCallback(async (historyId: number, previewUrl: string) => {
     setIsLoadingItems(true)
+
     try {
       const info = await historyService.getHistoryBoardImageInfo(historyId)
+
       setAssociatedItems(info.itemsTemplate ?? [])
       setCurrentHistoryBoardId(historyId)
       setModelImageUrl(previewUrl)
-      
+
       // Extract filename from selected history image URL and update modelFileName
       const extractedFileName = extractFileNameFromUrl(previewUrl)
+
       console.log('📸 fetchAssociatedItems - History Image Selected:')
       console.log('  previewUrl:', previewUrl.substring(0, 100) + '...')
       console.log('  extractedFileName:', extractedFileName)
-      
+
       setModelFileName(extractedFileName)
-      
+
       const poseImage: PoseImage = {
         url: previewUrl,
         fileName: extractedFileName
       }
-      
+
       // Create outfit layers from associated items
       const itemLayers: OutfitLayer[] = (info.itemsTemplate ?? []).map((item, index) => {
         const garmentInfo: TryOnWardrobeItem = {
@@ -406,15 +442,13 @@ const TryOnComponent: React.FC = () => {
           name: item.name || item.categoryCode,
           url: item.imageUrl || item.imagePreview
         }
-        
+
         return {
           garment: garmentInfo,
-          poseImages: index === (info.itemsTemplate?.length ?? 1) - 1 
-            ? { [POSE_INSTRUCTIONS[0]]: poseImage }
-            : {}
+          poseImages: index === (info.itemsTemplate?.length ?? 1) - 1 ? { [POSE_INSTRUCTIONS[0]]: poseImage } : {}
         }
       })
-      
+
       // Set outfit history with model as base + item layers
       setOutfitHistory([
         {
@@ -423,24 +457,27 @@ const TryOnComponent: React.FC = () => {
         },
         ...itemLayers
       ])
-      
+
       setCurrentOutfitIndex(itemLayers.length)
       setCurrentPoseIndex(0)
-      
+
       console.log('✅ modelFileName updated in state:', extractedFileName)
     } catch (err) {
       console.error('Failed to load associated items', err)
       setAssociatedItems([])
+
       // Fallback: just show the model without items
       const extractedFileName = extractFileNameFromUrl(previewUrl)
+
       console.log('⚠️ Error loading history items, setting modelFileName to:', extractedFileName)
-      
+
       setModelFileName(extractedFileName)
-      
+
       const poseImage: PoseImage = {
         url: previewUrl,
         fileName: extractedFileName
       }
+
       setOutfitHistory([
         {
           garment: null,
@@ -457,39 +494,57 @@ const TryOnComponent: React.FC = () => {
   // Start Over - show warning modal first
   const handleStartOver = useCallback(() => {
     // Check if there's any data to reset
-    const hasData = modelImageUrl || outfitHistory.length > 0 || pendingGarments.length > 0 || 
-                    selectedOutfit || generatedPoseImages.length > 0 || poseImageFileNames.length > 0
-    
+    const hasData =
+      modelImageUrl ||
+      outfitHistory.length > 0 ||
+      pendingGarments.length > 0 ||
+      selectedOutfit ||
+      generatedPoseImages.length > 0 ||
+      poseImageFileNames.length > 0
+
     if (hasData) {
       setShowStartOverWarning(true)
     }
-  }, [modelImageUrl, outfitHistory.length, pendingGarments.length, selectedOutfit, generatedPoseImages.length, poseImageFileNames.length])
+  }, [
+    modelImageUrl,
+    outfitHistory.length,
+    pendingGarments.length,
+    selectedOutfit,
+    generatedPoseImages.length,
+    poseImageFileNames.length
+  ])
 
   // Confirm start over - reset everything
   const handleConfirmStartOver = useCallback(() => {
     setShowStartOverWarning(false)
     setAllowAutoLoad(false)
     setIsRestarting(true)
+
     // Reset model
     setModelImageUrl(null)
     setModelFileName(null)
     setSelectedModelIndex(null)
+
     // Reset outfit stack
     setOutfitHistory([])
     setCurrentOutfitIndex(0)
     setPendingGarments([])
     setSelectedOutfit(null)
+
     // Reset poses
     setCurrentPoseIndex(0)
     setPoseImageFileNames([])
     setGeneratedPoseImages([])
+
     // Reset associated items
     setAssociatedItems([])
+
     // Reset UI states
     setIsLoading(false)
     setLoadingMessage('')
     setError(null)
     setIsSheetCollapsed(false)
+
     // Reset save outfit form
     setOutfitName('')
     setOutfitComment('')
@@ -506,6 +561,7 @@ const TryOnComponent: React.FC = () => {
     async (file: File) => {
       const token = ensureToken()
       const limitCheck = canGenerateModel(modelUserData)
+
       if (!limitCheck.canGenerate) {
         throw new Error(limitCheck.message)
       }
@@ -544,6 +600,7 @@ const TryOnComponent: React.FC = () => {
             todayModelPictureCreatedCount: Math.max(0, modelUserData.todayModelPictureCreatedCount - 1)
           })
         }
+
         throw err
       }
     },
@@ -556,14 +613,17 @@ const TryOnComponent: React.FC = () => {
         setError(t('tryOn.errors.noImage'))
         return
       }
+
       setSelectedOutfit(null)
       setPendingGarments(prev => {
         if (prev.some(g => g.id === item.id)) {
           return prev.filter(g => g.id !== item.id)
         }
+
         if (prev.length >= MAX_PENDING_GARMENTS) {
           return prev
         }
+
         return [...prev, item]
       })
     },
@@ -583,14 +643,15 @@ const TryOnComponent: React.FC = () => {
   const hasExistingPoseImages = useMemo(() => {
     // Check generatedPoseImages array
     if (generatedPoseImages.length > 0) return true
-    
+
     // Check if any outfit layer has multiple poses
     const hasMultiplePosesInLayers = outfitHistory.some(layer => Object.keys(layer.poseImages).length > 1)
+
     if (hasMultiplePosesInLayers) return true
-    
+
     // Check poseImageFileNames array
     if (poseImageFileNames.length > 0) return true
-    
+
     return false
   }, [generatedPoseImages, outfitHistory, poseImageFileNames])
 
@@ -599,6 +660,7 @@ const TryOnComponent: React.FC = () => {
     if (!displayImageUrl || isLoading || (pendingGarments.length === 0 && !selectedOutfit)) return
 
     const limitCheck = canGenerateTryOn(modelUserData)
+
     if (!limitCheck.canGenerate) {
       setError(limitCheck.message ?? t('tryOn.generating.limitReached') ?? 'Generation limit reached for today.')
       return
@@ -647,10 +709,17 @@ const TryOnComponent: React.FC = () => {
       console.log('  pendingGarments.length:', pendingGarments.length)
       console.log('  clothingItemIdsPayload:', clothingItemIdsPayload)
       console.log('  clothingItemIdsPayload type:', typeof clothingItemIdsPayload)
+
       if (clothingItemIdsPayload) {
         console.log('  clothingItemIdsPayload.length:', clothingItemIdsPayload.length)
-        console.log('  clothingItemIdsPayload values:', clothingItemIdsPayload.map((id, idx) => `  [${idx}]: ${id} (type: ${typeof id})`).join('\n'))
-        console.log('  pendingGarments details:', pendingGarments.map((g, idx) => `  [${idx}]: id=${g.id}, category=${g.categoryName}`).join('\n'))
+        console.log(
+          '  clothingItemIdsPayload values:',
+          clothingItemIdsPayload.map((id, idx) => `  [${idx}]: ${id} (type: ${typeof id})`).join('\n')
+        )
+        console.log(
+          '  pendingGarments details:',
+          pendingGarments.map((g, idx) => `  [${idx}]: id=${g.id}, category=${g.categoryName}`).join('\n')
+        )
       }
 
       const response = await workshopService.geminiTryOn(
@@ -674,6 +743,7 @@ const TryOnComponent: React.FC = () => {
       // Use presigned URL directly for display and filename extraction
       const renderedImage = response.imageUrl || ''
       const renderedFileName = extractFileNameFromUrl(renderedImage) || response.fileName || ''
+
       const poseImage: PoseImage = {
         url: renderedImage,
         fileName: renderedFileName
@@ -705,11 +775,13 @@ const TryOnComponent: React.FC = () => {
 
       // Clear pose image filenames array on new try-on attempt
       setPoseImageFileNames([])
+
       // Clear generated pose images gallery
       setGeneratedPoseImages([])
 
       setOutfitHistory(prev => {
         const trimmed = prev.slice(0, currentOutfitIndex + 1)
+
         return [...trimmed, ...newLayers]
       })
 
@@ -723,7 +795,9 @@ const TryOnComponent: React.FC = () => {
           todayImageGeneratedCount: Math.max(0, (modelUserData.todayImageGeneratedCount || 1) - 1)
         })
       }
+
       const errorMessage = err instanceof Error ? err.message : t('tryOn.errors.applyGarmentsFailed')
+
       setError(getFriendlyErrorMessage(err, errorMessage))
     } finally {
       setIsLoading(false)
@@ -767,14 +841,18 @@ const TryOnComponent: React.FC = () => {
   }, [])
 
   // Delete model handlers
-  const handleDeleteModel = useCallback((model: ModelImage) => {
-    // Don't allow deleting the currently selected model if it's the only one
-    if (modelImages.length <= 1) {
-      return
-    }
-    setPendingDeleteModel(model)
-    setShowDeleteWarning(true)
-  }, [modelImages.length])
+  const handleDeleteModel = useCallback(
+    (model: ModelImage) => {
+      // Don't allow deleting the currently selected model if it's the only one
+      if (modelImages.length <= 1) {
+        return
+      }
+
+      setPendingDeleteModel(model)
+      setShowDeleteWarning(true)
+    },
+    [modelImages.length]
+  )
 
   const handleConfirmDelete = useCallback(async () => {
     if (!pendingDeleteModel?.fileName) {
@@ -784,20 +862,21 @@ const TryOnComponent: React.FC = () => {
     }
 
     setIsDeletingModel(true)
+
     try {
       await workshopService.deleteModelPicture(pendingDeleteModel.fileName)
-      
+
       // If we're deleting the currently selected model, clear selection
       if (selectedModelIndex !== null && modelImages[selectedModelIndex]?.id === pendingDeleteModel.id) {
         setSelectedModelIndex(null)
         setModelImageUrl(null)
         setModelFileName(null)
       }
-      
+
       // Refresh model images
       setIsLoadingModelUser(true)
       await fetchModelUserData()
-      
+
       setShowDeleteWarning(false)
       setPendingDeleteModel(null)
     } catch (error) {
@@ -815,6 +894,7 @@ const TryOnComponent: React.FC = () => {
 
   const handleRemoveGarment = (index: number) => {
     setOutfitHistory(prev => prev.filter((_, i) => i !== index))
+
     if (currentOutfitIndex >= index && currentOutfitIndex > 0) {
       setCurrentOutfitIndex(prev => prev - 1)
     }
@@ -834,6 +914,7 @@ const TryOnComponent: React.FC = () => {
 
       const poseInstruction = POSE_INSTRUCTIONS[newIndex]
       const currentLayer = outfitHistory[currentOutfitIndex]
+
       if (!currentLayer) return
 
       if (currentLayer.poseImages[poseInstruction]) {
@@ -842,12 +923,14 @@ const TryOnComponent: React.FC = () => {
       }
 
       const baseImage = Object.values(currentLayer.poseImages)[0]
+
       if (!baseImage) return
 
       setError(null)
       setIsLoading(true)
       setLoadingMessage(t('tryOn.changingPose'))
       const previousPoseIndex = currentPoseIndex
+
       setCurrentPoseIndex(newIndex)
 
       try {
@@ -883,6 +966,7 @@ const TryOnComponent: React.FC = () => {
         setOutfitHistory(prev => {
           const updated = [...prev]
           const layer = { ...updated[currentOutfitIndex] }
+
           layer.poseImages = {
             ...layer.poseImages,
             [poseInstruction]: newPoseImage
@@ -890,16 +974,17 @@ const TryOnComponent: React.FC = () => {
           updated[currentOutfitIndex] = layer
           return updated
         })
-        
+
         console.log('📝 Updating modelFileName from:', modelFileName, 'to:', newPoseImage.fileName)
         console.log('📋 Adding to poseImageFileNames:', newPoseImage.fileName)
-        
+
         // Update modelFileName to current displayed pose image's filename
         setModelFileName(newPoseImage.fileName)
-        
+
         // Add new pose image filename to tracking array
         setPoseImageFileNames(prev => {
           const updated = [...prev, newPoseImage.fileName]
+
           console.log('📊 Updated poseImageFileNames array:', updated)
           return updated
         })
@@ -907,16 +992,16 @@ const TryOnComponent: React.FC = () => {
         // Add generated pose image to the gallery
         setGeneratedPoseImages(prev => {
           const exists = prev.some(img => img.poseInstruction === poseInstruction)
+
           if (exists) {
             return prev.map(img =>
-              img.poseInstruction === poseInstruction
-                ? { ...img, imageUrl: newPoseImage.url }
-                : img
+              img.poseInstruction === poseInstruction ? { ...img, imageUrl: newPoseImage.url } : img
             )
           }
+
           return [...prev, { poseInstruction, imageUrl: newPoseImage.url }]
         })
-        
+
         console.log('✅ Pose variation complete for:', poseInstruction)
       } catch (err) {
         setError(getFriendlyErrorMessage(err, t('tryOn.errors.changePoseFailed')))
@@ -942,12 +1027,14 @@ const TryOnComponent: React.FC = () => {
     }
 
     setIsSavingOutfit(true)
+
     try {
       const clothingItemIds = activeOutfitLayers
         .slice(1)
         .map(layer => {
           if (!layer.garment) return null
           const numericId = parseInt(layer.garment.id.split('-').pop() || '', 10)
+
           return Number.isNaN(numericId) ? null : numericId
         })
         .filter((id): id is number => id !== null)
@@ -955,6 +1042,7 @@ const TryOnComponent: React.FC = () => {
       // Collect all filenames from poseImages in the current outfit layer
       const currentLayer = outfitHistory[currentOutfitIndex]
       const allModelFileNames: string[] = []
+
       if (currentLayer && Object.keys(currentLayer.poseImages).length > 0) {
         Object.values(currentLayer.poseImages).forEach(poseImage => {
           if (poseImage.fileName && !allModelFileNames.includes(poseImage.fileName)) {
@@ -1023,6 +1111,7 @@ const TryOnComponent: React.FC = () => {
               justifyContent: 'center',
               bgcolor: 'background.default',
               overflow: 'hidden',
+
               // On mobile, add padding bottom to account for fixed drawer handle
               pb: { xs: isSheetCollapsed ? '56px' : 0, md: 0 },
               transition: 'padding 0.3s ease'
@@ -1075,6 +1164,7 @@ const TryOnComponent: React.FC = () => {
               bgcolor: 'background.paper',
               boxShadow: { xs: '0 -4px 20px rgba(0,0,0,0.15)', md: 'none' },
               borderRadius: { xs: '16px 16px 0 0', md: 0 },
+
               // Mobile slide animation - slides down to show only handle when collapsed
               transform: {
                 xs: isSheetCollapsed ? 'translateY(calc(100% - 56px))' : 'translateY(0)',
@@ -1127,346 +1217,378 @@ const TryOnComponent: React.FC = () => {
                   <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 0.5 }}>
                     {t('tryOn.errors.somethingWentWrong')}
                   </Typography>
-                    <Typography variant='body2'>{t('tryOn.errors.generateFailed')}</Typography>
-                  </Alert>
-                )}
+                  <Typography variant='body2'>{t('tryOn.errors.generateFailed')}</Typography>
+                </Alert>
+              )}
 
-                {/* Action Buttons - Generate & Save */}
-                <Box sx={{ mb: 2, flexShrink: 0, display: 'flex', gap: 1 }}>
-                  <Button
-                    variant='outlined'
-                    onClick={() => setShowSaveModal(true)}
-                    disabled={!currentHistoryBoardId}
-                    sx={{ flex: { xs: 1, md: 'none' }, minWidth: { md: 120 } }}
-                  >
-                    {t('tryOn.saveOutfit') || 'Save'}
-                  </Button>
-                  <Button
-                    variant='contained'
-                    onClick={handleGenerate}
-                    disabled={isLoading || (pendingGarments.length === 0 && !selectedOutfit)}
-                    sx={{
-                      flex: { xs: 2, md: 1 },
-                      py: 1.25,
-                      borderRadius: 2,
-                      fontWeight: 600,
-                      background:
-                        pendingGarments.length === 0 && !selectedOutfit
-                          ? 'action.disabledBackground'
-                          : 'linear-gradient(135deg, var(--mui-palette-primary-main) 0%, var(--mui-palette-error-main) 100%)',
-                      color: 'white',
-                      boxShadow: 2
-                    }}
-                  >
-                    {isLoading ? (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <CircularProgress size={18} sx={{ color: 'white' }} />
-                        <Typography variant='body2' sx={{ display: { xs: 'none', sm: 'block' } }}>
-                          {t('tryOn.generating.label')}
-                        </Typography>
-                      </Box>
-                    ) : selectedOutfit ? (
-                      t('tryOn.generateOutfit')
-                    ) : (
-                      `${t('tryOn.generate')}${pendingGarments.length > 0 ? ` (${pendingGarments.length})` : ''}`
-                    )}
-                  </Button>
-                </Box>
-
-                {/* Mobile Tab Navigation */}
-                <Box
+              {/* Action Buttons - Generate & Save */}
+              <Box sx={{ mb: 2, flexShrink: 0, display: 'flex', gap: 1 }}>
+                <Button
+                  variant='outlined'
+                  onClick={() => setShowSaveModal(true)}
+                  disabled={!currentHistoryBoardId}
+                  sx={{ flex: { xs: 1, md: 'none' }, minWidth: { md: 120 } }}
+                >
+                  {t('tryOn.saveOutfit') || 'Save'}
+                </Button>
+                <Button
+                  id='intro-generate-button'
+                  variant='contained'
+                  onClick={handleGenerate}
+                  disabled={isLoading || (pendingGarments.length === 0 && !selectedOutfit)}
                   sx={{
-                    display: { xs: 'flex', md: 'none' },
-                    gap: 0,
-                    mb: 1.5,
-                    borderBottom: '1px solid',
-                    borderColor: 'divider',
-                    flexShrink: 0
+                    flex: { xs: 2, md: 1 },
+                    py: 1.25,
+                    borderRadius: 2,
+                    fontWeight: 600,
+                    background:
+                      pendingGarments.length === 0 && !selectedOutfit
+                        ? 'action.disabledBackground'
+                        : 'linear-gradient(135deg, var(--mui-palette-primary-main) 0%, var(--mui-palette-error-main) 100%)',
+                    color: 'white',
+                    boxShadow: 2
                   }}
                 >
-                  <Button
-                    onClick={() => setSidebarTab('wardrobe')}
-                    sx={{
-                      flex: 1,
-                      px: 1.5,
-                      py: 1,
-                      fontWeight: 600,
-                      fontSize: '0.8125rem',
-                      borderRadius: 0,
-                      borderBottom: '2px solid',
-                      borderColor: sidebarTab === 'wardrobe' ? 'primary.main' : 'transparent',
-                      color: sidebarTab === 'wardrobe' ? 'primary.main' : 'text.secondary',
-                      bgcolor: 'transparent'
-                    }}
-                  >
-                    {t('tryOn.wardrobe.title')}
-                  </Button>
-                  <Button
-                    onClick={() => setSidebarTab('stack')}
-                    sx={{
-                      flex: 1,
-                      px: 1.5,
-                      py: 1,
-                      fontWeight: 600,
-                      fontSize: '0.8125rem',
-                      borderRadius: 0,
-                      borderBottom: '2px solid',
-                      borderColor: sidebarTab === 'stack' ? 'primary.main' : 'transparent',
-                      color: sidebarTab === 'stack' ? 'primary.main' : 'text.secondary',
-                      bgcolor: 'transparent',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 0.5
-                    }}
-                  >
-                    {t('tryOn.outfitStackTitle')}
-                    {outfitStackCount > 0 && (
-                      <Box
-                        sx={{
-                          bgcolor: 'primary.main',
-                          color: 'white',
-                          borderRadius: '50%',
-                          width: 20,
-                          height: 20,
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        {outfitStackCount}
-                      </Box>
-                    )}
-                  </Button>
-                </Box>
-
-                {/* Mobile Content - Tab Based */}
-                <Box sx={{ display: { xs: 'flex', md: 'none' }, flex: 1, overflow: 'hidden', flexDirection: 'column', minHeight: 0 }}>
-                  {sidebarTab === 'stack' ? (
-                    <Box sx={{ overflowY: 'auto', flex: 1, pr: 0.5 }}>
-                      <OutfitStack
-                        outfitHistory={activeOutfitLayers}
-                        onRemoveGarment={handleRemoveGarment}
-                        onResetOutfit={handleResetOutfit}
-                        pendingGarments={pendingGarments}
-                        selectedOutfit={selectedOutfit}
-                        onRemovePendingGarment={handleRemovePendingGarment}
-                        onRemoveOutfit={() => setSelectedOutfit(null)}
-                      />
-                      {/* Mobile Pose Gallery */}
-                      {generatedPoseImages.length > 0 && (
-                        <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                          <Typography variant='subtitle2' fontWeight={600} sx={{ mb: 1.5 }}>
-                            {t('tryOn.poseGallery.title') || 'Generated Poses'}
-                          </Typography>
-                          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
-                            {generatedPoseImages.map((poseImg, index) => (
-                              <Box
-                                key={`pose-mobile-${index}`}
-                                onClick={() => setEnlargedImage(poseImg.imageUrl)}
-                                sx={{
-                                  cursor: 'pointer',
-                                  borderRadius: 1,
-                                  overflow: 'hidden',
-                                  border: '1px solid',
-                                  borderColor: 'divider',
-                                  aspectRatio: '1',
-                                  '&:hover': { borderColor: 'primary.main' }
-                                }}
-                              >
-                                <Box
-                                  component='img'
-                                  src={poseImg.imageUrl}
-                                  alt={poseImg.poseInstruction}
-                                  sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                />
-                              </Box>
-                            ))}
-                          </Box>
-                        </Box>
-                      )}
+                  {isLoading ? (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <CircularProgress size={18} sx={{ color: 'white' }} />
+                      <Typography variant='body2' sx={{ display: { xs: 'none', sm: 'block' } }}>
+                        {t('tryOn.generating.label')}
+                      </Typography>
                     </Box>
+                  ) : selectedOutfit ? (
+                    t('tryOn.generateOutfit')
                   ) : (
-                    <WardrobeTabsContent
-                      userId={user?.id}
-                      onItemSelect={handleItemSelect}
-                      onOutfitSelect={handleOutfitSelect}
-                      showUploadButton={true}
-                      compactMode={true}
-                      selectedItems={pendingGarments}
-                      selectedOutfit={selectedOutfit}
-                    />
+                    `${t('tryOn.generate')}${pendingGarments.length > 0 ? ` (${pendingGarments.length})` : ''}`
                   )}
-                </Box>
+                </Button>
+              </Box>
 
-                <Box sx={{ display: { xs: 'none', md: 'flex' }, flex: 1, overflow: 'hidden', gap: 2, flexDirection: 'column' }}>
-                  {/* Desktop: Two Column Layout */}
-                  <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', gap: 2, minHeight: 0 }}>
-                    {/* Left Column: Outfit Stack + Pose Gallery */}
+              {/* Mobile Tab Navigation */}
+              <Box
+                sx={{
+                  display: { xs: 'flex', md: 'none' },
+                  gap: 0,
+                  mb: 1.5,
+                  borderBottom: '1px solid',
+                  borderColor: 'divider',
+                  flexShrink: 0
+                }}
+              >
+                <Button
+                  onClick={() => setSidebarTab('wardrobe')}
+                  sx={{
+                    flex: 1,
+                    px: 1.5,
+                    py: 1,
+                    fontWeight: 600,
+                    fontSize: '0.8125rem',
+                    borderRadius: 0,
+                    borderBottom: '2px solid',
+                    borderColor: sidebarTab === 'wardrobe' ? 'primary.main' : 'transparent',
+                    color: sidebarTab === 'wardrobe' ? 'primary.main' : 'text.secondary',
+                    bgcolor: 'transparent'
+                  }}
+                >
+                  {t('tryOn.wardrobe.title')}
+                </Button>
+                <Button
+                  onClick={() => setSidebarTab('stack')}
+                  sx={{
+                    flex: 1,
+                    px: 1.5,
+                    py: 1,
+                    fontWeight: 600,
+                    fontSize: '0.8125rem',
+                    borderRadius: 0,
+                    borderBottom: '2px solid',
+                    borderColor: sidebarTab === 'stack' ? 'primary.main' : 'transparent',
+                    color: sidebarTab === 'stack' ? 'primary.main' : 'text.secondary',
+                    bgcolor: 'transparent',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5
+                  }}
+                >
+                  {t('tryOn.outfitStackTitle')}
+                  {outfitStackCount > 0 && (
                     <Box
                       sx={{
-                        width: '45%',
+                        bgcolor: 'primary.main',
+                        color: 'white',
+                        borderRadius: '50%',
+                        width: 20,
+                        height: 20,
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
                         display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden',
-                        borderRight: '1px solid',
-                        borderColor: 'divider',
-                        pr: 2
+                        alignItems: 'center',
+                        justifyContent: 'center'
                       }}
                     >
-                      {/* Outfit Stack */}
-                      <Box sx={{ flex: generatedPoseImages.length > 0 ? 'none' : 1, maxHeight: generatedPoseImages.length > 0 ? '50%' : '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5, flexShrink: 0 }}>
-                          <Typography variant='subtitle1' fontWeight={600}>
-                            {t('tryOn.outfitStackTitle') || 'Outfit Stack'}
-                          </Typography>
-                          {outfitStackCount > 0 && (
+                      {outfitStackCount}
+                    </Box>
+                  )}
+                </Button>
+              </Box>
+
+              {/* Mobile Content - Tab Based */}
+              <Box
+                sx={{
+                  display: { xs: 'flex', md: 'none' },
+                  flex: 1,
+                  overflow: 'hidden',
+                  flexDirection: 'column',
+                  minHeight: 0
+                }}
+              >
+                {sidebarTab === 'stack' ? (
+                  <Box sx={{ overflowY: 'auto', flex: 1, pr: 0.5 }}>
+                    <OutfitStack
+                      outfitHistory={activeOutfitLayers}
+                      onRemoveGarment={handleRemoveGarment}
+                      onResetOutfit={handleResetOutfit}
+                      pendingGarments={pendingGarments}
+                      selectedOutfit={selectedOutfit}
+                      onRemovePendingGarment={handleRemovePendingGarment}
+                      onRemoveOutfit={() => setSelectedOutfit(null)}
+                    />
+                    {/* Mobile Pose Gallery */}
+                    {generatedPoseImages.length > 0 && (
+                      <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+                        <Typography variant='subtitle2' fontWeight={600} sx={{ mb: 1.5 }}>
+                          {t('tryOn.poseGallery.title') || 'Generated Poses'}
+                        </Typography>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
+                          {generatedPoseImages.map((poseImg, index) => (
                             <Box
+                              key={`pose-mobile-${index}`}
+                              onClick={() => setEnlargedImage(poseImg.imageUrl)}
                               sx={{
-                                bgcolor: 'primary.main',
-                                color: 'white',
-                                borderRadius: '50%',
-                                width: 22,
-                                height: 22,
-                                fontSize: '0.75rem',
-                                fontWeight: 700,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center'
+                                cursor: 'pointer',
+                                borderRadius: 1,
+                                overflow: 'hidden',
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                aspectRatio: '1',
+                                '&:hover': { borderColor: 'primary.main' }
                               }}
                             >
-                              {outfitStackCount}
+                              <Box
+                                component='img'
+                                src={poseImg.imageUrl}
+                                alt={poseImg.poseInstruction}
+                                sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              />
                             </Box>
-                          )}
-                        </Box>
-                        <Box sx={{ overflowY: 'auto', flex: 1, pr: 0.5 }}>
-                          <OutfitStack
-                            outfitHistory={activeOutfitLayers}
-                            onRemoveGarment={handleRemoveGarment}
-                            onResetOutfit={handleResetOutfit}
-                            pendingGarments={pendingGarments}
-                            selectedOutfit={selectedOutfit}
-                            onRemovePendingGarment={handleRemovePendingGarment}
-                            onRemoveOutfit={() => setSelectedOutfit(null)}
-                          />
+                          ))}
                         </Box>
                       </Box>
+                    )}
+                  </Box>
+                ) : (
+                  <WardrobeTabsContent
+                    userId={user?.id}
+                    onItemSelect={handleItemSelect}
+                    onOutfitSelect={handleOutfitSelect}
+                    showUploadButton={true}
+                    compactMode={true}
+                    selectedItems={pendingGarments}
+                    selectedOutfit={selectedOutfit}
+                  />
+                )}
+              </Box>
 
-                      {/* Pose Gallery */}
-                      {generatedPoseImages.length > 0 && (
-                        <Box
-                          sx={{
-                            flex: 1,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            overflow: 'hidden',
-                            borderTop: '1px solid',
-                            borderColor: 'divider',
-                            pt: 1.5,
-                            mt: 1.5,
-                            minHeight: 0
-                          }}
-                        >
-                          <Typography variant='subtitle1' fontWeight={600} sx={{ mb: 1.5, flexShrink: 0 }}>
-                            {t('tryOn.poseGallery.title') || 'Generated Poses'}
-                          </Typography>
+              <Box
+                sx={{
+                  display: { xs: 'none', md: 'flex' },
+                  flex: 1,
+                  overflow: 'hidden',
+                  gap: 2,
+                  flexDirection: 'column'
+                }}
+              >
+                {/* Desktop: Two Column Layout */}
+                <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', gap: 2, minHeight: 0 }}>
+                  {/* Left Column: Outfit Stack + Pose Gallery */}
+                  <Box
+                    sx={{
+                      width: '45%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      overflow: 'hidden',
+                      borderRight: '1px solid',
+                      borderColor: 'divider',
+                      pr: 2
+                    }}
+                  >
+                    {/* Outfit Stack */}
+                    <Box
+                      sx={{
+                        flex: generatedPoseImages.length > 0 ? 'none' : 1,
+                        maxHeight: generatedPoseImages.length > 0 ? '50%' : '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflow: 'hidden'
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          mb: 1.5,
+                          flexShrink: 0
+                        }}
+                      >
+                        <Typography variant='subtitle1' fontWeight={600}>
+                          {t('tryOn.outfitStackTitle') || 'Outfit Stack'}
+                        </Typography>
+                        {outfitStackCount > 0 && (
                           <Box
                             sx={{
-                              display: 'grid',
-                              gridTemplateColumns: 'repeat(2, 1fr)',
-                              gap: 1,
-                              overflow: 'auto',
-                              pr: 0.5
+                              bgcolor: 'primary.main',
+                              color: 'white',
+                              borderRadius: '50%',
+                              width: 22,
+                              height: 22,
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
                             }}
                           >
-                            {generatedPoseImages.map((poseImg, index) => (
-                              <Box
-                                key={`pose-${index}`}
-                                onClick={() => setEnlargedImage(poseImg.imageUrl)}
-                                sx={{
-                                  cursor: 'pointer',
-                                  borderRadius: 1,
-                                  overflow: 'hidden',
-                                  border: '1px solid',
-                                  borderColor: 'divider',
-                                  aspectRatio: '1',
-                                  transition: 'all 0.2s ease',
-                                  '&:hover': {
-                                    transform: 'scale(1.03)',
-                                    borderColor: 'primary.main',
-                                    boxShadow: 2
-                                  }
-                                }}
-                              >
-                                <Box
-                                  component='img'
-                                  src={poseImg.imageUrl}
-                                  alt={poseImg.poseInstruction}
-                                  sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                />
-                              </Box>
-                            ))}
+                            {outfitStackCount}
                           </Box>
-                        </Box>
-                      )}
-                    </Box>
-
-                    {/* Right Column: Wardrobe */}
-                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                      <Typography variant='subtitle1' fontWeight={600} sx={{ mb: 1.5, flexShrink: 0 }}>
-                        {t('tryOn.wardrobe.title')}
-                      </Typography>
-                      <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                        <WardrobeTabsContent
-                          userId={user?.id}
-                          onItemSelect={handleItemSelect}
-                          onOutfitSelect={handleOutfitSelect}
-                          showUploadButton={true}
-                          compactMode={true}
-                          selectedItems={pendingGarments}
+                        )}
+                      </Box>
+                      <Box sx={{ overflowY: 'auto', flex: 1, pr: 0.5 }}>
+                        <OutfitStack
+                          outfitHistory={activeOutfitLayers}
+                          onRemoveGarment={handleRemoveGarment}
+                          onResetOutfit={handleResetOutfit}
+                          pendingGarments={pendingGarments}
                           selectedOutfit={selectedOutfit}
+                          onRemovePendingGarment={handleRemovePendingGarment}
+                          onRemoveOutfit={() => setSelectedOutfit(null)}
                         />
                       </Box>
+                    </Box>
+
+                    {/* Pose Gallery */}
+                    {generatedPoseImages.length > 0 && (
+                      <Box
+                        sx={{
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          overflow: 'hidden',
+                          borderTop: '1px solid',
+                          borderColor: 'divider',
+                          pt: 1.5,
+                          mt: 1.5,
+                          minHeight: 0
+                        }}
+                      >
+                        <Typography variant='subtitle1' fontWeight={600} sx={{ mb: 1.5, flexShrink: 0 }}>
+                          {t('tryOn.poseGallery.title') || 'Generated Poses'}
+                        </Typography>
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(2, 1fr)',
+                            gap: 1,
+                            overflow: 'auto',
+                            pr: 0.5
+                          }}
+                        >
+                          {generatedPoseImages.map((poseImg, index) => (
+                            <Box
+                              key={`pose-${index}`}
+                              onClick={() => setEnlargedImage(poseImg.imageUrl)}
+                              sx={{
+                                cursor: 'pointer',
+                                borderRadius: 1,
+                                overflow: 'hidden',
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                aspectRatio: '1',
+                                transition: 'all 0.2s ease',
+                                '&:hover': {
+                                  transform: 'scale(1.03)',
+                                  borderColor: 'primary.main',
+                                  boxShadow: 2
+                                }
+                              }}
+                            >
+                              <Box
+                                component='img'
+                                src={poseImg.imageUrl}
+                                alt={poseImg.poseInstruction}
+                                sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              />
+                            </Box>
+                          ))}
+                        </Box>
+                      </Box>
+                    )}
+                  </Box>
+
+                  {/* Right Column: Wardrobe */}
+                  <Box
+                    id='intro-wardrobe-sidebar'
+                    sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+                  >
+                    <Typography variant='subtitle1' fontWeight={600} sx={{ mb: 1.5, flexShrink: 0 }}>
+                      {t('tryOn.wardrobe.title')}
+                    </Typography>
+                    <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                      <WardrobeTabsContent
+                        userId={user?.id}
+                        onItemSelect={handleItemSelect}
+                        onOutfitSelect={handleOutfitSelect}
+                        showUploadButton={true}
+                        compactMode={true}
+                        selectedItems={pendingGarments}
+                        selectedOutfit={selectedOutfit}
+                      />
                     </Box>
                   </Box>
                 </Box>
               </Box>
             </Box>
           </Box>
-          <AnimatePresence>
-            {isLoading && isMobile && (
-              <motion.div
-                style={{
-                  position: 'fixed',
-                  inset: 0,
-                  zIndex: 50,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'rgba(0,0,0,0.8)',
-                  backdropFilter: 'blur(10px)'
-                }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <Spinner />
-                  {loadingMessage && (
-                    <Typography
-                      variant='h6'
-                      sx={{ mt: 2, px: 2, textAlign: 'center', fontWeight: 500, color: 'white' }}
-                    >
-                      {loadingMessage}
-                    </Typography>
-                  )}
-                </Box>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </Box>
-      
+        <AnimatePresence>
+          {isLoading && isMobile && (
+            <motion.div
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 50,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(0,0,0,0.8)',
+                backdropFilter: 'blur(10px)'
+              }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <Spinner />
+                {loadingMessage && (
+                  <Typography variant='h6' sx={{ mt: 2, px: 2, textAlign: 'center', fontWeight: 500, color: 'white' }}>
+                    {loadingMessage}
+                  </Typography>
+                )}
+              </Box>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Box>
 
       <HistoryModal
         open={isHistoryModalOpen}
@@ -1581,18 +1703,14 @@ const TryOnComponent: React.FC = () => {
       </Dialog>
 
       {/* Model Change Warning Modal */}
-      <Dialog
-        open={showModelChangeWarning}
-        onClose={handleCancelModelChange}
-        maxWidth='xs'
-        fullWidth
-      >
+      <Dialog open={showModelChangeWarning} onClose={handleCancelModelChange} maxWidth='xs' fullWidth>
         <DialogTitle component='div' sx={{ pb: 1 }}>
           {t('tryOn.modelChangeWarning.title') || 'Change Model?'}
         </DialogTitle>
         <DialogContent>
           <Typography variant='body2' color='text.secondary'>
-            {t('tryOn.modelChangeWarning.message') || 'Changing the model will reset your current outfit stack and all generated pose images. This action cannot be undone.'}
+            {t('tryOn.modelChangeWarning.message') ||
+              'Changing the model will reset your current outfit stack and all generated pose images. This action cannot be undone.'}
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -1606,18 +1724,14 @@ const TryOnComponent: React.FC = () => {
       </Dialog>
 
       {/* Generate Warning Modal - shown when pose images exist */}
-      <Dialog
-        open={showGenerateWarning}
-        onClose={handleCancelGenerate}
-        maxWidth='xs'
-        fullWidth
-      >
+      <Dialog open={showGenerateWarning} onClose={handleCancelGenerate} maxWidth='xs' fullWidth>
         <DialogTitle component='div' sx={{ pb: 1 }}>
           {t('tryOn.generateWarning.title') || 'Generate New Outfit?'}
         </DialogTitle>
         <DialogContent>
           <Typography variant='body2' color='text.secondary'>
-            {t('tryOn.generateWarning.message') || 'Generating a new outfit will clear all your current pose images in the Pose Gallery. This action cannot be undone.'}
+            {t('tryOn.generateWarning.message') ||
+              'Generating a new outfit will clear all your current pose images in the Pose Gallery. This action cannot be undone.'}
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -1631,27 +1745,23 @@ const TryOnComponent: React.FC = () => {
       </Dialog>
 
       {/* Delete Model Warning Modal */}
-      <Dialog
-        open={showDeleteWarning}
-        onClose={handleCancelDelete}
-        maxWidth='xs'
-        fullWidth
-      >
+      <Dialog open={showDeleteWarning} onClose={handleCancelDelete} maxWidth='xs' fullWidth>
         <DialogTitle component='div' sx={{ pb: 1 }}>
           {t('tryOn.deleteWarning.title') || 'Delete Model?'}
         </DialogTitle>
         <DialogContent>
           <Typography variant='body2' color='text.secondary'>
-            {t('tryOn.deleteWarning.message') || 'Are you sure you want to delete this model picture? This action cannot be undone.'}
+            {t('tryOn.deleteWarning.message') ||
+              'Are you sure you want to delete this model picture? This action cannot be undone.'}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCancelDelete} color='inherit' disabled={isDeletingModel}>
             {t('common.cancel') || 'Cancel'}
           </Button>
-          <Button 
-            onClick={handleConfirmDelete} 
-            variant='contained' 
+          <Button
+            onClick={handleConfirmDelete}
+            variant='contained'
             color='error'
             disabled={isDeletingModel}
             startIcon={isDeletingModel ? <CircularProgress size={16} color='inherit' /> : undefined}
@@ -1662,33 +1772,141 @@ const TryOnComponent: React.FC = () => {
       </Dialog>
 
       {/* Start Over Warning Modal */}
-      <Dialog
-        open={showStartOverWarning}
-        onClose={handleCancelStartOver}
-        maxWidth='xs'
-        fullWidth
-      >
+      <Dialog open={showStartOverWarning} onClose={handleCancelStartOver} maxWidth='xs' fullWidth>
         <DialogTitle component='div' sx={{ pb: 1 }}>
           {t('tryOn.startOverWarning.title') || 'Start Over?'}
         </DialogTitle>
         <DialogContent>
           <Typography variant='body2' color='text.secondary'>
-            {t('tryOn.startOverWarning.message') || 'This will clear your model, all outfit layers, pending items, and generated pose images. This action cannot be undone.'}
+            {t('tryOn.startOverWarning.message') ||
+              'This will clear your model, all outfit layers, pending items, and generated pose images. This action cannot be undone.'}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCancelStartOver} color='inherit'>
             {t('common.cancel') || 'Cancel'}
           </Button>
-          <Button 
-            onClick={handleConfirmStartOver} 
-            variant='contained' 
-            color='error'
-          >
+          <Button onClick={handleConfirmStartOver} variant='contained' color='error'>
             {t('tryOn.startOverWarning.confirm') || 'Start Over'}
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Help Button - Floating */}
+      <Button
+        onClick={() => {
+          // Tạo intro instance mới mỗi lần click để đảm bảo có thể start lại
+          const intro = introJs()
+
+          // Bước 3: highlight khung add model nếu chưa có kết quả, hoặc highlight hình ảnh kết quả nếu đã có
+          const hasResult = Boolean(displayImageUrl)
+          const resultImage = document.getElementById('intro-result-image')
+
+          const steps: Array<{ element: string; intro: string; position: 'left' | 'right' | 'top' | 'bottom' }> = [
+            {
+              element: '#intro-wardrobe-sidebar',
+              intro: 'Chọn trang phục để thử đồ (tối đa 4 món để hiển thị đẹp nhất)',
+              position: 'left'
+            },
+            {
+              element: '#intro-generate-button',
+              intro: 'Bấm nút này để thử đồ lên mẫu (có thể sẽ mất một vài giây)',
+              position: 'top'
+            },
+            {
+              element: hasResult && resultImage ? '#intro-result-image' : '#intro-add-model-placeholder',
+              intro: 'Kết quả sau khi thử đồ',
+              position: 'right'
+            },
+            {
+              element: '#intro-pose-selector',
+              intro: 'Bạn có thể dùng mục này để đổi tư thế của mẫu',
+              position: 'top'
+            }
+          ]
+
+          intro.setOptions({
+            steps,
+            showProgress: true,
+            showBullets: true,
+            exitOnOverlayClick: false,
+            exitOnEsc: true,
+            scrollToElement: false,
+            scrollPadding: 0,
+            nextLabel: 'Tiếp theo',
+            prevLabel: 'Quay lại',
+            skipLabel: 'Bỏ qua',
+            doneLabel: 'Hoàn thành'
+          })
+
+          // Tự động mở menu pose khi đến bước 4
+          intro.onchange((targetElement: HTMLElement) => {
+            if (targetElement && targetElement.id === 'intro-pose-selector') {
+              // Dispatch custom event để CanvasDisplay có thể detect
+              window.dispatchEvent(
+                new CustomEvent('introjs:pose-step', {
+                  detail: { targetElement }
+                })
+              )
+            }
+          })
+
+          intro.onexit(() => {
+            window.dispatchEvent(new CustomEvent('introjs:exit'))
+          })
+
+          intro.oncomplete(() => {
+            window.dispatchEvent(new CustomEvent('introjs:complete'))
+          })
+
+          // Đảm bảo tab Items được chọn trước
+          const tabsContainer = document.querySelector('#intro-wardrobe-container .MuiTabs-root')
+          const itemsTab = tabsContainer?.querySelector('[role="tab"]:first-child') as HTMLElement
+
+          if (itemsTab && itemsTab.getAttribute('aria-selected') !== 'true') {
+            itemsTab.click()
+          }
+
+          // Đợi tab được chọn và phần tử render
+          setTimeout(() => {
+            const wardrobeSidebar = document.getElementById('intro-wardrobe-sidebar')
+
+            if (wardrobeSidebar) {
+              // Không scroll, chỉ start intro
+              intro.start()
+            } else {
+              // Nếu phần tử chưa render, đợi thêm một chút rồi start intro
+              setTimeout(() => {
+                intro.start()
+              }, 300)
+            }
+          }, 200)
+        }}
+        sx={{
+          position: 'fixed',
+          bottom: { xs: 80, md: 24 },
+          right: { xs: 16, md: 24 },
+          width: 48,
+          height: 48,
+          minWidth: 48,
+          borderRadius: '50%',
+          bgcolor: 'primary.main',
+          color: 'white',
+          boxShadow: 4,
+          zIndex: 1000,
+          '&:hover': {
+            bgcolor: 'primary.dark',
+            boxShadow: 6,
+            transform: 'scale(1.1)'
+          },
+          transition: 'all 0.3s ease'
+        }}
+        aria-label='Hướng dẫn sử dụng'
+      >
+        <Typography variant='h6' sx={{ fontWeight: 700 }}>
+          ?
+        </Typography>
+      </Button>
     </Box>
   )
 }

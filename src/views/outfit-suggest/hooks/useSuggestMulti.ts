@@ -280,8 +280,6 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
         throw new Error(suggestionRaw?.message || "Failed to get suggestions");
       }
 
-      console.log("Suggestion Raw Data:", suggestionRaw);
-
       const data = suggestionRaw.data;
       let outfitSets: number[][] = [];
 

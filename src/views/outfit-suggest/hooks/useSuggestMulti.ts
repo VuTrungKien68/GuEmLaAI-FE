@@ -47,7 +47,7 @@ export interface SuggestTask {
   outfitDetails?: string[][];
   outfitItemIds?: number[][];
   outfitItemNames?: string[][];
-   outfitItemCategories?: (string | null)[][];
+  outfitItemCategories?: (string | null)[][];
   error?: string | null;
 }
 
@@ -61,6 +61,7 @@ type TryOnImageResult = { url: string; fileName: string | null } | { url: null; 
 interface ProfileResponse {
   modelPicture?: string | null;
   modelPictureUrl?: string | null;
+  modelPictureUrls?: string[] | null;
 }
 
 const getBackendUrl = () => {
@@ -120,9 +121,35 @@ const fetchWardrobeSnapshot = async (
 };
 
 const fetchModelImageUrl = async (token: string): Promise<{ url: string; fileName?: string }> => {
-  const profileRes = await ClientApi.get<ProfileResponse>("/UserProfile/profile", undefined, false);
+  // First try the default model picture endpoint (includes the canonical file and presigned URL)
+  const defaultRes = await ClientApi.get<ProfileResponse>("/UserProfile/defaultModelPicture", undefined, false);
+  const defaultRaw = defaultRes.getRaw();
+  const defaultProfile = defaultRaw?.data || {};
+
+  console.log("fetchModelImageUrl default profile response:", defaultProfile);
+
+  if (defaultProfile?.modelPictureUrl) {
+    const url = defaultProfile.modelPictureUrl as string;
+    const fileName =
+      defaultProfile.modelPicture ||
+      extractFileNameFromUrl(url) ||
+      undefined;
+    return { url, fileName };
+  }
+
+  // Fallback: use the list endpoint
+  const profileRes = await ClientApi.get<ProfileResponse>("/UserProfile/defaultModelPicture", undefined, false);
   const profileRaw = profileRes.getRaw();
   const profile = profileRaw?.data || {};
+
+  console.log("fetchModelImageUrl profile response (fallback list):", profile);
+
+  // If backend returns a list of model pictures (latest API)
+  const urls = Array.isArray(profile?.modelPictureUrls) ? profile.modelPictureUrls.filter(Boolean) : [];
+  if (urls.length > 0) {
+    const firstUrl = urls[0] as string;
+    return { url: firstUrl, fileName: extractFileNameFromUrl(firstUrl) || undefined };
+  }
 
   // Prefer existing presigned URL
   if (profile?.modelPictureUrl) {

@@ -7,6 +7,7 @@ export interface UserProfile {
   profilePictureUrl?: string
   modelPicture?: string
   modelPictureUrl?: string
+  modelPictureUrls?: string[]
   bio?: string
   height?: number
   weight?: number

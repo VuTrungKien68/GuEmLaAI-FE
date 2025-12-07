@@ -26,14 +26,6 @@ const HomeView: React.FC = () => {
     const id = urlParams.get('id')
     const role = urlParams.get('role')
 
-    console.log('🔍 HomeView - URL params:', {
-      accessToken: accessToken ? '***' : null,
-      displayName,
-      id,
-      role,
-      allParams: Object.fromEntries(urlParams.entries())
-    })
-
     if (accessToken && displayName && id && role) {
       // Google authentication data found in URL
       const userData: IAccount = {
@@ -54,11 +46,6 @@ const HomeView: React.FC = () => {
         avatar: urlParams.get('avatar') || undefined,
         isActive: true
       }
-
-      console.log('🔍 HomeView - Parsed userData:', {
-        ...userData,
-        accessToken: '***'
-      })
 
       // Update auth context (this will also handle localStorage)
       setUser(userData)

@@ -191,7 +191,7 @@ const GoogleIcon = () => (
         requestBody.referralCode = referralCode
       }
 
-      ;(await ClientApi.post('/api/auth/register', requestBody)).onSuccess(() => {
+      ;(await ClientApi.post('/auth/register', requestBody)).onSuccess(() => {
         showSuccessToast(t('auth.register.success'))
         setTimeout(() => {
           router.push(getLocalizedUrl('/login', locale as Locale))

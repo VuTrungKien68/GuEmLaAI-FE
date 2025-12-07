@@ -29,7 +29,6 @@ const InforDialog = ({
   const handleSubmit = async (data: any) => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     ;(await ClientApi.post('/api/auth/update-info', data, undefined, false)).onSuccess(res => {
-      localStorage.setItem('user', JSON.stringify(res))
       showSuccessToast('Cập nhật thông tin cá nhân thành công')
       onSuccess?.()
     })

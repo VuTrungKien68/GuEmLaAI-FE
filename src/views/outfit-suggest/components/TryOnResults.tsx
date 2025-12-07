@@ -13,9 +13,15 @@ import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogActions from "@mui/material/DialogActions";
+import TextField from "@mui/material/TextField";
 import Divider from "@mui/material/Divider";
 import Tooltip from "@mui/material/Tooltip";
 import { styled } from "@mui/material/styles";
+import { outfitSuggestService } from "@/services/outfit-suggest.service";
+import { showSuccessToast, showErrorToast } from "@/services/toast.service";
+import { useAuth } from "@/@core/contexts/AuthContext";
 
 const LOADING_VARIANTS = [
   "Rendering your outfits—this may take up to a minute.",
@@ -72,9 +78,9 @@ function OutfitDetailModal({
   outfitItemIds: number[];
   outfitItemCategories?: (string | null)[];
 }) {
-  const router = useRouter();
-  const params = useParams();
-  const lang = (Array.isArray(params?.lang) ? params?.lang[0] : params?.lang) || "";
+  const { user } = useAuth();
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [outfitName, setOutfitName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   const handleCopy = async () => {
@@ -86,35 +92,53 @@ function OutfitDetailModal({
     }
   };
 
-  const handleSaveOutfit = () => {
+  const handleSaveClick = () => {
+    setShowSaveModal(true);
+  };
+
+  const handleSaveOutfit = async () => {
     if (isSaving) return;
+    if (!user?.id) {
+      showErrorToast("User not authenticated");
+      return;
+    }
 
+    if (!outfitItems || outfitItems.length === 0) {
+      showErrorToast("No outfit items available to save");
+      return;
+    }
+
+    setIsSaving(true);
     try {
-      setIsSaving(true);
-
-      if (!outfitItems || outfitItems.length === 0) {
-        throw new Error("No outfit items available to save.");
+      const userId = typeof user.id === "string" ? parseInt(user.id, 10) : user.id;
+      if (isNaN(userId)) {
+        showErrorToast("Invalid user ID");
+        return;
       }
 
-      const payload = {
+      await outfitSuggestService.saveOutfitFromSuggestion({
+        userId,
+        name: outfitName || "Untitled Outfit",
+        imagePreview: imageUrl,
         itemIds: outfitItemIds || [],
-        itemImageUrls: outfitItems,
-        previewImageUrl: imageUrl,
-        createdAt: Date.now(),
-      };
+      });
 
-      localStorage.setItem("pendingOutfitFromSuggest", JSON.stringify(payload));
-      const targetLang = lang || "en";
-      router.push(`/${targetLang}/wardrobe/outfit?suggest=1`);
+      showSuccessToast("Outfit saved successfully!");
+      setOutfitName("");
+      setShowSaveModal(false);
+      onClose();
     } catch (error) {
-      console.error("Failed to stage outfit for saving:", error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Cannot open the save flow right now. Please try again."
-      );
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save outfit";
+      showErrorToast(errorMessage);
+      console.error("Failed to save outfit:", error);
+    } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleCloseModal = () => {
+    setShowSaveModal(false);
   };
 
   const formatCategoryLabel = (category?: string | null) => {
@@ -133,178 +157,266 @@ function OutfitDetailModal({
   };
 
   return (
-    <StyledDialog
-      open={isOpen}
-      onClose={onClose}
-      maxWidth={false}
-      fullWidth
-    >
-      <DialogContent sx={{ p: 0 }}>
-        <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, height: "100%" }}>
-          {/* Left: Items Panel */}
-          <Box
-            sx={{
-              width: { xs: "100%", md: 135 },
-              bgcolor: "background.default",
-              borderRight: { md: 1 },
-              borderBottom: { xs: 1, md: 0 },
-              borderColor: "divider",
-              p: 3,
-              maxHeight: { xs: "40vh", md: "85vh" },
-              overflowY: "auto",
-            }}
-          >
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
-              <Typography variant="h6" fontWeight={700}>
-                Garments
-              </Typography>
-              <Tooltip title="Items from your Wardrobe">
-                <IconButton
-                  size="small"
-                  sx={{
-                    bgcolor: "primary.main",
-                    color: "primary.contrastText",
-                    "&:hover": { bgcolor: "primary.dark" },
-                  }}
-                >
-                  <i className="tabler-copy" style={{ fontSize: "1rem" }} />
-                </IconButton>
-              </Tooltip>
-            </Box>
-
-            {outfitItems && outfitItems.length > 0 ? (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                {outfitItems.map((url, idx) => (
-                  <motion.div
-                    key={idx}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.1 }}
-                  >
-                    <ItemCard elevation={2}>
-                      <Box sx={{ position: "relative", width: "100%", paddingTop: "100%" }}>
-                        <img
-                          src={url && url.trim() ? url : "/placeholder.png"}
-                          alt={`N/A`}
-                          style={{
-                            position: "absolute",
-                            top: 0,
-                            left: 0,
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                          }}
-                          onError={(e) => {
-                            e.currentTarget.src = "/placeholder.png";
-                          }}
-                        />
-                      </Box>
-                      <Box sx={{ p: 1.5, textAlign: "center" }}>
-                        <Chip
-                          label={formatCategoryLabel(outfitItemCategories?.[idx]) || `Item ${idx + 1}`}
-                          size="small"
-                          sx={{ fontWeight: 600, fontSize: "0.75rem" }}
-                        />
-                      </Box>
-                    </ItemCard>
-                  </motion.div>
-                ))}
-              </Box>
-            ) : (
-              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 4 }}>
-                <Box
-                  component="img"
-                  src="/placeholder.png"
-                  alt="No items"
-                  sx={{
-                    maxWidth: "100%",
-                    maxHeight: 200,
-                    opacity: 0.5,
-                    objectFit: "contain",
-                  }}
-                />
-              </Box>
-            )}
-          </Box>
-
-          {/* Right: Main Image */}
-          <Box
-            sx={{
-              flex: 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              p: { xs: 2, md: 4 },
-              bgcolor: "background.paper",
-              minWidth: 0,
-            }}
-          >
+    <>
+      <StyledDialog
+        open={isOpen}
+        onClose={onClose}
+        maxWidth={false}
+        fullWidth
+      >
+        <DialogContent sx={{ p: 0 }}>
+          <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, height: "100%" }}>
+            {/* Left: Items Panel */}
             <Box
               sx={{
-                position: "relative",
-                display: "inline-flex",
-                maxWidth: "100%",
-                maxHeight: { xs: "50vh", md: "85vh" },
+                width: { xs: "100%", md: 135 },
+                bgcolor: "background.default",
+                borderRight: { md: 1 },
+                borderBottom: { xs: 1, md: 0 },
+                borderColor: "divider",
+                p: 3,
+                maxHeight: { xs: "40vh", md: "85vh" },
+                overflowY: "auto",
+              }}
+            >
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+                <Typography variant="h6" fontWeight={700}>
+                  Garments
+                </Typography>
+                <Tooltip title="Items from your Wardrobe">
+                  <IconButton
+                    size="small"
+                    sx={{
+                      bgcolor: "primary.main",
+                      color: "primary.contrastText",
+                      "&:hover": { bgcolor: "primary.dark" },
+                    }}
+                  >
+                    <i className="tabler-copy" style={{ fontSize: "1rem" }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+
+              {outfitItems && outfitItems.length > 0 ? (
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  {outfitItems.map((url, idx) => (
+                    <motion.div
+                      key={idx}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: idx * 0.1 }}
+                    >
+                      <ItemCard elevation={2}>
+                        <Box sx={{ position: "relative", width: "100%", paddingTop: "100%" }}>
+                          <img
+                            src={url && url.trim() ? url : "/placeholder.png"}
+                            alt={`N/A`}
+                            style={{
+                              position: "absolute",
+                              top: 0,
+                              left: 0,
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                            }}
+                            onError={(e) => {
+                              e.currentTarget.src = "/placeholder.png";
+                            }}
+                          />
+                        </Box>
+                        <Box sx={{ p: 1.5, textAlign: "center" }}>
+                          <Chip
+                            label={formatCategoryLabel(outfitItemCategories?.[idx]) || `Item ${idx + 1}`}
+                            size="small"
+                            sx={{ fontWeight: 600, fontSize: "0.75rem" }}
+                          />
+                        </Box>
+                      </ItemCard>
+                    </motion.div>
+                  ))}
+                </Box>
+              ) : (
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 4 }}>
+                  <Box
+                    component="img"
+                    src="/placeholder.png"
+                    alt="No items"
+                    sx={{
+                      maxWidth: "100%",
+                      maxHeight: 200,
+                      opacity: 0.5,
+                      objectFit: "contain",
+                    }}
+                  />
+                </Box>
+              )}
+            </Box>
+
+            {/* Right: Main Image */}
+            <Box
+              sx={{
+                flex: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                p: { xs: 2, md: 4 },
+                bgcolor: "background.paper",
+                minWidth: 0,
               }}
             >
               <Box
-                component="img"
-                src={imageUrl}
-                alt="Full Outfit"
                 sx={{
+                  position: "relative",
+                  display: "inline-flex",
                   maxWidth: "100%",
                   maxHeight: { xs: "50vh", md: "85vh" },
-                  width: "auto",
-                  height: "auto",
-                  objectFit: "contain",
-                  borderRadius: 3,
-                  display: "block",
-                }}
-              />
-
-              {/* Close Button */}
-              <IconButton
-                onClick={onClose}
-                sx={{
-                  position: "absolute",
-                  top: -8,
-                  right: -8,
-                  bgcolor: "background.paper",
-                  boxShadow: 3,
-                  "&:hover": { bgcolor: "background.paper", transform: "scale(1.1)" },
                 }}
               >
-                <i className="tabler-x" style={{ fontSize: "1.5rem" }} />
-              </IconButton>
+                <Box
+                  component="img"
+                  src={imageUrl}
+                  alt="Full Outfit"
+                  sx={{
+                    maxWidth: "100%",
+                    maxHeight: { xs: "50vh", md: "85vh" },
+                    width: "auto",
+                    height: "auto",
+                    objectFit: "contain",
+                    borderRadius: 3,
+                    display: "block",
+                  }}
+                />
 
-              {/* Save Button */}
-              <Button
-                onClick={handleSaveOutfit}
-                disabled={isSaving}
-                variant="contained"
-                startIcon={<i className="tabler-cloud-upload" />}
-                sx={{
-                  position: "absolute",
-                  bottom: -0,
-                  right: -0,
-                  borderRadius: 8,
-                  px: 3,
-                  py: 1.5,
-                  fontWeight: 600,
-                  boxShadow: 6,
-                  "&:hover": {
-                    transform: "translateY(-2px)",
-                    boxShadow: 8,
-                  },
-                }}
-              >
-                {isSaving ? "Saving..." : "Save to Outfits"}
-              </Button>
+                {/* Close Button */}
+                <IconButton
+                  onClick={onClose}
+                  sx={{
+                    position: "absolute",
+                    top: -8,
+                    right: -8,
+                    bgcolor: "background.paper",
+                    boxShadow: 3,
+                    "&:hover": { bgcolor: "background.paper", transform: "scale(1.1)" },
+                  }}
+                >
+                  <i className="tabler-x" style={{ fontSize: "1.5rem" }} />
+                </IconButton>
+
+                {/* Save Button */}
+                <Button
+                  onClick={handleSaveClick}
+                  variant="contained"
+                  startIcon={<i className="tabler-cloud-upload" />}
+                  sx={{
+                    position: "absolute",
+                    bottom: -0,
+                    right: -0,
+                    borderRadius: 8,
+                    px: 3,
+                    py: 1.5,
+                    fontWeight: 600,
+                    boxShadow: 6,
+                    "&:hover": {
+                      transform: "translateY(-2px)",
+                      boxShadow: 8,
+                    },
+                  }}
+                >
+                  Save to Outfits
+                </Button>
+              </Box>
             </Box>
           </Box>
-        </Box>
-      </DialogContent>
-    </StyledDialog>
+        </DialogContent>
+      </StyledDialog>
+
+      {/* Save Modal */}
+      <Dialog
+        open={showSaveModal}
+        onClose={handleCloseModal}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ pb: 1 }}>
+          Save Outfit
+        </DialogTitle>
+        <Divider />
+        <DialogContent sx={{ pt: 3 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            {/* Outfit Preview */}
+            <Box
+              sx={{
+                position: "relative",
+                width: "100%",
+                paddingTop: "100%",
+                borderRadius: 2,
+                overflow: "hidden",
+                bgcolor: "background.default",
+                mb: 1,
+              }}
+            >
+              <img
+                src={imageUrl}
+                alt="Outfit preview"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+              />
+            </Box>
+
+            {/* Outfit Name Input */}
+            <TextField
+              label="Outfit Name"
+              placeholder="e.g., Casual Friday"
+              value={outfitName}
+              onChange={(e) => setOutfitName(e.target.value)}
+              fullWidth
+              size="small"
+              variant="outlined"
+            />
+
+            {/* Item Summary */}
+            <Box>
+              <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
+                Items ({outfitItemIds.length})
+              </Typography>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                {outfitItems.map((_, idx) => (
+                  <Chip
+                    key={idx}
+                    label={formatCategoryLabel(outfitItemCategories?.[idx]) || `Item ${idx + 1}`}
+                    size="small"
+                    variant="outlined"
+                  />
+                ))}
+              </Box>
+            </Box>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button
+            onClick={handleCloseModal}
+            disabled={isSaving}
+            color="inherit"
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSaveOutfit}
+            disabled={isSaving}
+            variant="contained"
+            startIcon={isSaving ? <CircularProgress size={16} /> : undefined}
+          >
+            {isSaving ? "Saving..." : "Save Outfit"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }
 

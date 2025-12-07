@@ -35,6 +35,21 @@ export interface UserModels {
   modelUrls ?: string[] | null
 }
 
+export interface SaveSuggestionOutfitRequest {
+  userId: number
+  name: string
+  imagePreview: string
+  itemIds: number[]
+}
+
+export interface SaveSuggestionOutfitResponse {
+  message: string
+}
+
+export interface CheckItemRequirementResponse {
+  requirementMet: boolean
+}
+
 
 
 const resolvePresignedUrl = (raw?: { url?: string; presignedUrl?: string; src?: string }): string | null => {
@@ -162,6 +177,24 @@ export const outfitSuggestService = {
     if (!raw?.success) {
       throw new Error(raw?.message || 'Failed to set default model')
     }
+  },
+
+  saveOutfitFromSuggestion: async (request: SaveSuggestionOutfitRequest): Promise<SaveSuggestionOutfitResponse> => {
+    const response = await ClientApi.post<SaveSuggestionOutfitResponse>('/OutfitSuggest/save-from-suggestion', request)
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to save outfit from suggestion')
+    }
+    return raw.data
+  },
+
+  checkItemCreatedRequirement: async (): Promise<CheckItemRequirementResponse> => {
+    const response = await ClientApi.get<CheckItemRequirementResponse>('/OutfitSuggest/checkItemCreatedRequirement')
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to check item requirement')
+    }
+    return raw.data
   },
 
     

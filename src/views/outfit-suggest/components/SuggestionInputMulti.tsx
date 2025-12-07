@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { TryOnResults } from "./TryOnResults";
 import { useSuggestMulti } from "../hooks/useSuggestMulti";
 import type { SuggestTask } from "../hooks/useSuggestMulti";
+import { outfitSuggestService } from "@/services/outfit-suggest.service";
+import { showErrorToast } from "@/services/toast.service";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
@@ -90,7 +92,8 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const [input, setInput] = React.useState("");
   const [isModelPanelOpen, setIsModelPanelOpen] = React.useState(false);
   const [confirmDialog, setConfirmDialog] = React.useState<{ open: boolean; url: string; fileName: string } | null>(null);
-  const isSubmitting = tasks.some((t) => t.isLoading);
+  const [isCheckingRequirement, setIsCheckingRequirement] = React.useState(false);
+  const isSubmitting = tasks.some((t) => t.isLoading) || isCheckingRequirement;
   const hasTasks = tasks.length > 0;
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
@@ -127,14 +130,33 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
     if (input.trim()) {
-      handleSend(input);
-      if (tasks.length > 0) {
-        clearTasks();
+      // Check item requirement before sending suggestion
+      setIsCheckingRequirement(true);
+      try {
+        const requirement = await outfitSuggestService.checkItemCreatedRequirement();
+        
+        if (!requirement.requirementMet) {
+          showErrorToast("Insufficient items in wardrobe. You need at least 10 items to generate outfit suggestions.");
+          setIsCheckingRequirement(false);
+          return;
+        }
+
+        // Requirement met, proceed with sending suggestion
+        await handleSend(input);
+        if (tasks.length > 0) {
+          clearTasks();
+        }
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Failed to check wardrobe requirement";
+        showErrorToast(errorMessage);
+        console.error("Error checking item requirement:", error);
+      } finally {
+        setIsCheckingRequirement(false);
       }
     }
   };

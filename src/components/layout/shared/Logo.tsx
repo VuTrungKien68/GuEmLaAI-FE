@@ -67,17 +67,11 @@ const Logo = ({ color }: { color?: CSSProperties['color'] }) => {
 
   return (
     <div className='flex items-center'>
-      {/* <VuexyLogo className='text-2xl text-primary' /> */}
-      <LogoText
-        color={color}
-        ref={logoTextRef}
-        isHovered={isHovered}
-        isCollapsed={layout === 'collapsed'}
-        transitionDuration={transitionDuration}
-        isBreakpointReached={isBreakpointReached}
-      >
-        {themeConfig.templateName}
-      </LogoText>
+      <img 
+        src={(layout === 'collapsed' && !isHovered) ? '/logo-page.png' : '/logo.png'} 
+        alt="GuEmLaAi Logo" 
+        className={layout === 'collapsed' && !isHovered ? 'h-8 w-auto' : 'h-8 w-auto'}
+      />
     </div>
   )
 }

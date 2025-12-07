@@ -11,7 +11,7 @@ import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import Collapse from '@mui/material/Collapse'
 import { AnimatePresence, motion } from 'framer-motion'
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import type { ItemTemplate } from '../types'
 import { POSE_LABEL_KEY_MAP } from '../constants'
 import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon, Trash2Icon } from './icons'
@@ -46,6 +46,8 @@ interface CanvasDisplayProps {
   onAddModel?: () => void
   onDeleteModel?: (model: ModelImage) => void
   selectedModelId?: number | null
+  showModelPanel?: boolean
+  onModelPanelChange?: (isOpen: boolean) => void
 }
 
 const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
@@ -68,13 +70,26 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   onModelSelect,
   onAddModel,
   onDeleteModel,
-  selectedModelId
+  selectedModelId,
+  showModelPanel = false,
+  onModelPanelChange
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false)
-  const [isModelPanelOpen, setIsModelPanelOpen] = useState(false)
+  const [isModelPanelOpen, setIsModelPanelOpen] = useState(showModelPanel)
+
+  // Sync external showModelPanel prop with internal state
+  useEffect(() => {
+    setIsModelPanelOpen(showModelPanel)
+  }, [showModelPanel])
+
+  // Notify parent when panel state changes
+  const handleModelPanelToggle = useCallback((newState: boolean) => {
+    setIsModelPanelOpen(newState)
+    onModelPanelChange?.(newState)
+  }, [onModelPanelChange])
 
   const getPoseLabel = useCallback(
     (pose: string) => {
@@ -217,7 +232,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
           )}
 
           <Button
-            onClick={() => setIsModelPanelOpen(!isModelPanelOpen)}
+            onClick={() => handleModelPanelToggle(!isModelPanelOpen)}
             variant={isModelPanelOpen ? 'contained' : 'outlined'}
             sx={{
               bgcolor: isModelPanelOpen ? 'primary.main' : isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',

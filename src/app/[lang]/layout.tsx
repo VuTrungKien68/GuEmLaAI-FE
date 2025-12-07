@@ -12,9 +12,9 @@ import Customizer from '@/@core/components/customizer'
 import AppReactToastify from '@/@core/components/toast'
 
 export const metadata = {
-  title: 'Healmate - Người bạn đồng hành sức khỏe của bạn',
+  title: 'GuEmLaAi - Phối đồ thời gian bằng AI',
   description:
-    'Healmate giúp bạn quản lý sức khỏe toàn diện với các tính năng gợi ý thực đơn cá nhân hóa, thư viện video tập luyện, theo dõi giấc ngủ và nhiều hơn nữa.',
+    'GuEmLaAi giúp bạn phối đồ thời trang một cách thông minh và nhanh chóng bằng trí tuệ nhân tạo.',
   icons: {
     icon: '/images/logo/logo-page.png',
     shortcut: '/images/logo/logo-page.png',

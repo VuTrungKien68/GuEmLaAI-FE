@@ -272,9 +272,9 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                     whiteSpace: 'nowrap',
                     flex: 1
                   }}
-                  title={item.categoryName || `Item #${item.id}`}
+                  title={item.comment || item.categoryName || `Item #${item.id}`}
                 >
-                  {item.categoryName || `Item #${item.id}`}
+                  {item.comment || item.categoryName || `Item #${item.id}`}
                 </Typography>
               </Box>
               {onRemovePendingGarment && (

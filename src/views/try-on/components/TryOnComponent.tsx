@@ -46,8 +46,9 @@ const DAILY_LIMITS = {
   MODEL_PICTURES: 40
 }
 
-const MIN_LAYERS_TO_SAVE = 2
+const MIN_LAYERS_TO_SAVE = 2 //Model + at least 1 garment
 const MAX_PENDING_GARMENTS = 4
+const MAX_OUTFIT_STACK_LAYERS = 9 // Model + 8 garments in total
 const SEASON_DATA: string[] = (itemData as { seasons?: string[] })?.seasons ?? ['Spring', 'Summer', 'Autumn', 'Winter']
 
 const getAccessToken = (): string | null => {
@@ -130,6 +131,9 @@ const TryOnComponent: React.FC = () => {
   const [pendingDeleteModel, setPendingDeleteModel] = useState<ModelImage | null>(null)
   const [isDeletingModel, setIsDeletingModel] = useState(false)
   const [showStartOverWarning, setShowStartOverWarning] = useState(false)
+  const [showHistorySelectionWarning, setShowHistorySelectionWarning] = useState(false)
+  const [pendingHistorySelection, setPendingHistorySelection] = useState<HistoryBoardImage | null>(null)
+  const [showModelPanel, setShowModelPanel] = useState(false)
   const activeOutfitLayers = useMemo(
     () => outfitHistory.slice(0, currentOutfitIndex + 1),
     [outfitHistory, currentOutfitIndex]
@@ -303,9 +307,21 @@ const TryOnComponent: React.FC = () => {
 
   // Handler for adding a new model (opens file picker or webcam)
   const handleAddModel = useCallback(() => {
-    console.log('➕ [TryOnComponent] Add model clicked - opening StartScreen')
+    console.log('➕ [TryOnComponent] Add model clicked')
+    
+    // Check if there are existing model images in the gallery
+    if (modelImages.length > 0) {
+      console.log('📸 Model gallery has', modelImages.length, 'images - opening Model Panel')
+      // Open the model panel instead of showing StartScreen
+      // We need to find the ref or state to open the model panel
+      // For now, we'll dispatch an event or use a custom state
+      setShowModelPanel(true)
+      return
+    }
+    
+    console.log('📸 No models in gallery - opening StartScreen')
     setShowStartScreen(true)
-  }, [])
+  }, [modelImages.length])
 
   // Handler for when model is finalized from StartScreen (after upload + enhancement)
   // This closes the StartScreen and refreshes the model gallery
@@ -378,6 +394,38 @@ const TryOnComponent: React.FC = () => {
     }
   }, [user?.id, fetchHistory])
 
+  // Handler for history image selection with confirmation
+  const handleHistoryImageClick = useCallback((image: HistoryBoardImage) => {
+    // Check if pose gallery contains images
+    if (generatedPoseImages.length > 0) {
+      // Show confirmation modal
+      setPendingHistorySelection(image)
+      setShowHistorySelectionWarning(true)
+      return
+    }
+
+    // No pose images to clear, proceed directly
+    void fetchAssociatedItems(image.id, image.url)
+  }, [generatedPoseImages.length])
+
+  // Confirm history selection and load items
+  const handleConfirmHistorySelection = useCallback(() => {
+    if (pendingHistorySelection) {
+      // Clear pose gallery to make room for future pose variation generation
+      setGeneratedPoseImages([])
+      setPoseImageFileNames([])
+      void fetchAssociatedItems(pendingHistorySelection.id, pendingHistorySelection.url)
+    }
+    setShowHistorySelectionWarning(false)
+    setPendingHistorySelection(null)
+  }, [pendingHistorySelection])
+
+  // Cancel history selection
+  const handleCancelHistorySelection = useCallback(() => {
+    setShowHistorySelectionWarning(false)
+    setPendingHistorySelection(null)
+  }, [])
+
   const fetchAssociatedItems = useCallback(async (historyId: number, previewUrl: string) => {
     setIsLoadingItems(true)
     try {
@@ -426,6 +474,21 @@ const TryOnComponent: React.FC = () => {
       
       setCurrentOutfitIndex(itemLayers.length)
       setCurrentPoseIndex(0)
+      
+      // Debug: Log items displayed in outfit stack after selecting history image
+      console.log('🎯 [fetchAssociatedItems] Selected image from history - Outfit stack updated:')
+      console.log('  Total layers:', itemLayers.length + 1)
+      console.log('  Base model:', {
+        url: previewUrl.substring(0, 100) + '...',
+        fileName: extractedFileName
+      })
+      itemLayers.forEach((layer, idx) => {
+        console.log(`  Layer ${idx + 1}:`, {
+          id: layer.garment?.id,
+          name: layer.garment?.name,
+          url: layer.garment?.url.substring(0, 100) + '...'
+        })
+      })
       
       console.log('✅ modelFileName updated in state:', extractedFileName)
     } catch (err) {
@@ -561,13 +624,18 @@ const TryOnComponent: React.FC = () => {
         if (prev.some(g => g.id === item.id)) {
           return prev.filter(g => g.id !== item.id)
         }
-        if (prev.length >= MAX_PENDING_GARMENTS) {
+        // Check if we can add more layers considering the total outfit stack limit
+        // Current outfit layers: outfitHistory.length
+        // Pending items to be added: prev.length + 1 (new item)
+        // Total would be: outfitHistory.length + prev.length + 1
+        const totalIfAdded = outfitHistory.length + prev.length + 1
+        if (totalIfAdded > MAX_OUTFIT_STACK_LAYERS || prev.length >= MAX_PENDING_GARMENTS) {
           return prev
         }
         return [...prev, item]
       })
     },
-    [t]
+    [t, outfitHistory.length]
   )
 
   const handleRemovePendingGarment = useCallback((itemId: number) => {
@@ -638,15 +706,50 @@ const TryOnComponent: React.FC = () => {
 
       const allFileNames = [modelFileName, ...garmentFileNames]
 
+      // Build OutfitStackItems: all item filenames currently in outfit stack (excluding base model)
+      // Includes: previously associated items from history + newly added pending garments
+      const outfitStackItemFilenames: string[] = []
+      
+      // Add filenames from existing outfit layers (associated items from history)
+      for (let i = 1; i <= currentOutfitIndex; i++) {
+        const layer = outfitHistory[i]
+        if (layer?.garment?.url) {
+          const fileName = layer.garment.url.split('/').pop()?.split('?')[0]
+          if (fileName) {
+            outfitStackItemFilenames.push(fileName)
+          }
+        }
+      }
+      
+      // Add filenames from newly added pending garments
+      if (selectedOutfit) {
+        const outfitFileName = selectedOutfit.imageUrl?.split('/').pop()?.split('?')[0]
+        if (outfitFileName) {
+          outfitStackItemFilenames.push(outfitFileName)
+        }
+      } else {
+        pendingGarments.forEach(item => {
+          const itemFileName = item.imageUrl?.split('/').pop()?.split('?')[0]
+          if (itemFileName) {
+            outfitStackItemFilenames.push(itemFileName)
+          }
+        })
+      }
+
       const clothingItemIdsPayload =
         !selectedOutfit && pendingGarments.length ? pendingGarments.map(item => item.id) : undefined
 
-      // Debug: Log clothing item IDs
-      console.log('🔍 DEBUG geminiTryOn - ClothingItemIds Info:')
+      // Debug: Log clothing item IDs and outfit stack items
+      console.log('🔍 DEBUG geminiTryOn - ClothingItemIds & OutfitStack Info:')
       console.log('  selectedOutfit:', selectedOutfit ? `${selectedOutfit.name} (ID: ${selectedOutfit.id})` : 'None')
       console.log('  pendingGarments.length:', pendingGarments.length)
       console.log('  clothingItemIdsPayload:', clothingItemIdsPayload)
-      console.log('  clothingItemIdsPayload type:', typeof clothingItemIdsPayload)
+      console.log('  outfitStackItemFilenames:', outfitStackItemFilenames)
+      console.log('  outfitHistory layers (excluding base):')
+      for (let i = 1; i <= currentOutfitIndex; i++) {
+        const layer = outfitHistory[i]
+        console.log(`    Layer ${i}: ${layer?.garment?.name || 'Unknown'} - URL: ${layer?.garment?.url?.substring(0, 80)}...`)
+      }
       if (clothingItemIdsPayload) {
         console.log('  clothingItemIdsPayload.length:', clothingItemIdsPayload.length)
         console.log('  clothingItemIdsPayload values:', clothingItemIdsPayload.map((id, idx) => `  [${idx}]: ${id} (type: ${typeof id})`).join('\n'))
@@ -656,6 +759,7 @@ const TryOnComponent: React.FC = () => {
       const response = await workshopService.geminiTryOn(
         {
           Images: allFileNames,
+          ...(outfitStackItemFilenames.length > 0 ? { OutfitStackItems: outfitStackItemFilenames } : {}),
           ...(clothingItemIdsPayload && clothingItemIdsPayload.length
             ? { clothingItemIds: clothingItemIdsPayload }
             : {})
@@ -710,10 +814,19 @@ const TryOnComponent: React.FC = () => {
 
       setOutfitHistory(prev => {
         const trimmed = prev.slice(0, currentOutfitIndex + 1)
-        return [...trimmed, ...newLayers]
+        const updated = [...trimmed, ...newLayers]
+        // Limit outfit stack to max 8 layers
+        if (updated.length > MAX_OUTFIT_STACK_LAYERS) {
+          return updated.slice(0, MAX_OUTFIT_STACK_LAYERS)
+        }
+        return updated
       })
 
-      setCurrentOutfitIndex(prev => prev + (selectedOutfit ? 1 : pendingGarments.length))
+      setCurrentOutfitIndex(prev => {
+        const newIndex = prev + (selectedOutfit ? 1 : pendingGarments.length)
+        // Ensure current index doesn't exceed max layers - 1
+        return Math.min(newIndex, MAX_OUTFIT_STACK_LAYERS - 1)
+      })
       setPendingGarments([])
       setSelectedOutfit(null)
     } catch (err) {
@@ -1051,6 +1164,8 @@ const TryOnComponent: React.FC = () => {
               onAddModel={handleAddModel}
               onDeleteModel={handleDeleteModel}
               selectedModelId={selectedModelIndex}
+              showModelPanel={showModelPanel}
+              onModelPanelChange={setShowModelPanel}
             />
           </Box>
 
@@ -1476,7 +1591,7 @@ const TryOnComponent: React.FC = () => {
         onRefresh={fetchHistory}
         onImageClick={image => {
           setIsHistoryModalOpen(false)
-          void fetchAssociatedItems(image.id, image.url)
+          handleHistoryImageClick(image)
         }}
       />
 
@@ -1543,8 +1658,8 @@ const TryOnComponent: React.FC = () => {
         isLoading={isLoadingHistory}
         onRefresh={fetchHistory}
         onImageClick={image => {
-          void fetchAssociatedItems(image.id, image.url)
           setIsHistoryModalOpen(false)
+          handleHistoryImageClick(image)
         }}
       />
 
@@ -1606,6 +1721,7 @@ const TryOnComponent: React.FC = () => {
       </Dialog>
 
       {/* Generate Warning Modal - shown when pose images exist */}
+      {/* Generate Warning Modal */}
       <Dialog
         open={showGenerateWarning}
         onClose={handleCancelGenerate}
@@ -1626,6 +1742,31 @@ const TryOnComponent: React.FC = () => {
           </Button>
           <Button onClick={handleConfirmGenerate} variant='contained' color='primary'>
             {t('tryOn.generateWarning.confirm') || 'Generate'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* History Selection Warning Modal */}
+      <Dialog
+        open={showHistorySelectionWarning}
+        onClose={handleCancelHistorySelection}
+        maxWidth='xs'
+        fullWidth
+      >
+        <DialogTitle component='div' sx={{ pb: 1 }}>
+          {t('tryOn.historyWarning.title') || 'Load History Outfit?'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant='body2' color='text.secondary'>
+            {t('tryOn.historyWarning.message') || 'Your Pose Gallery contains generated pose images. Loading this history outfit will clear all pose images to make room for future pose variation generation. This action cannot be undone.'}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelHistorySelection} color='inherit'>
+            {t('common.cancel') || 'Cancel'}
+          </Button>
+          <Button onClick={handleConfirmHistorySelection} variant='contained' color='primary'>
+            {t('tryOn.historyWarning.confirm') || 'Load'}
           </Button>
         </DialogActions>
       </Dialog>

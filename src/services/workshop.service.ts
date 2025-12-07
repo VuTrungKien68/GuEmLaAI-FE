@@ -5,6 +5,7 @@ export interface GeminiTryOnRequest {
   Images: string[] // Array of filenames: [modelFileName, garment1FileName, garment2FileName, ...] or [modelFileName, outfitFileName]
   Prompt?: string
   PoseInstruction?: string
+  OutfitStackItems?: string[] // Array of all item filenames currently in outfit stack (both associated and newly added)
 }
 
 export interface TryOnResponse {
@@ -37,6 +38,11 @@ class WorkshopService {
    */
   async geminiTryOn(data: GeminiTryOnRequest, endpoint: string = '/Workshop/multiTryOn'): Promise<TryOnResponse> {
     console.log('🎬 WorkshopService.geminiTryOn called with:')
+    console.log('  Endpoint:', endpoint)
+    console.log('  Data:', JSON.stringify(data, null, 2))
+    console.log('  Images:', data.Images)
+    console.log('  OutfitStackItems:', data.OutfitStackItems)
+    console.log('  clothingItemIds:', (data as any).clothingItemIds)
     const response = await ClientApi.post<TryOnResponse>(endpoint, data)
 
     return response.getRaw().data

@@ -14,7 +14,7 @@ import Divider from '@mui/material/Divider'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { useForm, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Locale } from '@configs/i18n'
 import CustomTextField from '@core/components/mui/TextField'
@@ -74,7 +74,7 @@ const RegisterV1 = () => {
   const registerSchema = z
     .object({
       email: z.string().min(1, t('auth.validation.emailRequired')).email(t('auth.validation.emailInvalid')),
-      username: z.string().min(1, t('auth.validation.usernameRequired')).min(3, t('auth.validation.usernameMin')),
+      username: z.string().min(1, t('auth.validation.usernameRequired')).min(6, t('auth.validation.usernameMin').replace('{min}', '6')),
       password: z.string().min(1, t('auth.validation.passwordRequired')).min(8, t('auth.validation.passwordMin').replace('{min}', '8')),
       confirmPassword: z.string().min(1, t('auth.validation.confirmPasswordRequired'))
     })
@@ -102,9 +102,12 @@ const RegisterV1 = () => {
     handleSubmit,
     watch,
     setError,
+    setFocus,
     formState: { errors }
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: {
       email: '',
       username: '',
@@ -113,8 +116,24 @@ const RegisterV1 = () => {
     }
   })
 
+  const email = watch('email') || ''
+  const username = watch('username') || ''
   const password = watch('password') || ''
   const confirmPassword = watch('confirmPassword') || ''
+
+  const meetsPasswordRules =
+    password.length >= 8 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+
+  const isFormReady =
+    username.trim().length >= 6 &&
+    email.trim().length > 0 &&
+    meetsPasswordRules &&
+    confirmPassword.length > 0 &&
+    password === confirmPassword
 
   const isPasswordMatch = password === confirmPassword && confirmPassword.length > 0
 
@@ -124,20 +143,17 @@ const RegisterV1 = () => {
   const onSubmit = async (data: RegisterFormValues) => {
     setFormError(null)
 
-    const meetsPasswordRules =
-      data.password.length >= 8 &&
-      /[A-Z]/.test(data.password) &&
-      /[a-z]/.test(data.password) &&
-      /[0-9]/.test(data.password) &&
-      /[^A-Za-z0-9]/.test(data.password)
-
     if (!meetsPasswordRules) {
-      setError('password', { message: t('auth.register.passwordRequirementInline') })
+      setError('password', { message: t('auth.register.passwordRequirementInline').replace('{min}', '8') })
+      setFocus('password')
+      setFormError(t('auth.register.passwordRequirementInline').replace('{min}', '8'))
       return
     }
 
     if (!isPasswordMatch) {
       setError('confirmPassword', { message: t('auth.validation.passwordMismatch') })
+      setFocus('confirmPassword')
+      setFormError(t('auth.validation.passwordMismatch'))
       return
     }
 
@@ -181,6 +197,16 @@ const RegisterV1 = () => {
       showErrorToast(fallbackError)
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const onInvalid = (invalidErrors: FieldErrors<RegisterFormValues>) => {
+    const firstField = Object.keys(invalidErrors)[0] as keyof RegisterFormValues | undefined
+
+    if (firstField) {
+      setFocus(firstField)
+      const message = invalidErrors[firstField]?.message
+      setFormError(typeof message === 'string' ? message : t('auth.register.errorGeneric'))
     }
   }
 
@@ -304,7 +330,7 @@ const RegisterV1 = () => {
               </Alert>
             )}
 
-            <form autoComplete='off' onSubmit={handleSubmit(onSubmit)} className='flex flex-col gap-6'>
+            <form autoComplete='off' onSubmit={handleSubmit(onSubmit, onInvalid)} className='flex flex-col gap-6'>
               {/* Email Input */}
               <CustomTextField
                 autoFocus
@@ -331,7 +357,12 @@ const RegisterV1 = () => {
                 label={t('auth.register.username')}
                 placeholder={t('auth.register.usernamePlaceholder')}
                 error={!!errors.username}
-                helperText={errors.username?.message}
+                helperText={
+                  errors.username?.message ||
+                  (username && username.trim().length < 6
+                    ? t('auth.validation.usernameMin').replace('{min}', '6')
+                    : undefined)
+                }
                 {...register('username')}
                 slotProps={{
                   input: {
@@ -349,14 +380,14 @@ const RegisterV1 = () => {
                 <CustomTextField
                   fullWidth
                   label={t('auth.register.password')}
-                  placeholder={t('auth.register.passwordPlaceholder')}
-                  type={isPasswordShown ? 'text' : 'password'}
-                  error={!!errors.password}
-                  helperText={errors.password?.message}
-                  {...register('password')}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
+                placeholder={t('auth.register.passwordPlaceholder')}
+                type={isPasswordShown ? 'text' : 'password'}
+                error={!!errors.password}
+                helperText={undefined}
+                {...register('password')}
+                slotProps={{
+                  input: {
+                    startAdornment: (
                         <InputAdornment position='start'>
                           <i className='tabler-lock' style={{ color: 'var(--mui-palette-text-disabled)' }}></i>
                         </InputAdornment>
@@ -392,7 +423,7 @@ const RegisterV1 = () => {
                       {t('auth.register.passwordRequirements')}
                     </Typography>
                     <Box component='ul' sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                      <PasswordRule valid={password.length >= 8} text={t('auth.register.passwordRequirementMin')} />
+                      <PasswordRule valid={password.length >= 8} text={t('auth.register.passwordRequirementMin').replace('{min}', '8')} />
                       <PasswordRule valid={/[A-Z]/.test(password)} text={t('auth.register.passwordRequirementUpper')} />
                       <PasswordRule valid={/[a-z]/.test(password)} text={t('auth.register.passwordRequirementLower')} />
                       <PasswordRule valid={/[0-9]/.test(password)} text={t('auth.register.passwordRequirementNumber')} />
@@ -407,12 +438,12 @@ const RegisterV1 = () => {
                 <CustomTextField
                   fullWidth
                   label={t('auth.register.confirmPassword')}
-                  placeholder={t('auth.register.confirmPasswordPlaceholder')}
-                  type={isConfirmPasswordShown ? 'text' : 'password'}
-                  error={!!errors.confirmPassword}
-                  helperText={errors.confirmPassword?.message}
-                  {...register('confirmPassword')}
-                  slotProps={{
+                placeholder={t('auth.register.confirmPasswordPlaceholder')}
+                type={isConfirmPasswordShown ? 'text' : 'password'}
+                error={!!errors.confirmPassword}
+                helperText={undefined}
+                {...register('confirmPassword')}
+                slotProps={{
                     input: {
                       startAdornment: (
                         <InputAdornment position='start'>
@@ -458,7 +489,7 @@ const RegisterV1 = () => {
                 fullWidth
                 variant='contained'
                 type='submit'
-                disabled={isLoading || isGoogleLoading}
+                disabled={isLoading || isGoogleLoading || !isFormReady}
                 sx={{
                   py: 1.5,
                   background: 'linear-gradient(135deg, var(--mui-palette-primary-main) 0%, var(--mui-palette-error-main) 100%)',

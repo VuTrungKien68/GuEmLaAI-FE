@@ -50,16 +50,11 @@ export default function LandingPage() {
                         love.
                       </p>
                       <span className='text-sm items-center box-border caret-transparent flex flex-col justify-center leading-5 gap-y-4 w-full mb-10 md:text-base md:leading-6 md:mb-16'>
-                        <button className='text-lg font-medium items-center bg-white caret-transparent gap-x-3 flex leading-7 text-center text-nowrap px-8 py-6 rounded-full md:text-xl'>
-                          <img
-                            src='https://c.animaapp.com/mix0f2mjLv0JBv/assets/icon-2.svg'
-                            alt='Icon'
-                            className='text-lg box-border caret-transparent h-8 text-nowrap w-8 md:text-xl'
-                          />
-                          Download App
-                        </button>
-                        <button className='text-white text-lg font-medium bg-transparent caret-transparent block leading-7 text-center px-8 py-6 rounded-full border-solid border-white md:text-xl'>
+                        <button className='text-lg font-medium items-center bg-white caret-transparent gap-x-3 flex leading-7 text-center text-nowrap px-14 py-6 rounded-full md:text-xl text-black'>
                           Sign in
+                        </button>
+                        <button className='text-white text-lg font-medium bg-transparent caret-transparent block leading-7 text-center px-8 py-6 rounded-full border-solid border-2 border-white md:text-xl'>
+                          Sign up
                         </button>
                       </span>
                     </div>

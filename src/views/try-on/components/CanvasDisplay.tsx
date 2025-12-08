@@ -626,169 +626,167 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         </AnimatePresence>
       </Box>
 
-      {/* Pose menu - chỉ hiển thị khi có kết quả hoặc khi Intro.js đang chạy */}
-      {(displayImageUrl && !isLoading && showPoseMenu) || isIntroActive ? (
+      {/* Pose menu - luôn render để Intro.js có thể highlight */}
+      <Box
+        className='pose-menu'
+        sx={{
+          position: 'absolute',
+          bottom: 24,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 30,
+          opacity: isIntroActive || (displayImageUrl && !isLoading && showPoseMenu) ? 1 : 0,
+          transition: 'opacity 0.3s ease',
+          visibility: 'visible',
+          pointerEvents: isIntroActive || (displayImageUrl && !isLoading && showPoseMenu) ? 'auto' : 'none',
+          '&:hover': {
+            opacity: 1
+          }
+        }}
+        onMouseEnter={() => {
+          if (displayImageUrl && !isLoading && showPoseMenu) {
+            setIsPoseMenuOpen(true)
+          }
+        }}
+        onMouseLeave={() => {
+          if (displayImageUrl && !isLoading && showPoseMenu) {
+            setIsPoseMenuOpen(false)
+          }
+        }}
+      >
+        <AnimatePresence>
+          {isPoseMenuOpen && displayImageUrl && !isLoading && showPoseMenu && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.95 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              style={{
+                position: 'absolute',
+                bottom: '100%',
+                marginBottom: 12,
+                width: 256,
+                borderRadius: 8,
+                border: isDark ? '1px solid rgba(148,163,184,0.5)' : '1px solid rgba(0,0,0,0.12)',
+                background: isDark ? 'rgba(15,23,42,0.96)' : 'rgba(255,255,255,0.92)',
+                backdropFilter: 'blur(16px)',
+                padding: 8
+              }}
+            >
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+                {poseInstructions.map((pose, index) => (
+                  <Button
+                    key={pose}
+                    onClick={() => onSelectPose(index)}
+                    disabled={isLoading || index === currentPoseIndex}
+                    variant={index === currentPoseIndex ? 'contained' : 'text'}
+                    size='small'
+                    sx={{
+                      width: '100%',
+                      borderRadius: 1,
+                      textAlign: 'left',
+                      justifyContent: 'flex-start',
+                      fontSize: '0.875rem',
+                      fontWeight: index === currentPoseIndex ? 700 : 500,
+                      color: index === currentPoseIndex ? 'white' : 'text.primary',
+                      bgcolor: index === currentPoseIndex ? 'primary.main' : 'transparent',
+                      '&:hover': {
+                        bgcolor: index === currentPoseIndex ? 'primary.dark' : 'action.hover'
+                      },
+                      '&.Mui-disabled': {
+                        opacity: 0.5,
+                        cursor: 'not-allowed'
+                      }
+                    }}
+                  >
+                    {getPoseLabel(pose)}
+                  </Button>
+                ))}
+              </Box>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <Box
-          className='pose-menu'
+          id='intro-pose-selector'
           sx={{
-            position: 'absolute',
-            bottom: 24,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 30,
-            opacity: displayImageUrl && !isLoading && showPoseMenu ? 0 : 1,
-            transition: 'opacity 0.3s ease',
-            visibility: 'visible',
-            pointerEvents: displayImageUrl && !isLoading && showPoseMenu ? 'auto' : 'none',
-            '&:hover': {
-              opacity: displayImageUrl && !isLoading && showPoseMenu ? 1 : 1
-            }
-          }}
-          onMouseEnter={() => {
-            if (displayImageUrl && !isLoading && showPoseMenu) {
-              setIsPoseMenuOpen(true)
-            }
-          }}
-          onMouseLeave={() => {
-            if (displayImageUrl && !isLoading && showPoseMenu) {
-              setIsPoseMenuOpen(false)
-            }
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: isDark ? 'rgba(148,163,184,0.6)' : 'divider',
+            bgcolor: isDark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.85)',
+            backdropFilter: 'blur(10px)',
+            p: 1,
+            minWidth: 280,
+            minHeight: 40,
+            opacity: isIntroActive || (displayImageUrl && !isLoading && showPoseMenu) ? 1 : 0.5,
+            visibility: 'visible'
           }}
         >
-          <AnimatePresence>
-            {isPoseMenuOpen && displayImageUrl && !isLoading && showPoseMenu && (
-              <motion.div
-                initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                style={{
-                  position: 'absolute',
-                  bottom: '100%',
-                  marginBottom: 12,
-                  width: 256,
-                  borderRadius: 8,
-                  border: isDark ? '1px solid rgba(148,163,184,0.5)' : '1px solid rgba(0,0,0,0.12)',
-                  background: isDark ? 'rgba(15,23,42,0.96)' : 'rgba(255,255,255,0.92)',
-                  backdropFilter: 'blur(16px)',
-                  padding: 8
-                }}
-              >
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-                  {poseInstructions.map((pose, index) => (
-                    <Button
-                      key={pose}
-                      onClick={() => onSelectPose(index)}
-                      disabled={isLoading || index === currentPoseIndex}
-                      variant={index === currentPoseIndex ? 'contained' : 'text'}
-                      size='small'
-                      sx={{
-                        width: '100%',
-                        borderRadius: 1,
-                        textAlign: 'left',
-                        justifyContent: 'flex-start',
-                        fontSize: '0.875rem',
-                        fontWeight: index === currentPoseIndex ? 700 : 500,
-                        color: index === currentPoseIndex ? 'white' : 'text.primary',
-                        bgcolor: index === currentPoseIndex ? 'primary.main' : 'transparent',
-                        '&:hover': {
-                          bgcolor: index === currentPoseIndex ? 'primary.dark' : 'action.hover'
-                        },
-                        '&.Mui-disabled': {
-                          opacity: 0.5,
-                          cursor: 'not-allowed'
-                        }
-                      }}
-                    >
-                      {getPoseLabel(pose)}
-                    </Button>
-                  ))}
-                </Box>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <Box
-            id='intro-pose-selector'
+          <IconButton
+            onClick={handlePreviousPose}
+            disabled={isLoading}
+            size='small'
             sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
               borderRadius: 2,
-              border: '1px solid',
-              borderColor: isDark ? 'rgba(148,163,184,0.6)' : 'divider',
-              bgcolor: isDark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.85)',
-              backdropFilter: 'blur(10px)',
-              p: 1,
-              minWidth: 280,
-              minHeight: 40,
-              opacity: displayImageUrl && !isLoading && showPoseMenu ? 1 : 0.5,
-              visibility: 'visible'
-            }}
-          >
-            <IconButton
-              onClick={handlePreviousPose}
-              disabled={isLoading}
-              size='small'
-              sx={{
-                borderRadius: 2,
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.8)'
-                },
-                '&:active': {
-                  transform: 'scale(0.9)'
-                },
-                '&.Mui-disabled': {
-                  opacity: 0.5
-                }
-              }}
-              aria-label={t('tryOn.canvas.previousPose')}
-            >
-              <ChevronLeftIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
-            </IconButton>
-            <Typography
-              variant='body2'
-              sx={{
-                width: 192,
-                textAlign: 'center',
-                fontWeight: 600,
-                color: 'text.primary',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
-              title={
-                displayImageUrl
-                  ? getPoseLabel(poseInstructions[currentPoseIndex])
-                  : t('tryOn.canvas.changePose') || 'Đổi tư thế'
+              '&:hover': {
+                bgcolor: 'rgba(255,255,255,0.8)'
+              },
+              '&:active': {
+                transform: 'scale(0.9)'
+              },
+              '&.Mui-disabled': {
+                opacity: 0.5
               }
-            >
-              {displayImageUrl
+            }}
+            aria-label={t('tryOn.canvas.previousPose')}
+          >
+            <ChevronLeftIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
+          </IconButton>
+          <Typography
+            variant='body2'
+            sx={{
+              width: 192,
+              textAlign: 'center',
+              fontWeight: 600,
+              color: 'text.primary',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+            title={
+              displayImageUrl
                 ? getPoseLabel(poseInstructions[currentPoseIndex])
-                : t('tryOn.canvas.changePose') || 'Đổi tư thế'}
-            </Typography>
-            <IconButton
-              onClick={handleNextPose}
-              disabled={isLoading || !displayImageUrl}
-              size='small'
-              sx={{
-                borderRadius: 2,
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.8)'
-                },
-                '&:active': {
-                  transform: 'scale(0.9)'
-                },
-                '&.Mui-disabled': {
-                  opacity: 0.5
-                }
-              }}
-              aria-label={t('tryOn.canvas.nextPose')}
-            >
-              <ChevronRightIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
-            </IconButton>
-          </Box>
+                : t('tryOn.canvas.changePose') || 'Đổi tư thế'
+            }
+          >
+            {displayImageUrl
+              ? getPoseLabel(poseInstructions[currentPoseIndex])
+              : t('tryOn.canvas.changePose') || 'Đổi tư thế'}
+          </Typography>
+          <IconButton
+            onClick={handleNextPose}
+            disabled={isLoading || !displayImageUrl}
+            size='small'
+            sx={{
+              borderRadius: 2,
+              '&:hover': {
+                bgcolor: 'rgba(255,255,255,0.8)'
+              },
+              '&:active': {
+                transform: 'scale(0.9)'
+              },
+              '&.Mui-disabled': {
+                opacity: 0.5
+              }
+            }}
+            aria-label={t('tryOn.canvas.nextPose')}
+          >
+            <ChevronRightIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
+          </IconButton>
         </Box>
-      ) : null}
+      </Box>
     </Box>
   )
 }

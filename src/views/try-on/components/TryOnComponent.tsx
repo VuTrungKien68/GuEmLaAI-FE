@@ -1224,6 +1224,7 @@ const TryOnComponent: React.FC = () => {
               {/* Action Buttons - Generate & Save */}
               <Box sx={{ mb: 2, flexShrink: 0, display: 'flex', gap: 1 }}>
                 <Button
+                  id='intro-save-button'
                   variant='outlined'
                   onClick={() => setShowSaveModal(true)}
                   disabled={!currentHistoryBoardId}
@@ -1801,6 +1802,7 @@ const TryOnComponent: React.FC = () => {
           // Bước 3: highlight khung add model nếu chưa có kết quả, hoặc highlight hình ảnh kết quả nếu đã có
           const hasResult = Boolean(displayImageUrl)
           const resultImage = document.getElementById('intro-result-image')
+          const saveButton = document.getElementById('intro-save-button')
 
           const steps: Array<{ element: string; intro: string; position: 'left' | 'right' | 'top' | 'bottom' }> = [
             {
@@ -1821,6 +1823,11 @@ const TryOnComponent: React.FC = () => {
             {
               element: '#intro-pose-selector',
               intro: 'Bạn có thể dùng mục này để đổi tư thế của mẫu',
+              position: 'top'
+            },
+            {
+              element: saveButton ? '#intro-save-button' : '#intro-save-button',
+              intro: 'Bạn có thể lưu trang phục bạn vừa thử ở đây',
               position: 'top'
             }
           ]

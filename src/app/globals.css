@@ -134,189 +134,46 @@ code {
 
 @media (min-width: 1400px) {
   .container {
-      max-width: 1400px;
+    max-inline-size: 1400px;
   }
 }
 
-/* Custom Intro.js Styles - MUI Theme */
-.introjs-overlay {
-  background: rgba(0, 0, 0, 0.75) !important;
-  backdrop-filter: blur(8px);
-}
-
-.introjs-tooltip {
-  background: var(--mui-palette-primary-main) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
-  border: none !important;
-  padding: 0 !important;
-  max-width: 420px !important;
-  min-width: 320px !important;
-  color: var(--mui-palette-primary-contrastText) !important;
-  font-family: var(--mui-typography-fontFamily) !important;
-  overflow: hidden !important;
-}
-
-.introjs-tooltip .introjs-tooltip-header {
-  padding: 20px 20px 16px 20px !important;
-  margin: 0 !important;
-  position: relative !important;
-  background: transparent !important;
-}
-
-.introjs-tooltip .introjs-tooltip-title {
-  display: none !important;
-}
-
-.introjs-tooltip .introjs-tooltip-content {
-  color: rgba(255, 255, 255, 0.98) !important;
-  font-size: 15px !important;
-  line-height: 1.6 !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  font-weight: 400 !important;
-  letter-spacing: 0.01em !important;
-}
-
-.introjs-tooltip .introjs-tooltip-progress {
-  background: rgba(255, 255, 255, 0.15) !important;
-  border-radius: 10px !important;
-  height: 6px !important;
-  margin: 20px 20px 0 20px !important;
-  overflow: hidden !important;
-}
-
-.introjs-tooltip .introjs-tooltip-progressbar {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%) !important;
-  border-radius: 10px !important;
-  height: 100% !important;
-  transition: width 0.3s ease !important;
-}
-
-.introjs-tooltip .introjs-tooltipbuttons {
-  display: flex !important;
-  justify-content: flex-end !important;
-  align-items: center !important;
-  padding: 16px 20px 20px 20px !important;
-  margin: 0 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-  gap: 12px !important;
-  background: rgba(0, 0, 0, 0.05) !important;
-}
-
-.introjs-tooltip .introjs-button {
-  background: rgba(255, 255, 255, 0.12) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  border-radius: 8px !important;
-  color: rgba(255, 255, 255, 0.95) !important;
-  padding: 10px 24px !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  margin: 0 !important;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  text-shadow: none !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
-  cursor: pointer !important;
-  min-height: 40px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.introjs-tooltip .introjs-button:hover {
-  background: rgba(255, 255, 255, 0.2) !important;
-  border-color: rgba(255, 255, 255, 0.25) !important;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
-  transform: translateY(-1px) !important;
-}
-
-.introjs-tooltip .introjs-button:active {
-  transform: translateY(0) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
-}
-
-.introjs-tooltip .introjs-button.introjs-prevbutton {
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-
-.introjs-tooltip .introjs-button.introjs-nextbutton,
-.introjs-tooltip .introjs-button.introjs-donebutton {
-  background: rgba(255, 255, 255, 0.98) !important;
-  color: var(--mui-palette-primary-main) !important;
-  font-weight: 600 !important;
-  border-color: transparent !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
-}
-
-.introjs-tooltip .introjs-button.introjs-nextbutton:hover,
-.introjs-tooltip .introjs-button.introjs-donebutton:hover {
-  background: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
-  transform: translateY(-1px) !important;
+/* Intro.js minimal overrides */
+.introjs-tooltip,
+.introjs-tooltiptext {
+  color: #000 !important;
 }
 
 .introjs-tooltip .introjs-skipbutton {
-  color: rgba(255, 255, 255, 0.8) !important;
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
   font-size: 0 !important;
-  width: 32px !important;
-  height: 32px !important;
-  min-width: 32px !important;
+  inline-size: 28px !important;
+  block-size: 28px !important;
+  min-inline-size: 28px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: 8px !important;
-  margin: 0 !important;
   position: absolute !important;
-  top: 12px !important;
-  right: 12px !important;
-  opacity: 0.8 !important;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  inset-block-start: 8px !important;
+  inset-inline-end: 8px !important;
   cursor: pointer !important;
 }
 
 .introjs-tooltip .introjs-skipbutton::before {
   content: '×' !important;
-  font-size: 28px !important;
+  font-size: 20px !important;
   line-height: 1 !important;
-  font-weight: 300 !important;
-  display: block !important;
+  font-weight: 400 !important;
+  color: #666 !important;
 }
 
-.introjs-tooltip .introjs-skipbutton:hover {
-  opacity: 1 !important;
-  background: rgba(255, 255, 255, 0.15) !important;
-  color: rgba(255, 255, 255, 1) !important;
-}
-
+/* Highlight border color */
 .introjs-helperLayer {
-  border-radius: 12px !important;
-  box-shadow: 0 0 0 4px var(--mui-palette-primary-main), 0 0 0 9999px rgba(0, 0, 0, 0.75) !important;
   border: 2px solid var(--mui-palette-primary-main) !important;
-}
-
-.introjs-arrow {
-  border-color: transparent !important;
-}
-
-.introjs-arrow.top {
-  border-bottom-color: var(--mui-palette-primary-main) !important;
-  border-width: 8px !important;
-}
-
-.introjs-arrow.bottom {
-  border-top-color: var(--mui-palette-primary-main) !important;
-  border-width: 8px !important;
-}
-
-.introjs-arrow.left {
-  border-right-color: var(--mui-palette-primary-main) !important;
-  border-width: 8px !important;
-}
-
-.introjs-arrow.right {
-  border-left-color: var(--mui-palette-primary-main) !important;
-  border-width: 8px !important;
+  box-shadow:
+    0 0 0 4px var(--mui-palette-primary-main),
+    0 0 0 9999px rgba(0, 0, 0, 0.6) !important;
+  border-radius: 12px !important;
 }

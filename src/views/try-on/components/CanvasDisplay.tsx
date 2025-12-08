@@ -44,6 +44,7 @@ interface CanvasDisplayProps {
   isLoadingModels?: boolean
   onModelSelect?: (model: ModelImage) => void
   onAddModel?: () => void
+  onAddModelFromPanel?: () => void
   onDeleteModel?: (model: ModelImage) => void
   selectedModelId?: number | null
   showModelPanel?: boolean
@@ -69,6 +70,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   isLoadingModels = false,
   onModelSelect,
   onAddModel,
+  onAddModelFromPanel,
   onDeleteModel,
   selectedModelId,
   showModelPanel = false,
@@ -344,24 +346,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                           >
                             <Trash2Icon width={14} height={14} />
                           </IconButton>
-                          {model.isDefault && (
-                            <Box
-                              sx={{
-                                position: 'absolute',
-                                top: 4,
-                                right: 4,
-                                bgcolor: 'primary.main',
-                                color: 'white',
-                                fontSize: '0.625rem',
-                                px: 0.5,
-                                py: 0.25,
-                                borderRadius: 0.5,
-                                fontWeight: 600
-                              }}
-                            >
-                              Default
-                            </Box>
-                          )}
+
                         </Box>
                       )
                     }
@@ -383,7 +368,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
 
                 {/* + Add Button */}
                 <Button
-                  onClick={onAddModel}
+                  onClick={onAddModelFromPanel}
                   variant='outlined'
                   fullWidth
                   startIcon={<span style={{ fontSize: '1.25rem' }}>+</span>}

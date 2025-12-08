@@ -7,6 +7,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import type { BoardImageResponse } from '@/types/wardrobe.type'
+import type { ItemTemplate } from '@/views/try-on/types'
 
 interface ImageLightboxProps {
   images: BoardImageResponse[]
@@ -14,6 +15,7 @@ interface ImageLightboxProps {
   open: boolean
   onClose: () => void
   onIndexChange: (index: number) => void
+  itemsTemplate?: ItemTemplate[]
 }
 
 const ImageLightbox: React.FC<ImageLightboxProps> = ({
@@ -21,7 +23,8 @@ const ImageLightbox: React.FC<ImageLightboxProps> = ({
   currentIndex,
   open,
   onClose,
-  onIndexChange
+  onIndexChange,
+  itemsTemplate = []
 }) => {
   const [zoom, setZoom] = useState(1)
   const [isDragging, setIsDragging] = useState(false)
@@ -244,6 +247,115 @@ const ImageLightbox: React.FC<ImageLightboxProps> = ({
             </IconButton>
           </Box>
         </Box>
+
+        {/* Associated Items Display */}
+        {itemsTemplate && itemsTemplate.length > 0 && (
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: 20,
+              left: 20,
+              maxWidth: 'auto',
+              maxHeight: 'calc(100% - 40px)',
+              bgcolor: alpha('#000', 0.8),
+              backdropFilter: 'blur(12px)',
+              borderRadius: 3,
+              p: 3,
+              border: '2px solid',
+              borderColor: alpha('#fff', 0.3),
+              zIndex: 11,
+              overflow: 'auto'
+            }}
+          >
+            <Typography
+              variant='subtitle2'
+              sx={{
+                color: 'rgba(255, 255, 255, 0.9)',
+                display: 'block',
+                mb: 2,
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                textTransform: 'uppercase',
+                letterSpacing: '0.5px'
+              }}
+            >
+              Associated Items ({itemsTemplate.length})
+            </Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+              {itemsTemplate.map((item) => (
+                <Box
+                  key={item.id}
+                  sx={{
+                    position: 'relative',
+                    width: 100,
+                    height: 120,
+                    borderRadius: 2,
+                    overflow: 'hidden',
+                    bgcolor: alpha('#fff', 0.05),
+                    border: '2px dashed',
+                    borderColor: alpha('#ffffffff', 0.6),
+                    cursor: 'pointer',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      borderColor: alpha('#2196F3', 1),
+                      bgcolor: alpha('#2196F3', 0.1),
+                      boxShadow: `0 8px 24px ${alpha('#2196F3', 0.4)}`,
+                      '& .item-image': {
+                        transform: 'scale(1.08)'
+                      },
+                      '& .item-name': {
+                        color: '#2196F3',
+                        fontWeight: 700
+                      }
+                    }
+                  }}
+                  title={item.name}
+                >
+                  <Box
+                    component='img'
+                    src={item.imageUrl}
+                    alt={item.name}
+                    className='item-image'
+                    sx={{
+                      width: '85%',
+                      height: '85%',
+                      objectFit: 'contain',
+                      transition: 'transform 0.3s ease',
+                      marginBottom: 0.5
+                    }}
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement
+                      console.warn(`Failed to load image for item: ${item.name}`)
+                      target.style.display = 'none'
+                    }}
+                  />
+                  <Typography
+                    className='item-name'
+                    variant='caption'
+                    sx={{
+                      fontSize: '0.7rem',
+                      color: 'rgba(255, 255, 255, 0.6)',
+                      textAlign: 'center',
+                      px: 0.5,
+                      transition: 'all 0.3s ease',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      width: '100%'
+                    }}
+                  >
+                    {item.name}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        )}
 
         {/* Navigation Arrows */}
         {images.length > 1 && (

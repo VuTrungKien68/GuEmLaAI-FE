@@ -102,56 +102,6 @@ const BoardsTab: React.FC<BoardsTabProps> = ({
           />
         </Grid>
       ))}
-      {/* Create Board Card */}
-      <Grid item xs={6} sm={4} md={3} lg={2}>
-        <Box
-          sx={{
-            cursor: 'pointer',
-            '&:hover': { opacity: 0.8 }
-          }}
-          onClick={onCreateBoard}
-        >
-          <Box
-            sx={{
-              aspectRatio: '1/1',
-              borderRadius: 2,
-              bgcolor: (theme) =>
-                theme.palette.mode === 'dark'
-                  ? 'rgba(255, 255, 255, 0.05)'
-                  : 'rgba(0, 0, 0, 0.04)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              mb: 1,
-              border: (theme) =>
-                `1px solid ${
-                  theme.palette.mode === 'dark'
-                    ? 'rgba(255, 255, 255, 0.1)'
-                    : 'rgba(0, 0, 0, 0.08)'
-                }`,
-              transition: 'all 0.2s ease',
-              '&:hover': {
-                bgcolor: (theme) =>
-                  theme.palette.mode === 'dark'
-                    ? 'rgba(255, 255, 255, 0.08)'
-                    : 'rgba(0, 0, 0, 0.06)',
-                transform: 'scale(1.02)'
-              }
-            }}
-          >
-            <i
-              className="tabler-plus"
-              style={{
-                fontSize: 48,
-                color: theme.palette.primary.main
-              }}
-            />
-          </Box>
-          <Typography variant="body2" textAlign="center">
-            {t('tryOn.wardrobe.create.createBoard')}
-          </Typography>
-        </Box>
-      </Grid>
     </Grid>
   )
 }

@@ -70,11 +70,6 @@ const User: IMenu[] = [
     label: 'Referral',
     icon: 'tabler-gift',
     routerLink: 'referral'
-  },
-  {
-    label: 'Credits',
-    icon: 'tabler-credit-card',
-    routerLink: 'credits'
   }
   // {
   //   label: 'FAQ',

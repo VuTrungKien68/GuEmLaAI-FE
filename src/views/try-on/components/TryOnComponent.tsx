@@ -7,6 +7,7 @@ import { historyService } from '@/services/history.service'
 import { userService } from '@/services/user.service'
 import type { ModelUserResponse } from '@/services/user.types'
 import { workshopService } from '@/services/workshop.service'
+import { showErrorToast, showSuccessToast } from '@/services/toast.service'
 import { Outfit, WardrobeItem as WardrobeCatalogItem } from '@/types/wardrobe.type'
 import Alert from '@mui/material/Alert'
 import Badge from '@mui/material/Badge'
@@ -19,7 +20,11 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import FormControl from '@mui/material/FormControl'
 import FormControlLabel from '@mui/material/FormControlLabel'
+import InputLabel from '@mui/material/InputLabel'
+import MenuItem from '@mui/material/MenuItem'
+import Select from '@mui/material/Select'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -117,7 +122,6 @@ const TryOnComponent: React.FC = () => {
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null)
   const [showSaveModal, setShowSaveModal] = useState(false)
   const [outfitName, setOutfitName] = useState('')
-  const [outfitComment, setOutfitComment] = useState('')
   const [outfitIsFavorite, setOutfitIsFavorite] = useState(false)
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([])
   const [isSavingOutfit, setIsSavingOutfit] = useState(false)
@@ -306,22 +310,31 @@ const TryOnComponent: React.FC = () => {
   }, [])
 
   // Handler for adding a new model (opens file picker or webcam)
+  // Called from "Add your model picture here" button on Canvas
   const handleAddModel = useCallback(() => {
-    console.log('➕ [TryOnComponent] Add model clicked')
+    console.log('➕ [TryOnComponent] "Add your model picture here" button clicked')
+    console.log('📊 Model gallery - Total images:', modelImages.length)
     
-    // Check if there are existing model images in the gallery
-    if (modelImages.length > 0) {
-      console.log('📸 Model gallery has', modelImages.length, 'images - opening Model Panel')
-      // Open the model panel instead of showing StartScreen
-      // We need to find the ref or state to open the model panel
-      // For now, we'll dispatch an event or use a custom state
+    if (modelImages.length === 0) {
+      // No images in gallery - show StartScreen to upload/capture new model
+      console.log('📸 Model gallery is EMPTY - opening StartScreen for upload')
+      setShowStartScreen(true)
+    } else {
+      // Images exist in gallery - show model panel to select existing model
+      console.log('🎬 Model gallery has', modelImages.length, 'images - opening Model Panel')
       setShowModelPanel(true)
-      return
     }
-    
-    console.log('📸 No models in gallery - opening StartScreen')
-    setShowStartScreen(true)
   }, [modelImages.length])
+
+  // Handler for adding a new model from within the Model Panel
+  // Called from "Add" button inside the Model Gallery panel
+  const handleAddModelFromPanel = useCallback(() => {
+    console.log('➕ [TryOnComponent] "Add" button inside Model Panel clicked')
+    console.log('📸 Opening StartScreen for uploading new model')
+    
+    // Always open StartScreen when clicking Add from within the panel
+    setShowStartScreen(true)
+  }, [])
 
   // Handler for when model is finalized from StartScreen (after upload + enhancement)
   // This closes the StartScreen and refreshes the model gallery
@@ -555,7 +568,6 @@ const TryOnComponent: React.FC = () => {
     setIsSheetCollapsed(false)
     // Reset save outfit form
     setOutfitName('')
-    setOutfitComment('')
     setOutfitIsFavorite(false)
     setSelectedSeasons([])
   }, [])
@@ -829,6 +841,14 @@ const TryOnComponent: React.FC = () => {
       })
       setPendingGarments([])
       setSelectedOutfit(null)
+      setError(null)
+      
+      // Show success message
+      showSuccessToast(
+        selectedOutfit
+          ? t('tryOn.outfitGeneratedSuccessfully') || 'Outfit generated successfully!'
+          : t('tryOn.itemsGeneratedSuccessfully') || 'Items generated successfully!'
+      )
     } catch (err) {
       if (modelUserData) {
         setModelUserData({
@@ -1031,6 +1051,9 @@ const TryOnComponent: React.FC = () => {
         })
         
         console.log('✅ Pose variation complete for:', poseInstruction)
+        
+        // Show success message
+        showSuccessToast(t('tryOn.poseGeneratedSuccessfully') || 'Pose generated successfully!')
       } catch (err) {
         setError(getFriendlyErrorMessage(err, t('tryOn.errors.changePoseFailed')))
         setCurrentPoseIndex(previousPoseIndex)
@@ -1049,8 +1072,21 @@ const TryOnComponent: React.FC = () => {
   }
 
   const handleSaveOutfit = async () => {
+    // Validation: Check if outfit was generated
     if (activeOutfitLayers.length < MIN_LAYERS_TO_SAVE || !currentHistoryBoardId) {
-      setError('No try-on result to save. Please generate an outfit first.')
+      showErrorToast(t('tryOn.wardrobe.errors.noOutfitToSave') || 'No try-on result to save. Please generate an outfit first.')
+      return
+    }
+
+    // Validation: Check outfit name
+    if (!outfitName.trim()) {
+      showErrorToast(t('tryOn.wardrobe.errors.outfitNameRequired') || 'Please enter an outfit name')
+      return
+    }
+
+    // Validation: Check seasons
+    if (selectedSeasons.length === 0) {
+      showErrorToast(t('tryOn.wardrobe.errors.seasonRequired') || 'Please select at least one season')
       return
     }
 
@@ -1080,22 +1116,25 @@ const TryOnComponent: React.FC = () => {
 
       await workshopService.saveTryOnOutfit({
         HistoryBoardId: currentHistoryBoardId,
-        Name: outfitName || undefined,
-        Comment: outfitComment || undefined,
+        Name: outfitName.trim(),
         Seasons: selectedSeasons.length ? selectedSeasons : undefined,
         IsFavorite: outfitIsFavorite,
         modelFileName: allModelFileNames.length ? allModelFileNames : undefined,
         ClothingItemIds: clothingItemIds.length ? clothingItemIds : undefined
       })
 
+      // Show success toast
+      showSuccessToast(t('tryOn.outfitSavedSuccessfully') || 'Outfit saved successfully!')
+
+      // Reset form
       setShowSaveModal(false)
       setOutfitName('')
-      setOutfitComment('')
       setSelectedSeasons([])
       setOutfitIsFavorite(false)
       setError(null)
     } catch (err) {
-      setError(getFriendlyErrorMessage(err, 'Failed to save outfit'))
+      const errorMessage = getFriendlyErrorMessage(err, t('tryOn.errors.saveOutfitFailed') || 'Failed to save outfit')
+      showErrorToast(errorMessage)
     } finally {
       setIsSavingOutfit(false)
     }
@@ -1162,6 +1201,7 @@ const TryOnComponent: React.FC = () => {
               isLoadingModels={isLoadingModelUser}
               onModelSelect={handleModelSelect}
               onAddModel={handleAddModel}
+              onAddModelFromPanel={handleAddModelFromPanel}
               onDeleteModel={handleDeleteModel}
               selectedModelId={selectedModelIndex}
               showModelPanel={showModelPanel}
@@ -1604,72 +1644,104 @@ const TryOnComponent: React.FC = () => {
       />
 
       <Dialog open={showSaveModal} onClose={() => setShowSaveModal(false)} maxWidth='sm' fullWidth>
-        <DialogTitle component='div'>{t('tryOn.saveOutfitTitle') || 'Save outfit'}</DialogTitle>
+        <DialogTitle component='div' sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{t('tryOn.saveOutfitTitle') || 'Save outfit'}</span>
+          <Button
+            onClick={() => setShowSaveModal(false)}
+            size='small'
+            sx={{ minWidth: 'auto', p: 0.5 }}
+            disabled={isSavingOutfit}
+          >
+            <i className='tabler-x' />
+          </Button>
+        </DialogTitle>
         <DialogContent dividers>
-          <Stack spacing={2}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            {/* Outfit Name Input */}
             <TextField
               label={t('tryOn.outfitName') || 'Outfit name'}
               value={outfitName}
               onChange={e => setOutfitName(e.target.value)}
               fullWidth
+              placeholder={t('tryOn.namePlaceholder') || 'Enter outfit name...'}
+              helperText={outfitName ? `${outfitName.length} characters` : ''}
             />
-            <TextField
-              label={t('tryOn.outfitComment') || 'Comment'}
-              value={outfitComment}
-              onChange={e => setOutfitComment(e.target.value)}
-              fullWidth
-              multiline
-              minRows={3}
-            />
+
+            {/* Add to Favorites Checkbox */}
             <FormControlLabel
               control={<Checkbox checked={outfitIsFavorite} onChange={e => setOutfitIsFavorite(e.target.checked)} />}
               label={t('tryOn.addToFavorites') || 'Add to favorites'}
+              sx={{ ml: -1 }}
             />
+
+            {/* Season Selection */}
             <Box>
-              <Typography variant='subtitle2' sx={{ mb: 1 }}>
+              <Typography variant='subtitle2' gutterBottom>
                 {t('tryOn.seasons') || 'Seasons'}
               </Typography>
-              <Stack direction='row' spacing={1} flexWrap='wrap' useFlexGap>
-                {SEASON_DATA.map(season => (
-                  <Chip
-                    key={season}
-                    label={season}
-                    color={selectedSeasons.includes(season) ? 'primary' : 'default'}
-                    onClick={() => toggleSeason(season)}
-                    sx={{ mb: 1 }}
-                  />
-                ))}
-              </Stack>
+              {selectedSeasons.length > 0 && (
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                  {selectedSeasons.map(season => (
+                    <Chip
+                      key={season}
+                      label={season}
+                      onDelete={() => setSelectedSeasons(prev => prev.filter(s => s !== season))}
+                      size='small'
+                      color='success'
+                      variant='outlined'
+                    />
+                  ))}
+                </Box>
+              )}
+              <FormControl fullWidth>
+                <Select
+                  multiple
+                  value={selectedSeasons}
+                  onChange={e => {
+                    const value = e.target.value as string[]
+                    setSelectedSeasons(value)
+                  }}
+                  renderValue={selected => (
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                      {selected.map(value => (
+                        <Chip key={value} label={value} size='small' color='success' variant='outlined' />
+                      ))}
+                    </Box>
+                  )}
+                  displayEmpty
+                  MenuProps={{
+                    PaperProps: {
+                      sx: {
+                        maxHeight: '30vh'
+                      }
+                    },
+                    MenuListProps: {
+                      sx: {
+                        maxHeight: '30vh',
+                        overflow: 'auto'
+                      }
+                    }
+                  }}
+                >
+                  {SEASON_DATA.map(season => (
+                    <MenuItem key={season} value={season}>
+                      {season}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
             </Box>
-          </Stack>
+          </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowSaveModal(false)}>{t('common.cancel') || 'Cancel'}</Button>
+          <Button onClick={() => setShowSaveModal(false)} disabled={isSavingOutfit}>
+            {t('common.cancel') || 'Cancel'}
+          </Button>
           <Button onClick={handleSaveOutfit} disabled={isSavingOutfit} variant='contained'>
             {isSavingOutfit ? <CircularProgress size={20} sx={{ color: 'white' }} /> : t('common.save') || 'Save'}
           </Button>
         </DialogActions>
       </Dialog>
-
-      <HistoryModal
-        open={isHistoryModalOpen}
-        onClose={() => setIsHistoryModalOpen(false)}
-        historyImages={historyImages}
-        isLoading={isLoadingHistory}
-        onRefresh={fetchHistory}
-        onImageClick={image => {
-          setIsHistoryModalOpen(false)
-          handleHistoryImageClick(image)
-        }}
-      />
-
-      <ShareDialog open={isShareOpen} onClose={() => setIsShareOpen(false)} imageId={shareImageUrl} />
-
-      <EnlargedImageModal
-        open={Boolean(enlargedImage)}
-        imageUrl={enlargedImage}
-        onClose={() => setEnlargedImage(null)}
-      />
 
       {/* StartScreen Modal - shown when "Add Model" is clicked */}
       <Dialog

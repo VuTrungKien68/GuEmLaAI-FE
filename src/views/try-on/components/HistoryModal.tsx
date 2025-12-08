@@ -9,9 +9,10 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
+import Pagination from '@mui/material/Pagination'
 import Typography from '@mui/material/Typography'
 import { RefreshCw, X } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { HistoryBoardImage } from '../types'
 
 interface HistoryModalProps {
@@ -24,9 +25,25 @@ interface HistoryModalProps {
 }
 
 export const HistoryModal = ({ open, onClose, historyImages, isLoading, onRefresh, onImageClick }: HistoryModalProps) => {
+  const [currentPage, setCurrentPage] = useState(1)
+  const PAGE_SIZE = 8
   const hasImages = historyImages.length > 0
 
   const sortedImages = useMemo(() => historyImages, [historyImages])
+
+  // Calculate paginated data
+  const paginatedData = useMemo(() => {
+    const totalPages = Math.ceil(historyImages.length / PAGE_SIZE)
+    const startIdx = (currentPage - 1) * PAGE_SIZE
+    const endIdx = startIdx + PAGE_SIZE
+    const paginatedImages = historyImages.slice(startIdx, endIdx)
+
+    return { paginatedImages, totalPages }
+  }, [historyImages, currentPage])
+
+  const handlePageChange = (_event: React.ChangeEvent<unknown>, page: number) => {
+    setCurrentPage(page)
+  }
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='md' fullWidth>
@@ -56,37 +73,51 @@ export const HistoryModal = ({ open, onClose, historyImages, isLoading, onRefres
         )}
 
         {!isLoading && hasImages && (
-          <Grid container spacing={2}>
-            {sortedImages.map(image => (
-              <Grid item xs={6} sm={4} md={3} key={image.id}>
-                <Box
-                  component='button'
-                  onClick={() => onImageClick(image)}
-                  sx={{
-                    width: '100%',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    borderRadius: 2,
-                    overflow: 'hidden',
-                    bgcolor: 'background.paper',
-                    cursor: 'pointer',
-                    p: 0,
-                    '&:hover': {
-                      boxShadow: 4,
-                      borderColor: 'primary.main'
-                    }
-                  }}
-                >
+          <>
+            <Grid container spacing={2}>
+              {paginatedData.paginatedImages.map(image => (
+                <Grid item xs={6} sm={4} md={3} key={image.id}>
                   <Box
-                    component='img'
-                    src={image.url}
-                    alt={`history-${image.id}`}
-                    sx={{ width: '100%', display: 'block' }}
-                  />
-                </Box>
-              </Grid>
-            ))}
-          </Grid>
+                    component='button'
+                    onClick={() => onImageClick(image)}
+                    sx={{
+                      width: '100%',
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      borderRadius: 2,
+                      overflow: 'hidden',
+                      bgcolor: 'background.paper',
+                      cursor: 'pointer',
+                      p: 0,
+                      '&:hover': {
+                        boxShadow: 4,
+                        borderColor: 'primary.main'
+                      }
+                    }}
+                  >
+                    <Box
+                      component='img'
+                      src={image.url}
+                      alt={`history-${image.id}`}
+                      sx={{ width: '100%', display: 'block' }}
+                    />
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+
+            {/* Pagination Controls */}
+            {paginatedData.totalPages > 1 && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+                <Pagination
+                  count={paginatedData.totalPages}
+                  page={currentPage}
+                  onChange={handlePageChange}
+                  color='primary'
+                />
+              </Box>
+            )}
+          </>
         )}
       </DialogContent>
 

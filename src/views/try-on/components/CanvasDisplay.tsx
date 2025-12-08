@@ -1,6 +1,5 @@
 'use client'
 
-import { useTranslation } from '@/@core/hooks/useTranslation'
 import { useTheme } from '@mui/material/styles'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -12,6 +11,7 @@ import Typography from '@mui/material/Typography'
 import Collapse from '@mui/material/Collapse'
 import { AnimatePresence, motion } from 'framer-motion'
 import React, { useState, useCallback, useEffect } from 'react'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 import type { ItemTemplate } from '../types'
 import { POSE_LABEL_KEY_MAP } from '../constants'
 import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon, Trash2Icon } from './icons'
@@ -39,6 +39,7 @@ interface CanvasDisplayProps {
   onShare?: () => void
   associatedItems?: ItemTemplate[]
   isLoadingItems?: boolean
+
   // New props for model gallery
   modelImages?: ModelImage[]
   isLoadingModels?: boolean
@@ -65,6 +66,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   onShare,
   associatedItems = [],
   isLoadingItems = false,
+
   // New props for model gallery
   modelImages = [],
   isLoadingModels = false,
@@ -92,10 +94,62 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
     setIsModelPanelOpen(newState)
     onModelPanelChange?.(newState)
   }, [onModelPanelChange])
+  const [isIntroActive, setIsIntroActive] = useState(false)
+
+  // Tự động mở menu pose khi Intro.js đang highlight phần pose selector
+  React.useEffect(() => {
+    const handleIntroChange = (e: Event) => {
+      const customEvent = e as CustomEvent
+      const targetElement = customEvent.detail?.targetElement as HTMLElement | null
+
+      setIsIntroActive(true)
+
+      if (targetElement && targetElement.id === 'intro-pose-selector') {
+        setIsPoseMenuOpen(true)
+      }
+    }
+
+    const handleIntroExit = () => {
+      setIsIntroActive(false)
+
+      // Đóng menu khi intro kết thúc (trừ khi đang hover)
+      setTimeout(() => {
+        const poseMenuBox = document.querySelector('.pose-menu') as HTMLElement
+
+        if (poseMenuBox && !poseMenuBox.matches(':hover')) {
+          setIsPoseMenuOpen(false)
+        }
+      }, 100)
+    }
+
+    // Listen to custom events từ Intro.js
+    window.addEventListener('introjs:pose-step', handleIntroChange)
+    window.addEventListener('introjs:exit', handleIntroExit)
+    window.addEventListener('introjs:complete', handleIntroExit)
+
+    // Check nếu intro đang chạy khi component mount
+    const checkIntroActive = () => {
+      const introTooltip = document.querySelector('.introjs-tooltip')
+
+      setIsIntroActive(!!introTooltip)
+    }
+
+    checkIntroActive()
+
+    const interval = setInterval(checkIntroActive, 100)
+
+    return () => {
+      window.removeEventListener('introjs:pose-step', handleIntroChange)
+      window.removeEventListener('introjs:exit', handleIntroExit)
+      window.removeEventListener('introjs:complete', handleIntroExit)
+      clearInterval(interval)
+    }
+  }, [])
 
   const getPoseLabel = useCallback(
     (pose: string) => {
       const key = POSE_LABEL_KEY_MAP[pose]
+
       return key ? t(key) : pose
     },
     [t]
@@ -205,9 +259,18 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               }}
               title={t('tryOn.canvas.history') || 'History'}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
+              <svg
+                width='22'
+                height='22'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+              >
+                <circle cx='12' cy='12' r='10' />
+                <polyline points='12 6 12 12 16 14' />
               </svg>
             </IconButton>
           )}
@@ -225,10 +288,19 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               }}
               title={t('tryOn.canvas.share') || 'Share'}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-                <polyline points="16 6 12 2 8 6" />
-                <line x1="12" y1="2" x2="12" y2="15" />
+              <svg
+                width='22'
+                height='22'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+              >
+                <path d='M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8' />
+                <polyline points='16 6 12 2 8 6' />
+                <line x1='12' y1='2' x2='12' y2='15' />
               </svg>
             </IconButton>
           )}
@@ -289,6 +361,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                   {/* Render model images and fill remaining slots with placeholders (max 6) */}
                   {[...Array(6)].map((_, idx) => {
                     const model = modelImages[idx]
+
                     if (model) {
                       return (
                         <Box
@@ -325,7 +398,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                           {/* Delete icon - top left */}
                           <IconButton
                             className='delete-icon'
-                            onClick={(e) => {
+                            onClick={e => {
                               e.stopPropagation()
                               onDeleteModel?.(model)
                             }}
@@ -350,6 +423,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                         </Box>
                       )
                     }
+
                     // Empty placeholder slot
                     return (
                       <Box
@@ -424,12 +498,22 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         </Collapse>
       </Box>
 
-      <Box sx={{ position: 'relative'
-      , display: 'flex'
-      , flex: 1, minHeight: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center'
-        , overflow: 'hidden' }}>
+      <Box
+        id='intro-result-container'
+        sx={{
+          position: 'relative',
+          display: 'flex',
+          flex: 1,
+          minHeight: 0,
+          minWidth: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden'
+        }}
+      >
         {displayImageUrl ? (
           <Box
+            id='intro-result-image'
             component='img'
             key={displayImageUrl}
             src={displayImageUrl}
@@ -446,12 +530,14 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
           />
         ) : (
           <Box
+            id='intro-add-model-placeholder'
             onClick={onAddModel}
             sx={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
+
               // Fixed aspect ratio matching 768×1376 (approx 1:1.79)
               aspectRatio: '768 / 1376',
               width: { xs: 200, sm: 240, md: 280 },
@@ -482,12 +568,14 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 mb: 3
               }}
             >
-              <Typography sx={{ fontSize: { xs: '1.75rem', sm: '2rem', md: '2.25rem' }, color: 'primary.main' }}>+</Typography>
+              <Typography sx={{ fontSize: { xs: '1.75rem', sm: '2rem', md: '2.25rem' }, color: 'primary.main' }}>
+                +
+              </Typography>
             </Box>
-            <Typography 
-              variant='h6' 
-              sx={{ 
-                color: 'primary.main', 
+            <Typography
+              variant='h6'
+              sx={{
+                color: 'primary.main',
                 fontWeight: 600,
                 textAlign: 'center',
                 px: 3,
@@ -538,150 +626,169 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         </AnimatePresence>
       </Box>
 
-      {displayImageUrl && !isLoading && showPoseMenu && (
+      {/* Pose menu - luôn render để Intro.js có thể highlight */}
+      <Box
+        className='pose-menu'
+        sx={{
+          position: 'absolute',
+          bottom: 24,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 30,
+          opacity: isIntroActive || (displayImageUrl && !isLoading && showPoseMenu) ? 1 : 0,
+          transition: 'opacity 0.3s ease',
+          visibility: 'visible',
+          pointerEvents: isIntroActive || (displayImageUrl && !isLoading && showPoseMenu) ? 'auto' : 'none',
+          '&:hover': {
+            opacity: 1
+          }
+        }}
+        onMouseEnter={() => {
+          if (displayImageUrl && !isLoading && showPoseMenu) {
+            setIsPoseMenuOpen(true)
+          }
+        }}
+        onMouseLeave={() => {
+          if (displayImageUrl && !isLoading && showPoseMenu) {
+            setIsPoseMenuOpen(false)
+          }
+        }}
+      >
+        <AnimatePresence>
+          {isPoseMenuOpen && displayImageUrl && !isLoading && showPoseMenu && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.95 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              style={{
+                position: 'absolute',
+                bottom: '100%',
+                marginBottom: 12,
+                width: 256,
+                borderRadius: 8,
+                border: isDark ? '1px solid rgba(148,163,184,0.5)' : '1px solid rgba(0,0,0,0.12)',
+                background: isDark ? 'rgba(15,23,42,0.96)' : 'rgba(255,255,255,0.92)',
+                backdropFilter: 'blur(16px)',
+                padding: 8
+              }}
+            >
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+                {poseInstructions.map((pose, index) => (
+                  <Button
+                    key={pose}
+                    onClick={() => onSelectPose(index)}
+                    disabled={isLoading || index === currentPoseIndex}
+                    variant={index === currentPoseIndex ? 'contained' : 'text'}
+                    size='small'
+                    sx={{
+                      width: '100%',
+                      borderRadius: 1,
+                      textAlign: 'left',
+                      justifyContent: 'flex-start',
+                      fontSize: '0.875rem',
+                      fontWeight: index === currentPoseIndex ? 700 : 500,
+                      color: index === currentPoseIndex ? 'white' : 'text.primary',
+                      bgcolor: index === currentPoseIndex ? 'primary.main' : 'transparent',
+                      '&:hover': {
+                        bgcolor: index === currentPoseIndex ? 'primary.dark' : 'action.hover'
+                      },
+                      '&.Mui-disabled': {
+                        opacity: 0.5,
+                        cursor: 'not-allowed'
+                      }
+                    }}
+                  >
+                    {getPoseLabel(pose)}
+                  </Button>
+                ))}
+              </Box>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <Box
-          className='pose-menu'
+          id='intro-pose-selector'
           sx={{
-            position: 'absolute',
-            bottom: 24,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 30,
-            opacity: 0,
-            transition: 'opacity 0.3s ease',
-            '&:hover': {
-              opacity: 1
-            }
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: isDark ? 'rgba(148,163,184,0.6)' : 'divider',
+            bgcolor: isDark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.85)',
+            backdropFilter: 'blur(10px)',
+            p: 1,
+            minWidth: 280,
+            minHeight: 40,
+            opacity: isIntroActive || (displayImageUrl && !isLoading && showPoseMenu) ? 1 : 0.5,
+            visibility: 'visible'
           }}
-          onMouseEnter={() => setIsPoseMenuOpen(true)}
-          onMouseLeave={() => setIsPoseMenuOpen(false)}
         >
-          <AnimatePresence>
-            {isPoseMenuOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                style={{
-                  position: 'absolute',
-                  bottom: '100%',
-                  marginBottom: 12,
-                  width: 256,
-                  borderRadius: 8,
-                  border: isDark ? '1px solid rgba(148,163,184,0.5)' : '1px solid rgba(0,0,0,0.12)',
-                  background: isDark ? 'rgba(15,23,42,0.96)' : 'rgba(255,255,255,0.92)',
-                  backdropFilter: 'blur(16px)',
-                  padding: 8
-                }}
-              >
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-                   {poseInstructions.map((pose, index) => (
-                    <Button
-                      key={pose}
-                      onClick={() => onSelectPose(index)}
-                      disabled={isLoading || index === currentPoseIndex}
-                      variant={index === currentPoseIndex ? 'contained' : 'text'}
-                      size='small'
-                      sx={{
-                        width: '100%',
-                        borderRadius: 1,
-                        textAlign: 'left',
-                        justifyContent: 'flex-start',
-                        fontSize: '0.875rem',
-                        fontWeight: index === currentPoseIndex ? 700 : 500,
-                        color: index === currentPoseIndex ? 'white' : 'text.primary',
-                        bgcolor: index === currentPoseIndex ? 'primary.main' : 'transparent',
-                        '&:hover': {
-                          bgcolor: index === currentPoseIndex ? 'primary.dark' : 'action.hover'
-                        },
-                        '&.Mui-disabled': {
-                          opacity: 0.5,
-                          cursor: 'not-allowed'
-                        }
-                      }}
-                       >
-                       {getPoseLabel(pose)}
-                    </Button>
-                  ))}
-                </Box>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <Box
+          <IconButton
+            onClick={handlePreviousPose}
+            disabled={isLoading}
+            size='small'
             sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
               borderRadius: 2,
-              border: '1px solid',
-              borderColor: isDark ? 'rgba(148,163,184,0.6)' : 'divider',
-              bgcolor: isDark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.85)',
-              backdropFilter: 'blur(10px)',
-              p: 1
+              '&:hover': {
+                bgcolor: 'rgba(255,255,255,0.8)'
+              },
+              '&:active': {
+                transform: 'scale(0.9)'
+              },
+              '&.Mui-disabled': {
+                opacity: 0.5
+              }
             }}
+            aria-label={t('tryOn.canvas.previousPose')}
           >
-            <IconButton
-              onClick={handlePreviousPose}
-              disabled={isLoading}
-              size='small'
-              sx={{
-                borderRadius: 2,
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.8)'
-                },
-                '&:active': {
-                  transform: 'scale(0.9)'
-                },
-                '&.Mui-disabled': {
-                  opacity: 0.5
-                }
-              }}
-              aria-label={t('tryOn.canvas.previousPose')}
-            >
-              <ChevronLeftIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
-            </IconButton>
-             <Typography
-               variant='body2'
-               sx={{
-                 width: 192,
-                 textAlign: 'center',
-                 fontWeight: 600,
-                 color: 'text.primary',
-                 overflow: 'hidden',
-                 textOverflow: 'ellipsis',
-                 whiteSpace: 'nowrap'
-               }}
-               title={getPoseLabel(poseInstructions[currentPoseIndex])}
-             >
-               {getPoseLabel(poseInstructions[currentPoseIndex])}
-             </Typography>
-            <IconButton
-              onClick={handleNextPose}
-              disabled={isLoading}
-              size='small'
-              sx={{
-                borderRadius: 2,
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.8)'
-                },
-                '&:active': {
-                  transform: 'scale(0.9)'
-                },
-                '&.Mui-disabled': {
-                  opacity: 0.5
-                }
-              }}
-              aria-label={t('tryOn.canvas.nextPose')}
-            >
-              <ChevronRightIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
-            </IconButton>
-          </Box>
+            <ChevronLeftIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
+          </IconButton>
+          <Typography
+            variant='body2'
+            sx={{
+              width: 192,
+              textAlign: 'center',
+              fontWeight: 600,
+              color: 'text.primary',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+            title={
+              displayImageUrl
+                ? getPoseLabel(poseInstructions[currentPoseIndex])
+                : t('tryOn.canvas.changePose') || 'Đổi tư thế'
+            }
+          >
+            {displayImageUrl
+              ? getPoseLabel(poseInstructions[currentPoseIndex])
+              : t('tryOn.canvas.changePose') || 'Đổi tư thế'}
+          </Typography>
+          <IconButton
+            onClick={handleNextPose}
+            disabled={isLoading || !displayImageUrl}
+            size='small'
+            sx={{
+              borderRadius: 2,
+              '&:hover': {
+                bgcolor: 'rgba(255,255,255,0.8)'
+              },
+              '&:active': {
+                transform: 'scale(0.9)'
+              },
+              '&.Mui-disabled': {
+                opacity: 0.5
+              }
+            }}
+            aria-label={t('tryOn.canvas.nextPose')}
+          >
+            <ChevronRightIcon style={{ width: 20, height: 20, color: 'var(--mui-palette-text-primary)' }} />
+          </IconButton>
         </Box>
-      )}
+      </Box>
     </Box>
   )
 }
 
 export default CanvasDisplay
-

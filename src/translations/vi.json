@@ -422,7 +422,8 @@
       "previousPose": "Tư thế trước",
       "nextPose": "Tư thế tiếp",
       "modelTabs": "Ảnh mẫu",
-      "collapsible": "Tùy chỉnh mẫu của bạn"
+      "collapsible": "Tùy chỉnh mẫu của bạn",
+      "changePose": "Đổi tư thế"
     },
     "outfitStack": {
       "reset": "Đặt lại",

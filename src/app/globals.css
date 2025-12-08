@@ -134,6 +134,46 @@ code {
 
 @media (min-width: 1400px) {
   .container {
-      max-width: 1400px;
+    max-inline-size: 1400px;
   }
+}
+
+/* Intro.js minimal overrides */
+.introjs-tooltip,
+.introjs-tooltiptext {
+  color: #000 !important;
+}
+
+.introjs-tooltip .introjs-skipbutton {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: 0 !important;
+  inline-size: 28px !important;
+  block-size: 28px !important;
+  min-inline-size: 28px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: absolute !important;
+  inset-block-start: 8px !important;
+  inset-inline-end: 8px !important;
+  cursor: pointer !important;
+}
+
+.introjs-tooltip .introjs-skipbutton::before {
+  content: '×' !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+  font-weight: 400 !important;
+  color: #666 !important;
+}
+
+/* Highlight border color */
+.introjs-helperLayer {
+  border: 2px solid var(--mui-palette-primary-main) !important;
+  box-shadow:
+    0 0 0 4px var(--mui-palette-primary-main),
+    0 0 0 9999px rgba(0, 0, 0, 0.6) !important;
+  border-radius: 12px !important;
 }

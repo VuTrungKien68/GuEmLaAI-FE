@@ -422,7 +422,8 @@
       "previousPose": "Previous pose",
       "nextPose": "Next pose",
       "modelTabs": "Models",
-      "collapsible": "Customize your model"
+      "collapsible": "Customize your model",
+      "changePose": "Change pose"
     },
     "outfitStack": {
       "reset": "Reset",

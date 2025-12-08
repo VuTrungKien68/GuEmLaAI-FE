@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
@@ -10,6 +10,7 @@ import CardMedia from '@mui/material/CardMedia'
 import Typography from '@mui/material/Typography'
 import Chip from '@mui/material/Chip'
 import Box from '@mui/material/Box'
+import Pagination from '@mui/material/Pagination'
 import { ClientApi } from '@/services/client-api.service'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import OutfitDetailModal from './OutfitDetailModal'
@@ -56,6 +57,8 @@ interface SuggestionTabProps {
   userId: number | null
 }
 
+const PAGE_SIZE = 8
+
 const SuggestionTab: React.FC<SuggestionTabProps> = ({ userId }) => {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
@@ -64,6 +67,7 @@ const SuggestionTab: React.FC<SuggestionTabProps> = ({ userId }) => {
   const [selectedOutfit, setSelectedOutfit] = useState<Outfit | null>(null)
   const [showDetailModal, setShowDetailModal] = useState(false)
   const [isLoadingOutfit, setIsLoadingOutfit] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
 
   // Load cached suggestions on mount
   useEffect(() => {
@@ -163,6 +167,7 @@ const SuggestionTab: React.FC<SuggestionTabProps> = ({ userId }) => {
   const handleReset = () => {
     setSuggestions(null)
     setError(null)
+    setCurrentPage(1)
     localStorage.removeItem(CACHE_KEY)
   }
 
@@ -202,7 +207,31 @@ const SuggestionTab: React.FC<SuggestionTabProps> = ({ userId }) => {
         userId: String(userId)
       }
       localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData))
+      
+      // Reset to page 1 if current page is out of bounds
+      const totalPages = Math.ceil(updatedOutfits.length / PAGE_SIZE)
+      if (currentPage > totalPages && totalPages > 0) {
+        setCurrentPage(totalPages)
+      }
     }
+  }
+
+  // Calculate paginated data
+  const paginatedData = useMemo(() => {
+    if (!suggestions) return { outfits: [], totalPages: 0 }
+    
+    const allOutfits = suggestions.suggestedOutfits
+    const totalPages = Math.ceil(allOutfits.length / PAGE_SIZE)
+    const startIdx = (currentPage - 1) * PAGE_SIZE
+    const endIdx = startIdx + PAGE_SIZE
+    const outfits = allOutfits.slice(startIdx, endIdx)
+    
+    return { outfits, totalPages }
+  }, [suggestions, currentPage])
+
+  const handlePageChange = (_event: React.ChangeEvent<unknown>, page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const getWeatherIcon = (weatherText: string, hasPrecipitation: boolean) => {
@@ -352,22 +381,28 @@ const SuggestionTab: React.FC<SuggestionTabProps> = ({ userId }) => {
                 fontWeight: 600
               }}
             />
+            {paginatedData.totalPages > 1 && (
+              <Typography variant='caption' color='text.secondary' sx={{ ml: 'auto' }}>
+                {t('tryOn.wardrobe.suggestion.pageInfo') || `Page ${currentPage} of ${paginatedData.totalPages}`}
+              </Typography>
+            )}
           </Box>
 
-          {suggestions.suggestedOutfits.length > 0 ? (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: '1fr',
-                  sm: 'repeat(2, 1fr)',
-                  lg: 'repeat(3, 1fr)',
-                  xl: 'repeat(4, 1fr)'
-                },
-                gap: 3
-              }}
-            >
-              {suggestions.suggestedOutfits.map(outfit => (
+          {paginatedData.outfits.length > 0 ? (
+            <>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: '1fr',
+                    sm: 'repeat(2, 1fr)',
+                    lg: 'repeat(3, 1fr)',
+                    xl: 'repeat(4, 1fr)'
+                  },
+                  gap: 3
+                }}
+              >
+                {paginatedData.outfits.map(outfit => (
                 <Card
                   key={outfit.id}
                   onClick={() => handleOutfitClick(outfit)}
@@ -491,6 +526,22 @@ const SuggestionTab: React.FC<SuggestionTabProps> = ({ userId }) => {
                 </Card>
               ))}
             </Box>
+
+            {/* Pagination Controls */}
+            {paginatedData.totalPages > 1 && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4, mb: 2 }}>
+                <Pagination
+                  count={paginatedData.totalPages}
+                  page={currentPage}
+                  onChange={handlePageChange}
+                  color='primary'
+                  size='large'
+                  showFirstButton
+                  showLastButton
+                />
+              </Box>
+            )}
+            </>
           ) : (
             <Card sx={{ textAlign: 'center', py: 8, border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
               <CardContent>

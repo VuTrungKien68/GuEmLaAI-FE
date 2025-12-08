@@ -560,7 +560,11 @@
         "deleteBoard": "An error occurred while deleting board",
         "createCollection": "An error occurred while creating collection",
         "updateCollection": "An error occurred while updating collection",
-        "deleteCollection": "An error occurred while deleting collection"
+        "deleteCollection": "An error occurred while deleting collection",
+        "seasonRequired": "Vui lòng chọn ít nhất một mùa",
+        "noOutfitToSave": "Không có kết quả thử trang phục. Vui lòng tạo một bộ trang phục trước.",
+        "outfitNameRequired": "Vui lòng nhập tên bộ trang phục",
+        "saveOutfitFailed": "Lỗi khi lưu bộ trang phục"
       },
       "success": {
         "createBoard": "Board created successfully!",
@@ -571,43 +575,43 @@
         "deleteCollection": "Collection deleted successfully!"
       },
       "addItem": {
-        "title": "Add New Item",
-        "webcamCapture": "Webcam Capture",
-        "subtitle": "Take a photo or upload an image",
-        "cameraNotActive": "Camera not active",
-        "startWebcam": "Start Webcam",
-        "uploadImage": "Upload Image",
-        "photoCaptured": "Photo Captured",
-        "cropImage": "Crop Image",
-        "aiGenerate": "AI Generate",
-        "aiRemoveBackground": "AI Remove Background",
-        "clearImage": "Clear Image",
-        "segmentedOutput": "Processed Image",
-        "saveToWardrobe": "Save to Wardrobe",
-        "backToPhoto": "Back to Photo",
-        "applyCrop": "Apply Crop",
-        "cropNote": "Note: This is a simple preview. For advanced cropping, please use an image editor.",
+        "title": "Thêm món đồ",
+        "webcamCapture": "Chụp ảnh Webcam",
+        "subtitle": "Chụp ảnh hoặc tải lên hình ảnh",
+        "cameraNotActive": "Camera không hoạt động",
+        "startWebcam": "Bắt đầu Webcam",
+        "uploadImage": "Tải lên hình ảnh",
+        "photoCaptured": "Ảnh đã chụp",
+        "cropImage": "Cắt ảnh",
+        "aiGenerate": "Tạo AI",
+        "aiRemoveBackground": "Xóa nền AI",
+        "clearImage": "Xóa ảnh",
+        "segmentedOutput": "Ảnh đã xử lý",
+        "saveToWardrobe": "Lưu vào Tủ đồ",
+        "backToPhoto": "Quay lại Ảnh",
+        "applyCrop": "Áp dụng cắt",
+        "cropNote": "Lưu ý: Đây là bản xem trước đơn giản. Để cắt ảnh nâng cao, vui lòng sử dụng trình chỉnh sửa ảnh.",
         "errors": {
-          "cameraNotSupported": "Camera API is not supported. Please use HTTPS or try a different browser.",
-          "cameraDenied": "Camera access was denied. Please grant camera permissions and try again.",
-          "noCamera": "No camera found on your device.",
-          "cameraInUse": "Camera is already in use by another application.",
-          "unknownError": "Unknown error occurred",
-          "invalidFile": "Please select a valid image file",
-          "fileTooLarge": "Image file is too large. Please select an image under 10MB",
-          "noImage": "Please capture or upload an image first",
-          "loginRequired": "Please login to use this feature",
-          "aiProcessingFailed": "AI processing failed. Please try again.",
-          "saveFailed": "Failed to save item",
-          "loadDataFailed": "Failed to load item data"
+          "cameraNotSupported": "Camera API không được hỗ trợ. Vui lòng sử dụng HTTPS hoặc thử trình duyệt khác.",
+          "cameraDenied": "Quyền truy cập camera bị từ chối. Vui lòng cho phép truy cập camera để sử dụng tính năng này.",
+          "noCamera": "Không tìm thấy camera trên thiết bị của bạn.",
+          "cameraInUse": "Camera đang được sử dụng bởi ứng dụng khác. Vui lòng đóng ứng dụng đó và thử lại.",
+          "unknownError": "Đã xảy ra lỗi không xác định",
+          "invalidFile": "Vui lòng chọn một tệp hình ảnh hợp lệ",
+          "fileTooLarge": "Tệp hình ảnh quá lớn. Vui lòng chọn hình ảnh dưới 10MB",
+          "noImage": "Vui lòng chụp hoặc tải lên hình ảnh trước",
+          "loginRequired": "Vui lòng đăng nhập để sử dụng tính năng này",
+          "aiProcessingFailed": "Xử lý AI thất bại. Vui lòng thử lại.",
+          "saveFailed": "Lưu món đồ thất bại",
+          "loadDataFailed": "Tải dữ liệu món đồ thất bại"
         },
         "success": {
-          "itemSaved": "Item saved successfully!"
+          "itemSaved": "Lưu món đồ thành công!"
         },
         "aiProcessing": {
           "analyzing": "Đang phân tích ảnh...",
-          "clean": "AI Processing Garment...",
-          "background": "Removing Background..."
+          "clean": "Đang xử lý AI cho món đồ...",
+          "background": "Đang xóa nền..."
         },
         "saveModal": {
           "itemName": "Tên món đồ",
@@ -624,7 +628,8 @@
           "occasions": "Dịp",
           "selected": "Đã chọn",
           "saving": "Đang lưu...",
-          "save": "Lưu"
+          "save": "Lưu",
+          "validationError": "Vui lòng điền vào tất cả các trường bắt buộc (Danh mục, Kích thước, Tên, Mô tả, Màu sắc, Mùa và Dịp)"
         },
         "occasions": {
           "Casual": "Hàng ngày",
@@ -684,38 +689,39 @@
         }
       },
       "editItem": {
-        "title": "Edit Item",
-        "itemId": "Item ID",
-        "markAsFavorite": "Mark as Favorite",
-        "noImage": "No Image",
-        "delete": "Delete",
-        "save": "Save Changes",
-        "saving": "Saving...",
-        "deleting": "Deleting...",
-        "success": "Item updated successfully!",
-        "successDelete": "Item deleted successfully!",
+        "title": "Chỉnh sửa món đồ",
+        "itemId": "ID món đồ",
+        "markAsFavorite": "Đánh dấu yêu thích",
+        "noImage": "Chưa có ảnh",
+        "delete": "Xóa",
+        "save": "Lưu thay đổi",
+        "saving": "Đang lưu...",
+        "deleting": "Đang xóa...",
+        "success": "Cập nhật món đồ thành công!",
+        "successDelete": "Xóa món đồ thành công!",
         "deleteConfirm": {
-          "title": "Delete Item",
-          "message": "Are you sure you want to delete this item? This action cannot be undone.",
-          "confirm": "Delete Item"
+          "title": "Xóa món đồ",
+          "message": "Bạn có chắc chắn muốn xóa món đồ này? Hành động này không thể hoàn tác.",
+          "confirm": "Xóa món đồ"
         },
         "errors": {
-          "updateFailed": "Failed to update item",
-          "deleteFailed": "Failed to delete item",
-          "fillRequiredFields": "Please fill in all required fields (Category, Size, and Name)"
+          "updateFailed": "Lưu thay đổi món đồ thất bại",
+          "deleteFailed": "Xóa món đồ thất bại",
+          "fillRequiredFields": "Vui lòng điền vào tất cả các trường bắt buộc (Danh mục, Kích thước và Tên)",
+          "outfitNameRequired": "Vui lòng nhập tên bộ quần áo"
         }
       },
       "outfitBuilder": {
-        "createTitle": "Create Outfit",
-        "editTitle": "Edit Outfit",
-        "loading": "Loading outfit...",
-        "addFromWardrobe": "Add from Wardrobe",
-        "rotate": "Rotate",
-        "scaleUp": "Scale Up",
-        "scaleDown": "Scale Down",
-        "delete": "Delete",
-        "save": "Save Outfit",
-        "clear": "Clear All",
+        "createTitle": "Tạo Bộ Quần Áo",
+        "editTitle": "Chỉnh sửa Bộ Quần Áo",
+        "loading": "Đang tải bộ quần áo...",
+        "addFromWardrobe": "Thêm từ Tủ đồ",
+        "rotate": "Xoay",
+        "scaleUp": "Phóng to",
+        "scaleDown": "Thu nhỏ",
+        "delete": "Xóa",
+        "save": "Lưu Bộ Quần Áo",
+        "clear": "Xóa Tất cả",
         "noImage": "Chưa có ảnh",
         "heroCreateTitle": "Tạo Outfit",
         "heroEditTitle": "Chỉnh sửa Outfit",
@@ -738,17 +744,17 @@
           "noItems": "No items in wardrobe yet"
         },
         "saveModal": {
-          "saveTitle": "Save Outfit",
-          "updateTitle": "Update Outfit",
-          "nameLabel": "Outfit Name (Optional)",
-          "namePlaceholder": "e.g., Summer Beach Look",
-          "commentLabel": "Comment (Optional)",
-          "commentPlaceholder": "Add notes about this outfit...",
-          "isPublic": "Make Public",
-          "isFavorite": "Add to Favorites",
-          "seasonsLabel": "Seasons (Optional)",
-          "selectSeasons": "Select seasons",
-          "seasonsSelected": "{count} season(s) selected"
+          "saveTitle": "Lưu Bộ Quần Áo",
+          "updateTitle": "Cập nhật Bộ Quần Áo",
+          "nameLabel": "Tên Bộ Quần Áo ",
+          "namePlaceholder": "ví dụ: Trang phục Biển Mùa Hè",
+          "commentLabel": "Bình luận",
+          "commentPlaceholder": "Thêm ghi chú về bộ quần áo này...",
+          "isPublic": "Công khai",
+          "isFavorite": "Thêm vào Yêu thích",
+          "seasonsLabel": "Mùa",
+          "selectSeasons": "Chọn mùa",
+          "seasonsSelected": "{count} mùa đã chọn"
         }
       },
       "boardDetail": {
@@ -856,6 +862,9 @@
     "saveOutfit": "Lưu outfit này",
     "saveOutfitTitle": "Lưu outfit",
     "outfitName": "Tên outfit (không bắt buộc)",
+    "outfitNamePlaceholder": "Nhập tên bộ trang phục...",
+    "outfitSavedSuccessfully": "Bộ trang phục đã được lưu thành công!",
+    "namePlaceholder": "ví dụ: Phong cách mùa hè thoải mái",
     "outfitComment": "Ghi chú (không bắt buộc)",
     "addToFavorites": "Thêm vào yêu thích",
     "seasons": "Mùa",
@@ -874,6 +883,9 @@
     "items": "món",
     "item": "món",
     "loading": "Đang tải...",
+    "outfitGeneratedSuccessfully": "Bộ trang phục được tạo thành công!",
+    "itemsGeneratedSuccessfully": "Các sản phẩm được tạo thành công!",
+    "poseGeneratedSuccessfully": "Tư thế được tạo thành công!",
     "poseLabels": {
       "fullFrontal": "Đứng thẳng, tay chống hông",
       "threeQuarter": "Xoay nhẹ 3/4 góc",
@@ -895,10 +907,10 @@
       "comingSoon": "Coming Soon"
     },
     "upload": {
-      "title": "Upload Product Image",
-      "description": "Drop a PNG/JPG file or browse from your computer to begin the transformation.",
-      "placeholderTitle": "Drop your product photo",
-      "placeholderDescription": "Transparent PNGs and well-lit shots deliver the best results."
+      "title": "Tải ảnh sản phẩm lên",
+      "description": "Tải ảnh lên , trên dạng PNG/JPG, để AI xử lý và tạo ra mẫu cơ bản có thể dùng lại cho các outfit yêu thích.",
+      "placeholderTitle": "Thả ảnh sản phẩm của bạn",
+      "placeholderDescription": "Ảnh PNG trong suốt và ảnh chụp đủ sáng cho kết quả tốt nhất."
     },
     "result": {
       "title": "AI Generated Result",
@@ -957,46 +969,46 @@
     }
   },
   "referral": {
-    "title": "Invite & Earn Rewards",
-    "error": "Error",
-    "loading": "Loading referral code...",
-    "linkLabel": "YOUR REFERRAL LINK",
-    "linkCopied": "Link copied!",
-    "copy": "Copy",
-    "share": "Share Link",
-    "shareTitle": "Join GuEmLaAI",
-    "shareText": "Check out this amazing AI platform for outfit recommendations!",
-    "viewQR": "View QR Code",
-    "copied": "Copied!",
+    "title": "Mời và Nhận thưởng với chương trình giới thiệu !",
+    "error": "Lỗi",
+    "loading": "Đang tải mã giới thiệu...",
+    "linkLabel": "LIÊN KẾT GIỚI THIỆU CỦA BẠN",
+    "linkCopied": "Đã sao chép liên kết!",
+    "copy": "Sao chép",
+    "share": "Chia sẻ liên kết",
+    "shareTitle": "Tham gia GuEmLaAI",
+    "shareText": "Khám phá nền tảng AI tuyệt vời này để nhận gợi ý trang phục!",
+    "viewQR": "Xem Mã QR",
+    "copied": "Đã sao chép!",
     "referredBy": {
       "label": "Được giới thiệu bởi"
     },
     "notVerified": {
-      "title": "Complete Requirements to Unlock Referral Program",
-      "subtitle": "You need to meet specific requirements to access the referral features"
+      "title": "Hoàn thành yêu cầu để mở khóa chương trình giới thiệu",
+      "subtitle": "Bạn cần đáp ứng các yêu cầu cụ thể để truy cập các tính năng giới thiệu"
     },
     "requirements": {
       "items": {
-        "title": "Create Items",
-        "subtitle": "Minimum {count} items"
+        "title": "Thêm món đồ",
+        "subtitle": "Tối thiểu {count} món đồ"
       },
       "outfits": {
-        "title": "Create Outfits",
-        "subtitle": "Minimum {count} outfits"
+        "title": "Tạo Bộ Quần Áo",
+        "subtitle": "Tối thiểu {count} bộ quần áo"
       },
       "vto": {
-        "title": "Try Virtual Try-On",
-        "subtitle": "Minimum {count} times"
+        "title": "Dùng Phối đồ AI (Virtual Try-On)",
+        "subtitle": "Tối thiểu {count} lần sử dụng"
       }
     },
     "activity": {
-      "title": "Your Activity",
-      "items": "Items Created",
-      "itemsUnit": "items",
-      "outfits": "Outfits Created",
-      "outfitsUnit": "outfits",
-      "vto": "Virtual Try-On Used",
-      "vtoUnit": "times",
+      "title": "Hoạt động của bạn",
+      "items": "Món đồ đã tạo",
+      "itemsUnit": "món đồ",
+      "outfits": "Bộ quần áo đã tạo",
+      "outfitsUnit": "bộ quần áo",
+      "vto": "Số lần dùng Phối đồ AI",
+      "vtoUnit": "lần dùng",
       "requirementMet": "✓ Đạt yêu cầu",
       "moreNeeded": "Cần thêm {count}"
     },
@@ -1047,7 +1059,7 @@
       },
       "q3": {
         "question": "Khi nào tôi nhận được phần thưởng?",
-        "answer": "Giới hạn sử dụng của bạn được tăng ngay lập tức khi người được giới thiệu hoàn thành outfit đầu tiên."
+        "answer": "Giới hạn sử dụng các chức năng của bạn được tăng ngay lập tức khi người được giới thiệu hoàn thành outfit đầu tiên."
       }
     },
     "qrModal": {
@@ -1057,29 +1069,29 @@
       "info": "Chia sẻ mã QR này với bạn bè. Họ có thể quét để tham gia với mã giới thiệu của bạn."
     },
     "manualCode": {
-      "loginRequired": "Please log in to continue.",
-      "noImage": "This item doesn't have an image. Please select a different item.",
-      "modelNotLoaded": "Model picture not loaded. Please create a model first.",
-      "extractFilenamesFailed": "Failed to extract garment filenames from image URLs.",
-      "applyGarmentsFailed": "Failed to apply garments",
-      "changePoseFailed": "Failed to change pose",
-      "saveModelFailed": "Failed to save model picture",
-      "fetchItemsFailed": "Failed to fetch items",
-      "fetchOutfitsFailed": "Failed to fetch outfits",
-      "somethingWentWrong": "Something went wrong"
+      "loginRequired": "Vui lòng đăng nhập để tiếp tục.",
+      "noImage": "Món đồ này không có hình ảnh. Vui lòng chọn món đồ khác.",
+      "modelNotLoaded": "Hình ảnh mẫu chưa được tải. Vui lòng tạo mẫu trước.",
+      "extractFilenamesFailed": "Không thể trích xuất tên tệp quần áo từ URL hình ảnh.",
+      "applyGarmentsFailed": "Không thể áp dụng quần áo",
+      "changePoseFailed": "Không thể thay đổi tư thế",
+      "saveModelFailed": "Không thể lưu hình ảnh mẫu",
+      "fetchItemsFailed": "Không thể lấy món đồ",
+      "fetchOutfitsFailed": "Không thể lấy bộ quần áo",
+      "somethingWentWrong": "Đã xảy ra lỗi"
     },
-    "savingModel": "Saving your model picture...",
-    "changingPose": "Changing pose...",
+    "savingModel": "Đang lưu hình ảnh mẫu của bạn...",
+    "changingPose": "Đang thay đổi tư thế...",
     "generating": {
-      "label": "Generating...",
-      "outfit": "Generating outfit: {name}...",
-      "items": "Generating outfit with {count} items..."
+      "label": "Đang tạo...",
+      "outfit": "Đang tạo bộ quần áo: {name}...",
+      "items": "Đang tạo bộ quần áo với {count} món đồ..."
     },
-    "generate": "Generate",
-    "generateOutfit": "Generate Outfit",
-    "items": "items",
-    "item": "item",
-    "loading": "Loading..."
+    "generate": "Tạo",
+    "generateOutfit": "Tạo bộ quần áo",
+    "items": "món đồ",
+    "item": "món đồ",
+    "loading": "Đang tải..."
   },
   "productToModel": {
     "hero": {
@@ -1130,69 +1142,69 @@
   },
   "outfitSuggest": {
     "hero": {
-      "badge": "AI Outfit Guide",
-      "title": "Outfit Suggest",
-      "subtitle": "Weather-aware styling for every day",
-      "description": "Blend live weather data with wardrobe metadata to let AI surface the right looks for every outing.",
-      "cta": "Jump to suggestions",
-      "hint": "Grant location access and log in to unlock personalized recommendations."
+      "badge": "Gợi ý phối đồ AI",
+      "title": "Gợi ý phối đồ",
+      "subtitle": "Phối đồ theo thời tiết hàng ngày",
+      "description": "Kết hợp dữ liệu thời tiết trực tiếp với siêu dữ liệu tủ quần áo để AI gợi ý những bộ đồ phù hợp cho mọi dịp.",
+      "cta": "Chuyển đến gợi ý",
+      "hint": "Cấp quyền truy cập vị trí và đăng nhập để mở khóa các đề xuất cá nhân hóa."
     },
     "highlights": {
-      "title": "Why weather-powered outfits?",
-      "subtitle": "We combine context, climate, and wardrobe history so every fit feels intentional.",
+      "title": "Tại sao chọn phối đồ theo thời tiết?",
+      "subtitle": "Chúng tôi kết hợp bối cảnh, khí hậu và lịch sử tủ quần áo để mỗi bộ đồ đều có chủ ý.",
       "location": {
-        "title": "Contextual location",
-        "description": "Auto-detects your current city with precise coordinates for hyper local insights."
+        "title": "Vị trí ngữ cảnh",
+        "description": "Tự động phát hiện thành phố hiện tại của bạn với tọa độ chính xác để có cái nhìn sâu sắc địa phương."
       },
       "weather": {
-        "title": "Live weather signals",
-        "description": "Tracks temperature, precipitation, and season cues before suggesting outfits."
+        "title": "Tín hiệu thời tiết trực tiếp",
+        "description": "Theo dõi nhiệt độ, lượng mưa và các dấu hiệu mùa trước khi gợi ý trang phục."
       },
       "ai": {
         "title": "AI scoring",
-        "description": "Ranks outfits by comfort, mood, and wardrobe tags to keep styling effortless."
+        "description": "Xếp hạng các bộ đồ theo sự thoải mái, tâm trạng và thẻ tủ quần áo để giữ cho việc phối đồ trở nên dễ dàng."
       }
     }
   },
   "referral": {
-    "title": "Invite & Earn Rewards",
-    "error": "Error",
-    "loading": "Loading referral code...",
-    "linkLabel": "YOUR REFERRAL LINK",
-    "linkCopied": "Link copied!",
-    "copy": "Copy",
-    "share": "Share Link",
-    "shareTitle": "Join GuEmLaAI",
-    "shareText": "Check out this amazing AI platform for outfit recommendations!",
-    "viewQR": "View QR Code",
-    "copied": "Copied!",
+    "title": "Mời & Nhận thưởng",
+    "error": "Lỗi",
+    "loading": "Đang tải mã giới thiệu...",
+    "linkLabel": "LIÊN KẾT GIỚI THIỆU CỦA BẠN",
+    "linkCopied": "Đã sao chép liên kết!",
+    "copy": "Sao chép",
+    "share": "Chia sẻ liên kết",
+    "shareTitle": "Tham gia GuEmLaAI",
+    "shareText": "Khám phá nền tảng AI tuyệt vời này để gợi ý phối đồ!",
+    "viewQR": "Xem mã QR",
+    "copied": "Đã sao chép!",
     "referredBy": {
       "label": "Được giới thiệu bởi"
     },
     "notVerified": {
-      "title": "Complete Requirements to Unlock Referral Program",
-      "subtitle": "You need to meet specific requirements to access the referral features"
+      "title": "Hoàn thành yêu cầu để mở khóa chương trình giới thiệu",
+      "subtitle": "Bạn cần đáp ứng các yêu cầu cụ thể để truy cập các tính năng giới thiệu"
     },
     "requirements": {
       "items": {
-        "title": "Create Items",
-        "subtitle": "Minimum {count} items"
+        "title": "Tạo món đồ",
+        "subtitle": "Tối thiểu {count} món"
       },
       "outfits": {
-        "title": "Create Outfits",
-        "subtitle": "Minimum {count} outfits"
+        "title": "Tạo outfit",
+        "subtitle": "Tối thiểu {count} outfit"
       },
       "vto": {
-        "title": "Try Virtual Try-On",
-        "subtitle": "Minimum {count} times"
+        "title": "Thử Phối đồ AI (Virtual Try-On)",
+        "subtitle": "Tối thiểu {count} lần"
       }
     },
     "activity": {
       "title": "Hoạt động của bạn",
       "items": "Món đồ đã tạo",
       "itemsUnit": "món",
-      "outfits": "Outfit đã tạo",
-      "outfitsUnit": "outfit",
+      "outfits": "Bộ quần áo đã tạo",
+      "outfitsUnit": "bộ",
       "vto": "Lần thử đồ ảo",
       "vtoUnit": "lần",
       "requirementMet": "✓ Đạt yêu cầu",

@@ -560,7 +560,11 @@
         "deleteBoard": "An error occurred while deleting board",
         "createCollection": "An error occurred while creating collection",
         "updateCollection": "An error occurred while updating collection",
-        "deleteCollection": "An error occurred while deleting collection"
+        "deleteCollection": "An error occurred while deleting collection",
+        "seasonRequired": "Please select at least one season",
+        "noOutfitToSave": "No try-on result to save. Please generate an outfit first.",
+        "outfitNameRequired": "Please enter an outfit name",
+        "saveOutfitFailed": "Failed to save outfit"
       },
       "success": {
         "createBoard": "Board created successfully!",
@@ -702,7 +706,8 @@
         "errors": {
           "updateFailed": "Failed to update item",
           "deleteFailed": "Failed to delete item",
-          "fillRequiredFields": "Please fill in all required fields (Category, Size, and Name)"
+          "fillRequiredFields": "Please fill in all required fields (Category, Size, and Name)",
+          "outfitNameRequired": "Outfit name is required"
         }
       },
       "outfitBuilder": {
@@ -740,15 +745,16 @@
         "saveModal": {
           "saveTitle": "Save Outfit",
           "updateTitle": "Update Outfit",
-          "nameLabel": "Outfit Name (Optional)",
+          "nameLabel": "Outfit Name ",
           "namePlaceholder": "e.g., Summer Beach Look",
-          "commentLabel": "Comment (Optional)",
+          "commentLabel": "Comment ",
           "commentPlaceholder": "Add notes about this outfit...",
           "isPublic": "Make Public",
           "isFavorite": "Add to Favorites",
-          "seasonsLabel": "Seasons (Optional)",
+          "seasonsLabel": "Seasons ",
           "selectSeasons": "Select seasons",
-          "seasonsSelected": "{count} season(s) selected"
+          "seasonsSelected": "{count} season(s) selected",
+          "validationError": "Please fill in all required fields "
         }
       },
       "boardDetail": {
@@ -856,6 +862,9 @@
     "saveOutfit": "Save this outfit",
     "saveOutfitTitle": "Save outfit",
     "outfitName": "Outfit name (optional)",
+    "outfitNamePlaceholder": "Enter outfit name...",
+    "outfitSavedSuccessfully": "Outfit saved successfully!",
+    "namePlaceholder": "e.g., Casual Summer Look",
     "outfitComment": "Comment (optional)",
     "addToFavorites": "Add to favorites",
     "seasons": "Seasons",
@@ -874,6 +883,9 @@
     "items": "items",
     "item": "item",
     "loading": "Loading...",
+    "outfitGeneratedSuccessfully": "Outfit generated successfully!",
+    "itemsGeneratedSuccessfully": "Items generated successfully!",
+    "poseGeneratedSuccessfully": "Pose generated successfully!",
     "poseLabels": {
       "fullFrontal": "Full frontal view, hands on hips",
       "threeQuarter": "Slightly turned, 3/4 view",

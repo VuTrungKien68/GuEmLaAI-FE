@@ -171,7 +171,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
 
   const getOccasionLabel = (occasion: string) => t(`tryOn.wardrobe.addItem.occasions.${occasion}`) || occasion
 
-  const handleSave = () => {
+  const handleSave = async () => {
     // GuEmLaAI validation: category, name, description, colors, seasons, occasions are required
     if (
       !selectedCategoryCode ||
@@ -190,17 +190,20 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
     }
 
     setIsSaving(true)
-    onSave({
-      categoryCode: selectedCategoryCode,
-      size: selectedSize,
-      sizes: selectedSizes,
-      itemName: itemName.trim(),
-      description: description.trim(),
-      colors: selectedColors,
-      seasons: selectedSeasons,
-      occasions: selectedOccasions
-    })
-    setIsSaving(false)
+    try {
+      await onSave({
+        categoryCode: selectedCategoryCode,
+        size: selectedSize,
+        sizes: selectedSizes,
+        itemName: itemName.trim(),
+        description: description.trim(),
+        colors: selectedColors, 
+        seasons: selectedSeasons,
+        occasions: selectedOccasions
+      })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const canSave =

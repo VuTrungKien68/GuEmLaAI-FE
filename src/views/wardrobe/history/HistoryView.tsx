@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
@@ -8,6 +8,7 @@ import Grid from '@mui/material/Grid'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
+import Pagination from '@mui/material/Pagination'
 import { useTheme } from '@mui/material/styles'
 import { useAuth } from '@/@core/contexts/AuthContext'
 import { useTranslation } from '@/@core/hooks/useTranslation'
@@ -32,6 +33,11 @@ const HistoryView: React.FC = () => {
   const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({})
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [currentImageInfo, setCurrentImageInfo] = useState<any>(null)
+  const [loadingImageInfo, setLoadingImageInfo] = useState(false)
+
+  const PAGE_SIZE = 15
 
   // Save to board functionality
   const [showSaveBoardModal, setShowSaveBoardModal] = useState(false)
@@ -104,9 +110,52 @@ const HistoryView: React.FC = () => {
     }))
   }
 
-  const handleImageClick = (index: number) => {
+  // Calculate paginated data
+  const paginatedData = useMemo(() => {
+    const totalPages = Math.ceil(images.length / PAGE_SIZE)
+    const startIdx = (currentPage - 1) * PAGE_SIZE
+    const endIdx = startIdx + PAGE_SIZE
+    const paginatedImages = images.slice(startIdx, endIdx)
+
+    return { paginatedImages, totalPages }
+  }, [images, currentPage])
+
+  const handlePageChange = (_event: React.ChangeEvent<unknown>, page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleImageClick = async (index: number) => {
+    const selectedImage = paginatedData.paginatedImages[index]
+    console.log('🖼️ Image clicked at index:', index)
+    console.log('📸 Selected image object:', selectedImage)
     setCurrentImageIndex(index)
     setLightboxOpen(true)
+
+    // Fetch image info
+    if (selectedImage?.id) {
+      console.log('🔄 Fetching image info for ID:', selectedImage.id)
+      setLoadingImageInfo(true)
+      try {
+        console.log('📡 Calling getHistoryBoardImageInfo with ID:', selectedImage.id)
+        const info = await historyService.getHistoryBoardImageInfo(selectedImage.id)
+        console.log('✅ getHistoryBoardImageInfo returned successfully')
+        console.log('📦 Image info data:', info)
+        console.log('📦 ItemsTemplate count:', info?.itemsTemplate?.length || 0)
+        if (info?.itemsTemplate) {
+          console.log('📦 ItemsTemplate details:', info.itemsTemplate)
+        }
+        setCurrentImageInfo(info)
+      } catch (err) {
+        console.error('❌ Failed to fetch image info:', err)
+        console.error('   Error message:', err instanceof Error ? err.message : String(err))
+        setCurrentImageInfo(null)
+      } finally {
+        setLoadingImageInfo(false)
+      }
+    } else {
+      console.warn('⚠️ Selected image has no ID:', selectedImage)
+    }
   }
 
   // Fetch user's boards
@@ -268,8 +317,9 @@ const HistoryView: React.FC = () => {
 
       {/* Images Grid */}
       {!loading && !error && images.length > 0 && (
-        <Grid container spacing={3}>
-          {images.map((image, index) => (
+        <>
+          <Grid container spacing={3}>
+            {paginatedData.paginatedImages.map((image, index) => (
             <Grid item xs={6} sm={4} md={3} lg={2.4} key={image.id}>
               <Box
                 sx={{
@@ -414,7 +464,23 @@ const HistoryView: React.FC = () => {
               </Box>
             </Grid>
           ))}
-        </Grid>
+          </Grid>
+
+          {/* Pagination Controls */}
+          {paginatedData.totalPages > 1 && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4, mb: 2 }}>
+              <Pagination
+                count={paginatedData.totalPages}
+                page={currentPage}
+                onChange={handlePageChange}
+                color="primary"
+                size="large"
+                showFirstButton
+                showLastButton
+              />
+            </Box>
+          )}
+        </>
       )}
 
       {/* Image Lightbox */}
@@ -428,6 +494,7 @@ const HistoryView: React.FC = () => {
         open={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
         onIndexChange={setCurrentImageIndex}
+        itemsTemplate={currentImageInfo?.itemsTemplate || []}
       />
 
       {/* Save to Board Modal */}

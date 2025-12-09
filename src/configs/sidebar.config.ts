@@ -37,6 +37,11 @@ const Admin: IMenu[] = [
     label: 'Credits Price',
     icon: 'tabler-currency-dollar',
     routerLink: 'admin/credits-price'
+  },
+  {
+    label: 'Public Collection',
+    icon: 'tabler-sparkles',
+    routerLink: 'admin/public-collection'
   }
 ]
 

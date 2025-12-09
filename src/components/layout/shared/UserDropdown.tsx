@@ -78,10 +78,6 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
     loadCounts()
   }, [])
 
-  if (!user || !user.avatar) {
-    return null
-  }
-
   const handleDropdownOpen = () => {
     !open ? setOpen(true) : setOpen(false)
   }
@@ -99,8 +95,8 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
   }
 
   const handleUserLogout = async () => {
-    logout()
-    router.push('/vi/home')
+    await logout()
+    router.push('/vi/landing')
     showSuccessToast('Đăng xuất thành công')
   }
 

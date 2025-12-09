@@ -1,0 +1,1070 @@
+'use client'
+
+import React, { useEffect, useMemo, useState } from 'react'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
+import CardActions from '@mui/material/CardActions'
+import CardContent from '@mui/material/CardContent'
+import CardMedia from '@mui/material/CardMedia'
+import Chip from '@mui/material/Chip'
+import CircularProgress from '@mui/material/CircularProgress'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import Grid from '@mui/material/Grid'
+import IconButton from '@mui/material/IconButton'
+import InputAdornment from '@mui/material/InputAdornment'
+import LinearProgress from '@mui/material/LinearProgress'
+import MenuItem from '@mui/material/MenuItem'
+import Stack from '@mui/material/Stack'
+import Switch from '@mui/material/Switch'
+import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
+import Typography from '@mui/material/Typography'
+import Alert from '@mui/material/Alert'
+
+import { useAdminAuth } from '@/@core/hooks/useAdminAuth'
+import { useTranslation } from '@/@core/hooks/useTranslation'
+import { publicCollectionService } from '@/services/public-collection.service'
+import { wardrobeService } from '@/services/wardrobe.service'
+import { showErrorToast, showSuccessToast } from '@/services/toast.service'
+import type {
+  PublicOutfit,
+  PublicOutfitDetail,
+  PublicOutfitItem,
+  UpsertPublicOutfitItemPayload,
+  UpsertPublicOutfitPayload
+} from '@/types/public-collection.type'
+import { loadItemData } from '@/utils/itemData'
+
+const defaultImage =
+  'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=60'
+
+const PublicCollectionView: React.FC = () => {
+  const { t } = useTranslation()
+  const { isAdmin: isUserAdmin, user, loading: authLoading } = useAdminAuth()
+  const [outfits, setOutfits] = useState<PublicOutfit[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [seasonOptions, setSeasonOptions] = useState<string[]>([])
+  const [outfitDialogOpen, setOutfitDialogOpen] = useState(false)
+  const [editingOutfit, setEditingOutfit] = useState<PublicOutfit | null>(null)
+  const [itemsDialogOpen, setItemsDialogOpen] = useState(false)
+  const [selectedOutfitId, setSelectedOutfitId] = useState<number | null>(null)
+
+  useEffect(() => {
+    loadItemData()
+      .then(data => setSeasonOptions(data?.seasons || []))
+      .catch(() => setSeasonOptions([]))
+  }, [])
+
+  const loadOutfits = async () => {
+    if (!user?.accessToken) return
+    setLoading(true)
+    setError(null)
+
+    try {
+      const data = await publicCollectionService.getOutfits()
+      const normalizedOutfits = Array.isArray(data)
+        ? data
+        : Array.isArray((data as any)?.items)
+          ? (data as any).items
+          : []
+      setOutfits(normalizedOutfits)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : t('common.errors.generic') || 'Failed to load outfits'
+      setError(message)
+      showErrorToast(message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (user?.accessToken && isUserAdmin) {
+      loadOutfits()
+    }
+  }, [user, isUserAdmin])
+
+  const stats = useMemo(
+    () => ({
+      total: outfits.length,
+      active: outfits.filter(o => o.isActive).length,
+      inactive: outfits.filter(o => !o.isActive).length
+    }),
+    [outfits]
+  )
+
+  const handleDelete = async (outfitId: number) => {
+    const confirmed = window.confirm('Bạn có chắc muốn xóa outfit này?')
+    if (!confirmed) return
+
+    try {
+      await publicCollectionService.deleteOutfit(outfitId)
+      await loadOutfits()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Không thể xóa outfit'
+      showErrorToast(message)
+    }
+  }
+
+  if (authLoading) {
+    return (
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CircularProgress size={56} />
+      </Box>
+    )
+  }
+
+  if (!isUserAdmin) {
+    return (
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CircularProgress size={56} />
+      </Box>
+    )
+  }
+
+  return (
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      <Box
+        sx={{
+          background:
+            'linear-gradient(135deg, var(--mui-palette-primary-main) 0%, var(--mui-palette-info-main) 100%)',
+          color: 'white',
+          py: 4,
+          mb: 4
+        }}
+      >
+        <Box sx={{ maxWidth: 'xl', mx: 'auto', px: { xs: 2, sm: 4, lg: 6 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box
+                sx={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: 2,
+                  bgcolor: 'rgba(255,255,255,0.2)',
+                  backdropFilter: 'blur(10px)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <i className='tabler-sparkles' style={{ fontSize: '2rem' }} />
+              </Box>
+              <Box>
+                <Typography variant='h4' fontWeight={700}>
+                  Public Collection (Admin)
+                </Typography>
+                <Typography sx={{ color: 'rgba(255,255,255,0.85)' }}>
+                  Quản lý các outfit public hiển thị homepage
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button
+                variant='outlined'
+                color='inherit'
+                startIcon={<i className='tabler-refresh' />}
+                onClick={loadOutfits}
+                sx={{ borderColor: 'rgba(255,255,255,0.4)', color: 'white' }}
+              >
+                Làm mới
+              </Button>
+              <Button
+                variant='contained'
+                color='secondary'
+                startIcon={<i className='tabler-plus' />}
+                onClick={() => {
+                  setEditingOutfit(null)
+                  setOutfitDialogOpen(true)
+                }}
+              >
+                Tạo outfit
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box sx={{ maxWidth: 'xl', mx: 'auto', px: { xs: 2, sm: 4, lg: 6 }, pb: 6 }}>
+        <Grid container spacing={3} sx={{ mb: 3 }}>
+          <Grid item xs={12} md={4}>
+            <Card>
+              <CardContent>
+                <Typography variant='body2' color='text.secondary'>
+                  Tổng outfit
+                </Typography>
+                <Typography variant='h4' fontWeight={700}>
+                  {stats.total}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Card>
+              <CardContent>
+                <Typography variant='body2' color='text.secondary'>
+                  Đang hiển thị
+                </Typography>
+                <Typography variant='h4' fontWeight={700} color='success.main'>
+                  {stats.active}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Card>
+              <CardContent>
+                <Typography variant='body2' color='text.secondary'>
+                  Đang ẩn
+                </Typography>
+                <Typography variant='h4' fontWeight={700} color='error.main'>
+                  {stats.inactive}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
+        {loading ? (
+          <Box sx={{ textAlign: 'center', py: 12 }}>
+            <CircularProgress />
+            <Typography sx={{ mt: 2 }} color='text.secondary'>
+              Đang tải danh sách outfit...
+            </Typography>
+          </Box>
+        ) : error ? (
+          <Alert severity='error' sx={{ mb: 3 }}>
+            {error}
+          </Alert>
+        ) : outfits.length === 0 ? (
+          <Card sx={{ p: 4, textAlign: 'center' }}>
+            <Typography variant='h6' gutterBottom>
+              Chưa có outfit public nào
+            </Typography>
+            <Typography color='text.secondary' sx={{ mb: 2 }}>
+              Hãy tạo outfit đầu tiên cho trang chủ
+            </Typography>
+            <Button variant='contained' startIcon={<i className='tabler-plus' />} onClick={() => setOutfitDialogOpen(true)}>
+              Tạo outfit
+            </Button>
+          </Card>
+        ) : (
+          <Grid container spacing={3}>
+            {outfits.map(outfit => (
+              <Grid item xs={12} sm={6} lg={4} key={outfit.id}>
+                <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                  <CardMedia
+                    component='img'
+                    height='220'
+                    image={outfit.imageUrl || defaultImage}
+                    alt={outfit.name}
+                    sx={{ objectFit: 'cover' }}
+                  />
+                  <CardContent sx={{ flex: 1 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                      <Typography variant='h6' fontWeight={700} sx={{ pr: 1 }}>
+                        {outfit.name}
+                      </Typography>
+                      <Chip
+                        size='small'
+                        color={outfit.isActive ? 'success' : 'default'}
+                        label={outfit.isActive ? 'Active' : 'Inactive'}
+                      />
+                    </Box>
+                    {outfit.description && (
+                      <Typography variant='body2' color='text.secondary' sx={{ mb: 1.5 }}>
+                        {outfit.description}
+                      </Typography>
+                    )}
+                    <Stack direction='row' spacing={1} sx={{ flexWrap: 'wrap', mb: 1 }}>
+                      <Chip
+                        size='small'
+                        variant='outlined'
+                        label={`Order: ${outfit.displayOrder ?? 0}`}
+                        icon={<i className='tabler-list-numbers' />}
+                      />
+                      {outfit.seasons?.slice(0, 3).map(season => (
+                        <Chip key={season} size='small' label={season} />
+                      ))}
+                      {outfit.seasons && outfit.seasons.length > 3 && (
+                        <Chip size='small' label={`+${outfit.seasons.length - 3}`} />
+                      )}
+                    </Stack>
+                    <Typography variant='body2' color='text.secondary'>
+                      Item: {outfit.itemsCount ?? outfit.items?.length ?? 0}
+                    </Typography>
+                  </CardContent>
+                  <CardActions sx={{ px: 2, pb: 2, gap: 1 }}>
+                    <Button
+                      size='small'
+                      variant='contained'
+                      color='primary'
+                      startIcon={<i className='tabler-box' />}
+                      onClick={() => {
+                        setSelectedOutfitId(outfit.id)
+                        setItemsDialogOpen(true)
+                      }}
+                    >
+                      Items
+                    </Button>
+                    <Button
+                      size='small'
+                      variant='outlined'
+                      startIcon={<i className='tabler-edit' />}
+                      onClick={() => {
+                        setEditingOutfit(outfit)
+                        setOutfitDialogOpen(true)
+                      }}
+                    >
+                      Sửa
+                    </Button>
+                    <Tooltip title='Xóa outfit'>
+                      <IconButton color='error' onClick={() => handleDelete(outfit.id)}>
+                        <i className='tabler-trash' />
+                      </IconButton>
+                    </Tooltip>
+                  </CardActions>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        )}
+      </Box>
+
+      <OutfitFormDialog
+        open={outfitDialogOpen}
+        onClose={() => {
+          setOutfitDialogOpen(false)
+          setEditingOutfit(null)
+        }}
+        onSaved={() => {
+          setOutfitDialogOpen(false)
+          setEditingOutfit(null)
+          loadOutfits()
+        }}
+        outfit={editingOutfit}
+        seasonOptions={seasonOptions}
+      />
+
+      <ItemsManagerDialog
+        open={itemsDialogOpen}
+        outfitId={selectedOutfitId}
+        onClose={() => {
+          setItemsDialogOpen(false)
+          setSelectedOutfitId(null)
+        }}
+        onUpdated={loadOutfits}
+      />
+    </Box>
+  )
+}
+
+interface OutfitFormDialogProps {
+  open: boolean
+  onClose: () => void
+  onSaved: () => void
+  outfit: PublicOutfit | null
+  seasonOptions: string[]
+}
+
+const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSaved, outfit, seasonOptions }) => {
+  const isEditing = Boolean(outfit)
+  const [form, setForm] = useState<UpsertPublicOutfitPayload>({
+    name: '',
+    description: '',
+    isActive: true,
+    displayOrder: 0,
+    seasons: [],
+    imageFile: null
+  })
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [itemsForTryOn, setItemsForTryOn] = useState<PublicOutfitItem[]>([])
+  const [modelImageFile, setModelImageFile] = useState<File | null>(null)
+  const [modelPreview, setModelPreview] = useState<string | null>(null)
+  const [tryOnPreview, setTryOnPreview] = useState<string | null>(null)
+  const [tryOnLoading, setTryOnLoading] = useState(false)
+
+  useEffect(() => {
+    if (outfit) {
+      setForm({
+        name: outfit.name,
+        description: outfit.description || '',
+        isActive: outfit.isActive,
+        displayOrder: outfit.displayOrder || 0,
+        seasons: outfit.seasons || [],
+        imageFile: null
+      })
+      setImagePreview(outfit.imageUrl || null)
+      publicCollectionService
+        .getOutfitDetail(outfit.id)
+        .then(detail => setItemsForTryOn(detail.items || []))
+        .catch(() => setItemsForTryOn([]))
+    } else {
+      setForm({
+        name: '',
+        description: '',
+        isActive: true,
+        displayOrder: 0,
+        seasons: [],
+        imageFile: null
+      })
+      setImagePreview(null)
+      setItemsForTryOn([])
+      setModelImageFile(null)
+      setModelPreview(null)
+      setTryOnPreview(null)
+    }
+  }, [outfit])
+
+  const handleImageChange = (file?: File | null) => {
+    if (!file) return
+
+    setForm(prev => ({ ...prev, imageFile: file }))
+
+    const reader = new FileReader()
+    reader.onloadend = () => setImagePreview(reader.result as string)
+    reader.readAsDataURL(file)
+  }
+
+  const handleModelChange = (file?: File | null) => {
+    if (!file) return
+
+    setModelImageFile(file)
+
+    const reader = new FileReader()
+    reader.onloadend = () => setModelPreview(reader.result as string)
+    reader.readAsDataURL(file)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!form.name.trim()) {
+      showErrorToast('Vui lòng nhập tên outfit')
+      return
+    }
+
+    if (!isEditing && !form.imageFile) {
+      const confirmCreate = window.confirm('Tạo outfit không có ảnh? Bạn có thể cập nhật sau.')
+      if (!confirmCreate) return
+    }
+
+    setSaving(true)
+
+    try {
+      if (isEditing) {
+        await publicCollectionService.updateOutfit(outfit!.id, form)
+      } else {
+        await publicCollectionService.createOutfit(form)
+      }
+      onSaved()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Không thể lưu outfit'
+      showErrorToast(message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const canTryOn = itemsForTryOn.length >= 2
+
+  const handleTryOn = async () => {
+    if (!modelImageFile) {
+      showErrorToast('Vui lòng chọn ảnh model trước')
+      return
+    }
+
+    if (!canTryOn) {
+      showErrorToast('Cần tối thiểu 2 item để thử đồ AI')
+      return
+    }
+
+    setTryOnLoading(true)
+
+    try {
+      const imageBase64 = await publicCollectionService.tryOnWithItems(
+        modelImageFile,
+        itemsForTryOn.map(i => i.imageUrl).filter(Boolean) as string[]
+      )
+
+      setTryOnPreview(`data:image/png;base64,${imageBase64}`)
+      showSuccessToast('Đã tạo ảnh try-on, chọn Use để dùng làm ảnh outfit')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'AI Try-On thất bại'
+      showErrorToast(message)
+    } finally {
+      setTryOnLoading(false)
+    }
+  }
+
+  const useTryOnImage = async () => {
+    if (!tryOnPreview) return
+
+    const blob = await fetch(tryOnPreview).then(r => r.blob())
+    const file = new File([blob], 'tryon-result.png', { type: 'image/png' })
+    handleImageChange(file)
+    setTryOnPreview(null)
+    setModelImageFile(null)
+    setModelPreview(null)
+    showSuccessToast('Đã dùng ảnh AI Try-On cho outfit')
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth='md' fullWidth>
+      <DialogTitle>{isEditing ? 'Chỉnh sửa outfit' : 'Tạo outfit public'}</DialogTitle>
+      <DialogContent dividers>
+        <form onSubmit={handleSubmit} id='outfit-form'>
+          <Stack spacing={3}>
+            <Box sx={{ display: 'flex', gap: 3, alignItems: 'stretch', flexWrap: 'wrap' }}>
+              <Box sx={{ flex: 1, minWidth: 220 }}>
+                <Typography variant='subtitle2' sx={{ mb: 1 }}>
+                  Ảnh outfit {isEditing ? '' : '(không bắt buộc)'}
+                </Typography>
+                <Box
+                  sx={{
+                    border: '1px dashed',
+                    borderColor: 'divider',
+                    borderRadius: 2,
+                    p: 2,
+                    textAlign: 'center'
+                  }}
+                >
+                  <input
+                    type='file'
+                    accept='image/*'
+                    id='outfit-image-input'
+                    hidden
+                    onChange={e => handleImageChange(e.target.files?.[0] || null)}
+                  />
+                  <label htmlFor='outfit-image-input'>
+                    <Button variant='outlined' component='span' startIcon={<i className='tabler-upload' />}>
+                      Chọn ảnh
+                    </Button>
+                  </label>
+                  {imagePreview && (
+                    <Box sx={{ mt: 2 }}>
+                      <img
+                        src={imagePreview}
+                        alt='preview'
+                        style={{ width: '100%', maxHeight: 220, objectFit: 'contain', borderRadius: 12 }}
+                      />
+                    </Box>
+                  )}
+                </Box>
+              </Box>
+
+              {isEditing && canTryOn && (
+                <Box sx={{ flex: 1, minWidth: 260 }}>
+                  <Typography variant='subtitle2' sx={{ mb: 1 }}>
+                    AI Try-On (từ items hiện có)
+                  </Typography>
+                  <Box
+                    sx={{
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      borderRadius: 2,
+                      p: 2,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 2
+                    }}
+                  >
+                    <Box>
+                      <input
+                        type='file'
+                        accept='image/*'
+                        id='model-image-input'
+                        hidden
+                        onChange={e => handleModelChange(e.target.files?.[0] || null)}
+                      />
+                      <label htmlFor='model-image-input'>
+                        <Button variant='outlined' component='span' startIcon={<i className='tabler-user' />}>
+                          Chọn ảnh model
+                        </Button>
+                      </label>
+                      {modelPreview && (
+                        <Box sx={{ mt: 1 }}>
+                          <img
+                            src={modelPreview}
+                            alt='Model preview'
+                            style={{ width: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 12 }}
+                          />
+                        </Box>
+                      )}
+                    </Box>
+                    <Button
+                      variant='contained'
+                      onClick={handleTryOn}
+                      disabled={tryOnLoading || !modelImageFile}
+                      startIcon={tryOnLoading ? <CircularProgress size={18} color='inherit' /> : <i className='tabler-sparkles' />}
+                    >
+                      {tryOnLoading ? 'Đang tạo...' : 'Tạo ảnh try-on'}
+                    </Button>
+                    {tryOnPreview && (
+                      <Box>
+                        <Typography variant='body2' gutterBottom>
+                          Kết quả
+                        </Typography>
+                        <img
+                          src={tryOnPreview}
+                          alt='Try-on result'
+                          style={{ width: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 12 }}
+                        />
+                        <Button fullWidth variant='outlined' sx={{ mt: 1 }} onClick={useTryOnImage}>
+                          Dùng ảnh này
+                        </Button>
+                      </Box>
+                    )}
+                  </Box>
+                </Box>
+              )}
+            </Box>
+
+            <TextField
+              label='Tên outfit'
+              fullWidth
+              required
+              value={form.name}
+              onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
+            />
+            <TextField
+              label='Mô tả'
+              fullWidth
+              multiline
+              minRows={2}
+              value={form.description}
+              onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
+            />
+
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  type='number'
+                  label='Thứ tự hiển thị'
+                  fullWidth
+                  value={form.displayOrder}
+                  onChange={e => setForm(prev => ({ ...prev, displayOrder: Number(e.target.value) || 0 }))}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position='start'>
+                        <i className='tabler-list-numbers' />
+                      </InputAdornment>
+                    )
+                  }}
+                />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  select
+                  SelectProps={{ multiple: true }}
+                  label='Mùa'
+                  fullWidth
+                  value={form.seasons}
+                  onChange={e =>
+                    setForm(prev => ({
+                      ...prev,
+                      seasons: typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value
+                    }))
+                  }
+                >
+                  {seasonOptions.map(season => (
+                    <MenuItem key={season} value={season}>
+                      {season}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+            </Grid>
+
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={form.isActive}
+                  onChange={(_, checked) => setForm(prev => ({ ...prev, isActive: checked }))}
+                  color='primary'
+                />
+              }
+              label='Hiển thị trên homepage'
+            />
+          </Stack>
+        </form>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={saving}>
+          Hủy
+        </Button>
+        <Button form='outfit-form' type='submit' variant='contained' disabled={saving}>
+          {saving ? <CircularProgress size={20} color='inherit' /> : isEditing ? 'Cập nhật' : 'Tạo outfit'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+interface ItemsManagerDialogProps {
+  open: boolean
+  outfitId: number | null
+  onClose: () => void
+  onUpdated: () => void
+}
+
+const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId, onClose, onUpdated }) => {
+  const [detail, setDetail] = useState<PublicOutfitDetail | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [itemDialogOpen, setItemDialogOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState<PublicOutfitItem | null>(null)
+
+  const loadDetail = async () => {
+    if (!outfitId) return
+    setLoading(true)
+    try {
+      const data = await publicCollectionService.getOutfitDetail(outfitId)
+      setDetail(data)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Không thể tải item'
+      showErrorToast(message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (open && outfitId) {
+      loadDetail()
+    } else if (!open) {
+      setDetail(null)
+    }
+  }, [open, outfitId])
+
+  const handleDeleteItem = async (itemId: number) => {
+    const confirmed = window.confirm('Xóa item này?')
+    if (!confirmed) return
+    try {
+      await publicCollectionService.deleteItem(itemId)
+      await loadDetail()
+      onUpdated()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Không thể xóa item'
+      showErrorToast(message)
+    }
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth='lg'>
+      <DialogTitle>Quản lý items</DialogTitle>
+      <DialogContent dividers>
+        {loading && (
+          <Box sx={{ mb: 2 }}>
+            <LinearProgress />
+          </Box>
+        )}
+        {detail ? (
+          <Stack spacing={2}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+              <Typography variant='h6'>{detail.name}</Typography>
+              <Button
+                variant='contained'
+                startIcon={<i className='tabler-plus' />}
+                onClick={() => {
+                  setEditingItem(null)
+                  setItemDialogOpen(true)
+                }}
+              >
+                Thêm item
+              </Button>
+            </Box>
+
+            {detail.items?.length === 0 ? (
+              <Alert severity='info'>Chưa có item nào trong outfit này</Alert>
+            ) : (
+              <Grid container spacing={2}>
+                {detail.items?.map(item => (
+                  <Grid item xs={12} sm={6} md={4} key={item.id}>
+                    <Card>
+                      <CardMedia component='img' height='180' image={item.imageUrl} alt={item.name} />
+                      <CardContent>
+                        <Typography variant='subtitle1' fontWeight={600}>
+                          {item.name}
+                        </Typography>
+                        {item.color && (
+                          <Typography variant='body2' color='text.secondary'>
+                            Màu: {item.color}
+                          </Typography>
+                        )}
+                        <Typography variant='caption' color='text.secondary'>
+                          Order: {item.displayOrder}
+                        </Typography>
+                      </CardContent>
+                      <CardActions>
+                        <Button
+                          size='small'
+                          startIcon={<i className='tabler-edit' />}
+                          onClick={() => {
+                            setEditingItem(item)
+                            setItemDialogOpen(true)
+                          }}
+                        >
+                          Sửa
+                        </Button>
+                        <Tooltip title='Xóa item'>
+                          <IconButton color='error' onClick={() => handleDeleteItem(item.id)}>
+                            <i className='tabler-trash' />
+                          </IconButton>
+                        </Tooltip>
+                      </CardActions>
+                    </Card>
+                  </Grid>
+                ))}
+              </Grid>
+            )}
+          </Stack>
+        ) : (
+          !loading && <Alert severity='warning'>Không tìm thấy outfit</Alert>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Đóng</Button>
+      </DialogActions>
+
+      {detail && (
+        <ItemFormDialog
+          open={itemDialogOpen}
+          onClose={() => {
+            setItemDialogOpen(false)
+            setEditingItem(null)
+          }}
+          outfitId={detail.id}
+          item={editingItem}
+          onSaved={async () => {
+            await loadDetail()
+            onUpdated()
+            setItemDialogOpen(false)
+            setEditingItem(null)
+          }}
+        />
+      )}
+    </Dialog>
+  )
+}
+
+interface ItemFormDialogProps {
+  open: boolean
+  onClose: () => void
+  outfitId: number
+  item: PublicOutfitItem | null
+  onSaved: () => void
+}
+
+const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId, item, onSaved }) => {
+  const isEditing = Boolean(item)
+  const { user } = useAdminAuth()
+  const [form, setForm] = useState<UpsertPublicOutfitItemPayload>({
+    name: '',
+    buyLink: '',
+    color: '',
+    displayOrder: 0,
+    imageFile: null
+  })
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [segmenting, setSegmenting] = useState(false)
+  const [colors, setColors] = useState<string[]>([])
+
+  useEffect(() => {
+    loadItemData()
+      .then(data => setColors((data?.colors || []).map((c: any) => c.name)))
+      .catch(() => setColors([]))
+  }, [])
+
+  useEffect(() => {
+    if (item) {
+      setForm({
+        name: item.name,
+        buyLink: item.buyLink || '',
+        color: item.color || '',
+        displayOrder: item.displayOrder || 0,
+        imageFile: null
+      })
+      setImagePreview(item.imageUrl || null)
+    } else {
+      setForm({ name: '', buyLink: '', color: '', displayOrder: 0, imageFile: null })
+      setImagePreview(null)
+    }
+  }, [item])
+
+  const handleImageChange = (file?: File | null) => {
+    if (!file) return
+    setForm(prev => ({ ...prev, imageFile: file }))
+    const reader = new FileReader()
+    reader.onloadend = () => setImagePreview(reader.result as string)
+    reader.readAsDataURL(file)
+  }
+
+  const handleSegment = async () => {
+    if (!form.imageFile) {
+      showErrorToast('Chọn ảnh trước')
+      return
+    }
+    if (!user?.id) {
+      showErrorToast('Không có thông tin user')
+      return
+    }
+
+    setSegmenting(true)
+    try {
+      const result = await wardrobeService.removeBackground(Number(user.id), form.imageFile)
+      const dataUrl = `data:image/png;base64,${result.imageBase64}`
+      const blob = await fetch(dataUrl).then(r => r.blob())
+      const newFile = new File([blob], 'segmented.png', { type: 'image/png' })
+      handleImageChange(newFile)
+      showSuccessToast('Đã xóa nền thành công')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Không thể xóa nền'
+      showErrorToast(message)
+    } finally {
+      setSegmenting(false)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.name.trim()) {
+      showErrorToast('Vui lòng nhập tên item')
+      return
+    }
+    if (!isEditing && !form.imageFile) {
+      showErrorToast('Vui lòng chọn ảnh item')
+      return
+    }
+
+    setSaving(true)
+    try {
+      if (isEditing) {
+        await publicCollectionService.updateItem(item!.id, form)
+      } else {
+        await publicCollectionService.addItem(outfitId, form)
+      }
+      onSaved()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Không thể lưu item'
+      showErrorToast(message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth='sm'>
+      <DialogTitle>{isEditing ? 'Chỉnh sửa item' : 'Thêm item'}</DialogTitle>
+      <DialogContent dividers>
+        <form id='item-form' onSubmit={handleSubmit}>
+          <Stack spacing={3}>
+            <Box>
+              <Typography variant='subtitle2' sx={{ mb: 1 }}>
+                Ảnh item *
+              </Typography>
+              <Box
+                sx={{
+                  border: '1px dashed',
+                  borderColor: 'divider',
+                  borderRadius: 2,
+                  p: 2,
+                  textAlign: 'center'
+                }}
+              >
+                <input
+                  type='file'
+                  accept='image/*'
+                  id='item-image-input'
+                  hidden
+                  onChange={e => handleImageChange(e.target.files?.[0] || null)}
+                />
+                <label htmlFor='item-image-input'>
+                  <Button variant='outlined' component='span' startIcon={<i className='tabler-upload' />}>
+                    Chọn ảnh
+                  </Button>
+                </label>
+                {imagePreview && (
+                  <Box sx={{ mt: 2 }}>
+                    <img
+                      src={imagePreview}
+                      alt='preview'
+                      style={{ width: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 12 }}
+                    />
+                  </Box>
+                )}
+              </Box>
+              {form.imageFile && (
+                <Button
+                  variant='outlined'
+                  size='small'
+                  sx={{ mt: 1 }}
+                  onClick={handleSegment}
+                  disabled={segmenting}
+                  startIcon={
+                    segmenting ? <CircularProgress size={16} color='inherit' /> : <i className='tabler-wand' />
+                  }
+                >
+                  {segmenting ? 'Đang xử lý...' : 'AI remove background'}
+                </Button>
+              )}
+            </Box>
+
+            <TextField
+              label='Tên item'
+              fullWidth
+              required
+              value={form.name}
+              onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
+            />
+            <TextField
+              label='Link mua'
+              fullWidth
+              value={form.buyLink}
+              onChange={e => setForm(prev => ({ ...prev, buyLink: e.target.value }))}
+            />
+            <TextField
+              select
+              label='Màu'
+              fullWidth
+              value={form.color}
+              onChange={e => setForm(prev => ({ ...prev, color: e.target.value }))}
+            >
+              <MenuItem value=''>Không chọn</MenuItem>
+              {colors.map(color => (
+                <MenuItem key={color} value={color}>
+                  {color}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              type='number'
+              label='Thứ tự hiển thị'
+              fullWidth
+              value={form.displayOrder}
+              onChange={e => setForm(prev => ({ ...prev, displayOrder: Number(e.target.value) || 0 }))}
+            />
+          </Stack>
+        </form>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={saving}>
+          Hủy
+        </Button>
+        <Button type='submit' form='item-form' variant='contained' disabled={saving}>
+          {saving ? <CircularProgress size={20} color='inherit' /> : isEditing ? 'Lưu' : 'Thêm'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+export default PublicCollectionView
+

@@ -99,8 +99,8 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
   }
 
   const handleUserLogout = async () => {
-    logout()
-    router.push('/vi/home')
+    await logout()
+    router.push('/vi/landing')
     showSuccessToast('Đăng xuất thành công')
   }
 

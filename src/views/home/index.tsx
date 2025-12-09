@@ -76,7 +76,7 @@ const HomeView: React.FC = () => {
       className='min-h-screen w-full'
     >
       <HeroBannerSection />
-      {/* <PublicCollectionsSection /> */}
+      <PublicCollectionsSection />
     
     </Box>
   )

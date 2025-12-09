@@ -11,7 +11,7 @@ interface AuthContextType {
   isAuthenticated: boolean
   isLoading: boolean
   setUser: (user: IAccount | null) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -59,7 +59,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [])
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' })
+    } catch (error) {
+      console.warn('Logout request failed, clearing local session only.', error)
+    }
+
     setUserState(null)
     localStorage.removeItem('accessToken')
     ClientApi.setAccessToken('')

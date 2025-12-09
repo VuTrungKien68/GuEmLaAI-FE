@@ -45,8 +45,7 @@ type SetAuthCookiesParams = {
 
 export const startSession = async ({ accessToken, refreshToken, response }: SetAuthCookiesParams) => {
   setServerCookie(response, STORAGE_KEY.accessToken, accessToken, {
-    maxAge: EXPIRES_IN.ACCESS_TOKEN,
-    httpOnly: false
+    maxAge: EXPIRES_IN.ACCESS_TOKEN
   })
 
   setServerCookie(response, STORAGE_KEY.refreshToken, refreshToken, {

@@ -2,7 +2,18 @@
  * Error handling utilities for Try-On feature
  */
 
-export const getFriendlyErrorMessage = (error: unknown, context: string): string => {
+interface ErrorTranslations {
+  humanModelRequired?: string
+  generationFailed?: string
+  noImageDetected?: string
+  maxModelsReached?: string
+}
+
+export const getFriendlyErrorMessage = (
+  error: unknown,
+  context: string,
+  translations?: ErrorTranslations
+): string => {
   let rawMessage = 'An unknown error occurred.'
 
   if (error instanceof Error) {
@@ -21,6 +32,22 @@ export const getFriendlyErrorMessage = (error: unknown, context: string): string
     }
   } catch {
     // Not JSON - ignore
+  }
+
+  if (rawMessage.includes('generation_aborted')) {
+    return `${context}. ${translations?.humanModelRequired || 'Please upload a human model!'}`
+  }
+
+  if (rawMessage.includes('GENERATION_FAILED')) {
+    return `${translations?.generationFailed || 'Generation failed! Make sure to upload with a visible and appropriate person!'}`
+  }
+
+  if (rawMessage.includes('NO_IMAGE')) {
+    return `${context}. ${translations?.noImageDetected || 'The image could not be processed. Please try uploading a clearer image with a visible person.'}`
+  }
+
+  if (rawMessage.includes('Maximum amount of Models')) {
+    return `${translations?.maxModelsReached || 'You have reached the maximum number of model pictures. Please delete some existing models to add a new one.'}`
   }
 
   if (rawMessage.includes('Unsupported MIME type')) {

@@ -845,7 +845,11 @@
       "fetchItemsFailed": "Failed to fetch items",
       "fetchOutfitsFailed": "Failed to fetch outfits",
       "somethingWentWrong": "Something went wrong",
-      "generateFailed": "Failed to generate try-on image"
+      "generateFailed": "Failed to generate try-on image",
+      "humanModelRequired": "Please upload a human model!",
+      "generationFailed": "Generation failed! Make sure to upload with a visible and appropriate person!",
+      "noImageDetected": "The image could not be processed. Please try uploading a clearer image with a visible person.",
+      "maxModelsReached": "You have reached the maximum number of model pictures. Please delete some existing models to add a new one."
     },
     "modelChangeWarning": {
       "title": "Change Model?",

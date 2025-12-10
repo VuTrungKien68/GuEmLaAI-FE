@@ -180,7 +180,14 @@ const StartScreen: React.FC<StartScreenProps> = ({
           setGeneratedModelBase64(generated.base64Data || null)
           setGeneratedFileName(generated.fileName || null)
         } catch (err) {
-          setError(getFriendlyErrorMessage(err, t('tryOn.startScreen.generationFailed')))
+          setError(
+            getFriendlyErrorMessage(err, t('tryOn.startScreen.generationFailed'), {
+              humanModelRequired: t('tryOn.errors.humanModelRequired'),
+              generationFailed: t('tryOn.errors.generationFailed'),
+              noImageDetected: t('tryOn.errors.noImageDetected'),
+              maxModelsReached: t('tryOn.errors.maxModelsReached')
+            })
+          )
           setUserImageUrl(null)
         } finally {
           setIsGenerating(false)
@@ -557,9 +564,9 @@ const StartScreen: React.FC<StartScreenProps> = ({
                       mt: 2
                     }}
                   >
-                    <Button onClick={reset} variant='outlined' size='large' sx={{ borderRadius: 2, px: 4 }}>
+                    {/* <Button onClick={reset} variant='outlined' size='large' sx={{ borderRadius: 2, px: 4 }}>
                       {t('tryOn.startScreen.useDifferentPhoto')}
-                    </Button>
+                    </Button> */}
                     <Button
                       onClick={proceedToStyling}
                       variant='contained'

@@ -928,7 +928,13 @@ const TryOnComponent: React.FC = () => {
 
       const errorMessage = err instanceof Error ? err.message : t('tryOn.errors.applyGarmentsFailed')
 
-      setError(getFriendlyErrorMessage(err, errorMessage))
+      setError(
+        getFriendlyErrorMessage(err, errorMessage, {
+          humanModelRequired: t('tryOn.errors.humanModelRequired'),
+          generationFailed: t('tryOn.errors.generationFailed'),
+          noImageDetected: t('tryOn.errors.noImageDetected')
+        })
+      )
     } finally {
       setIsLoading(false)
       setLoadingMessage('')
@@ -985,7 +991,12 @@ const TryOnComponent: React.FC = () => {
   )
 
   const handleConfirmDelete = useCallback(async () => {
+    console.log('🗑️ [handleConfirmDelete] Starting delete process')
+    console.log('  pendingDeleteModel:', pendingDeleteModel)
+    console.log('  modelImageUrl:', modelImageUrl)
+    
     if (!pendingDeleteModel?.fileName) {
+      console.log('⚠️ [handleConfirmDelete] No fileName found, aborting')
       setShowDeleteWarning(false)
       setPendingDeleteModel(null)
       return
@@ -994,28 +1005,59 @@ const TryOnComponent: React.FC = () => {
     setIsDeletingModel(true)
 
     try {
+      console.log('📡 [handleConfirmDelete] Calling deleteModelPicture with fileName:', pendingDeleteModel.fileName)
       await workshopService.deleteModelPicture(pendingDeleteModel.fileName)
+      console.log('✅ [handleConfirmDelete] Model picture deleted successfully')
+
+      // Extract filenames from URLs using regex to handle presigned URLs
+      const extractFilenameFromUrl = (url: string): string => {
+        // Extract filename from URL: https://example.com/path/filename.jpg?signature=...
+        const match = url.match(/\/([^/?]+\.[^/?]+)(?:\?|$)/)
+        return match ? match[1] : ''
+      }
+
+      const displayedFileName = modelImageUrl ? extractFilenameFromUrl(modelImageUrl) : ''
+      const deletedFileName = pendingDeleteModel.imageUrl ? extractFilenameFromUrl(pendingDeleteModel.imageUrl) : ''
+
+      console.log('🔍 [handleConfirmDelete] Comparing filenames (extracted from presigned URLs):')
+      console.log('  displayedFileName:', displayedFileName)
+      console.log('  deletedFileName:', deletedFileName)
+      console.log('  Are they equal?', displayedFileName === deletedFileName)
+      
+      if (displayedFileName && deletedFileName && displayedFileName === deletedFileName) {
+        console.log('🗑️ Deleted model is currently displayed - clearing canvas display')
+        setModelImageUrl(null)
+        setModelFileName(null)
+        setOutfitHistory([])
+        setCurrentOutfitIndex(0)
+        setCurrentPoseIndex(0)
+        setError(null)
+      } else {
+        console.log('✓ Deleted model was NOT the displayed model')
+      }
 
       // If we're deleting the currently selected model, clear selection
       if (selectedModelIndex !== null && modelImages[selectedModelIndex]?.id === pendingDeleteModel.id) {
+        console.log('🔄 [handleConfirmDelete] Deleting currently selected model, clearing selection')
         setSelectedModelIndex(null)
-        setModelImageUrl(null)
-        setModelFileName(null)
       }
 
       // Refresh model images
+      console.log('🔄 [handleConfirmDelete] Refreshing model gallery')
       setIsLoadingModelUser(true)
       await fetchModelUserData()
+      console.log('✅ [handleConfirmDelete] Model gallery refreshed')
 
       setShowDeleteWarning(false)
       setPendingDeleteModel(null)
     } catch (error) {
-      console.error('Error deleting model:', error)
+      console.error('❌ [handleConfirmDelete] Error deleting model:', error)
       setError(t('tryOn.errors.deleteModelFailed'))
     } finally {
       setIsDeletingModel(false)
+      console.log('✅ [handleConfirmDelete] Delete process completed')
     }
-  }, [pendingDeleteModel, selectedModelIndex, modelImages, fetchModelUserData, t])
+  }, [pendingDeleteModel, modelImageUrl, selectedModelIndex, modelImages, fetchModelUserData, t])
 
   const handleCancelDelete = useCallback(() => {
     setShowDeleteWarning(false)

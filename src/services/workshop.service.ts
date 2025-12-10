@@ -44,16 +44,57 @@ class WorkshopService {
     console.log('  OutfitStackItems:', data.OutfitStackItems)
     console.log('  clothingItemIds:', (data as any).clothingItemIds)
     const response = await ClientApi.post<TryOnResponse>(endpoint, data)
+    const raw = response.getRaw()
+    
+    // Handle error response (BadRequest or other errors)
+    if (!raw.success) {
+      let errorMessage = raw.message || (raw as any).errors || (raw as any).error || 'Failed to generate try-on image'
+      
+      // If errors is an object or array, try to extract string message
+      if (typeof errorMessage !== 'string') {
+        if (Array.isArray(errorMessage) && errorMessage.length > 0) {
+          errorMessage = errorMessage[0]
+        } else if (typeof errorMessage === 'object' && errorMessage !== null) {
+          errorMessage = JSON.stringify(errorMessage)
+        }
+      }
+      
+      throw new Error(errorMessage)
+    }
 
-    return response.getRaw().data
+    return raw.data
   }
 
   /**
    * Generate model enhancement
    */
   async generateModelEnhancement(data: GeminiTryOnRequest): Promise<GeminiImageResponse> {
-    const response = await ClientApi.post<GeminiImageResponse>('/Workshop/backgroundGeminiImageGenerate', data)
-    return response.getRaw().data
+    // Disable auto error toast - errors will be handled with friendly messages by components
+    const response = await ClientApi.post<GeminiImageResponse>('/Workshop/backgroundGeminiImageGenerate', data, {}, false)
+    const raw = response.getRaw()
+    
+    console.log('🎨 generateModelEnhancement response:', { success: raw.success, message: raw.message, statusCode: raw.statusCode })
+    
+    // Handle error response (BadRequest or other errors)
+    if (!raw.success) {
+      // Extract error message from BadRequest response
+      // Priority: message field > errors field > error field > default message
+      let errorMessage = raw.message || (raw as any).errors || (raw as any).error || 'Failed to generate model enhancement'
+      
+      // If errors is an object or array, try to extract string message
+      if (typeof errorMessage !== 'string') {
+        if (Array.isArray(errorMessage) && errorMessage.length > 0) {
+          errorMessage = errorMessage[0]
+        } else if (typeof errorMessage === 'object' && errorMessage !== null) {
+          errorMessage = JSON.stringify(errorMessage)
+        }
+      }
+      
+      console.log('🎨 generateModelEnhancement error extracted:', errorMessage)
+      throw new Error(errorMessage)
+    }
+    
+    return raw.data
   }
 
   /**
@@ -61,8 +102,25 @@ class WorkshopService {
    */
   async requestPoseVariation(data: GeminiTryOnRequest): Promise<GeminiImageResponse> {
     const response = await ClientApi.post<GeminiImageResponse>('/Workshop/poseVariation', data)
+    const raw = response.getRaw()
+    
+    // Handle error response (BadRequest or other errors)
+    if (!raw.success) {
+      let errorMessage = raw.message || (raw as any).errors || (raw as any).error || 'Failed to generate pose variation'
+      
+      // If errors is an object or array, try to extract string message
+      if (typeof errorMessage !== 'string') {
+        if (Array.isArray(errorMessage) && errorMessage.length > 0) {
+          errorMessage = errorMessage[0]
+        } else if (typeof errorMessage === 'object' && errorMessage !== null) {
+          errorMessage = JSON.stringify(errorMessage)
+        }
+      }
+      
+      throw new Error(errorMessage)
+    }
 
-    return response.getRaw().data
+    return raw.data
   }
 
   /**

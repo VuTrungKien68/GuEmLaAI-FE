@@ -410,7 +410,7 @@
       "readError": "Không thể đọc ảnh, hãy thử ảnh khác.",
       "generationFailed": "Tạo mẫu thất bại",
       "generating": "Đang tạo mẫu...",
-      "newYou": "Phiên bản mới của bạn",
+      "newYou": "Phiên Bản mới của bạn !",
       "dragSlider": "Kéo thanh trượt để xem sự thay đổi.",
       "tryAgain": "Thử lại",
       "useDifferentPhoto": "Dùng ảnh khác",
@@ -845,7 +845,11 @@
       "fetchItemsFailed": "Không thể tải danh sách món đồ",
       "fetchOutfitsFailed": "Không thể tải danh sách outfit",
       "somethingWentWrong": "Đã có lỗi xảy ra",
-      "generateFailed": "Tạo ảnh phối đồ thất bại"
+      "generateFailed": "Tạo ảnh phối đồ thất bại",
+      "humanModelRequired": "Vui lòng tải lên mô hình con người!",
+      "generationFailed": "Tạo ảnh thất bại! Hãy chắc chắn tải lên một người có thể nhìn thấy và phù hợp!",
+      "noImageDetected": "Không thể xử lý hình ảnh. Vui lòng tải lên một hình ảnh rõ ràng hơn với một người có thể nhìn thấy.",
+      "maxModelsReached": "Bạn đã đạt số lượng ảnh mô hình tối đa. Vui lòng xóa một số mô hình hiện có để thêm mô hình mới."
     },
     "modelChangeWarning": {
       "title": "Đổi mẫu?",

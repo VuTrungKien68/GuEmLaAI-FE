@@ -79,6 +79,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
   const [itemName, setItemName] = useState(initialValues?.itemName || '')
   const [description, setDescription] = useState(initialValues?.description || '')
   const [selectedCategoryCode, setSelectedCategoryCode] = useState(initialValues?.categoryCode || '')
+  const [selectedMainCategory, setSelectedMainCategory] = useState('')
   const [selectedCategoryDisplay, setSelectedCategoryDisplay] = useState('')
   const [selectedSize, setSelectedSize] = useState(initialValues?.size || '')
   const [selectedSizes, setSelectedSizes] = useState<string[]>(initialValues?.sizes || [])
@@ -87,7 +88,6 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(initialValues?.occasions || [])
   const [isSaving, setIsSaving] = useState(false)
   const [categoryMenuAnchor, setCategoryMenuAnchor] = useState<null | HTMLElement>(null)
-  const [expandedCategories, setExpandedCategories] = useState<string[]>([])
 
   // Update state when initialValues change (e.g., when AI returns data)
   useEffect(() => {
@@ -106,10 +106,15 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
   // Update selectedCategoryDisplay when selectedCategoryCode changes
   useEffect(() => {
     if (selectedCategoryCode) {
+      // Map subcategory code back to its top-level bucket
+      const mainCategory = categoryData.find(cat =>
+        cat.subcategories.some(sub => sub.category_code === selectedCategoryCode)
+      )
+      setSelectedMainCategory(mainCategory?.name || '')
       const vietnameseName = getCategoryVietnameseName(selectedCategoryCode)
-      setSelectedCategoryDisplay(vietnameseName)
+      setSelectedCategoryDisplay(mainCategory?.name || vietnameseName)
     }
-  }, [selectedCategoryCode, getCategoryVietnameseName])
+  }, [selectedCategoryCode, getCategoryVietnameseName, categoryData])
 
   const handleClose = () => {
     if (!isSaving) {
@@ -123,7 +128,6 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
       setSelectedSeasons([])
       setSelectedOccasions([])
       setCategoryMenuAnchor(null)
-      setExpandedCategories([])
       onClose()
     }
   }
@@ -134,24 +138,26 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
 
   const handleCategoryMenuClose = () => {
     setCategoryMenuAnchor(null)
-    setExpandedCategories([])
   }
 
-  const toggleCategoryExpansion = (categoryName: string) => {
-    setExpandedCategories(prev =>
-      prev.includes(categoryName) ? prev.filter(name => name !== categoryName) : [...prev, categoryName]
-    )
-  }
+  // Only expose top-level categories in the dropdown.
+  const handleMainCategorySelect = (categoryName: string) => {
+    setSelectedMainCategory(categoryName)
 
-  const handleCategorySelect = (categoryCode: string) => {
-    setSelectedCategoryCode(categoryCode)
-    const vietnameseName = getCategoryVietnameseName(categoryCode)
+    // Keep using a valid subcategory code under this main category (first item).
+    const sub = categoryData
+      .find(cat => cat.name === categoryName)
+      ?.subcategories?.[0]
 
-    setSelectedCategoryDisplay(vietnameseName)
+    if (sub?.category_code) {
+      setSelectedCategoryCode(sub.category_code)
+      const vietnameseName = getCategoryVietnameseName(sub.category_code)
+      setSelectedCategoryDisplay(categoryName)
 
-    // Auto-fill item name if empty
-    if (!itemName.trim()) {
-      setItemName(vietnameseName)
+      // Auto-fill item name if empty
+      if (!itemName.trim()) {
+        setItemName(vietnameseName)
+      }
     }
 
     handleCategoryMenuClose()
@@ -170,6 +176,15 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
   }
 
   const getOccasionLabel = (occasion: string) => t(`tryOn.wardrobe.addItem.occasions.${occasion}`) || occasion
+
+  // Resolve a human-readable name for the currently selected subcategory code
+  const getSelectedCategoryName = () => {
+    if (!selectedCategoryCode) return ''
+    const match = categoryData
+      .flatMap(cat => cat.subcategories)
+      .find(sub => sub.category_code === selectedCategoryCode)
+    return match?.name_vn || match?.name || selectedCategoryCode
+  }
 
   const handleSave = () => {
     // GuEmLaAI validation: category, name, description, colors, seasons, occasions are required
@@ -265,11 +280,11 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
             helperText={description ? `${description.length} characters` : ''}
           />
 
-          {/* Category Selection - Nested Menu with Collapse */}
+          {/* Category Selection - show only top-level categories */}
           <FormControl fullWidth required>
             <InputLabel>{t('tryOn.wardrobe.addItem.saveModal.category') || 'Category'}</InputLabel>
             <Select
-              value={selectedCategoryCode}
+              value={selectedMainCategory || ''}
               onClick={handleCategoryMenuOpen}
               label={t('tryOn.wardrobe.addItem.saveModal.category') || 'Category'}
               renderValue={() =>
@@ -307,56 +322,26 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
                 }
               }}
             >
-              <MenuList sx={{ maxHeight: '30vh', overflow: 'auto' }}>
-                {categoryData.flatMap(category => {
-                  const isExpanded = expandedCategories.includes(category.name)
-
-                  return [
-                    <MenuItem
-                      key={`category-${category.name}`}
-                      onClick={e => {
-                        e.stopPropagation()
-
-                        toggleCategoryExpansion(category.name)
-                      }}
-                      sx={{
-                        fontWeight: 600,
-                        bgcolor: isExpanded ? 'action.selected' : 'transparent',
-                        '&:hover': {
-                          bgcolor: 'action.hover'
-                        }
-                      }}
-                    >
-                      <Box
-                        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                      >
-                        <span>{category.name}</span>
-                        <i className={`tabler-chevron-${isExpanded ? 'up' : 'down'}`} style={{ marginLeft: 8 }} />
-                      </Box>
-                    </MenuItem>,
-                    ...(isExpanded
-                      ? category.subcategories.map(subcategory => (
-                          <MenuItem
-                            key={subcategory.category_code}
-                            onClick={() => handleCategorySelect(subcategory.category_code)}
-                            selected={selectedCategoryCode === subcategory.category_code}
-                            sx={{ pl: 4 }}
-                          >
-                            <Box>
-                              <Typography variant='body2'>{subcategory.name_vn || subcategory.name}</Typography>
-                              {subcategory.name_vn && subcategory.name !== subcategory.name_vn && (
-                                <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>
-                                  {subcategory.name}
-                                </Typography>
-                              )}
-                            </Box>
-                          </MenuItem>
-                        ))
-                      : [])
-                  ]
-                })}
+            <MenuList sx={{ maxHeight: '30vh', overflow: 'auto' }}>
+              {categoryData.map(category => (
+                <MenuItem
+                  key={category.name}
+                  onClick={() => handleMainCategorySelect(category.name)}
+                    selected={selectedMainCategory === category.name}
+                  >
+                    <Typography variant='body2'>{category.name}</Typography>
+                  </MenuItem>
+                ))}
               </MenuList>
             </Menu>
+            {/* Keep AI-detected subcategory code hidden but carried through on save */}
+            <input type='hidden' value={selectedCategoryCode} readOnly />
+            <Typography variant='caption' color='text.secondary' sx={{ mt: 1 }}>
+              {(t('tryOn.wardrobe.addItem.saveModal.categoryHint') ||
+                'Using AI-detected subcategory code:') +
+                ' ' +
+                (getSelectedCategoryName() || selectedCategoryCode || 'Not set')}
+            </Typography>
           </FormControl>
 
           {/* Size Selection */}

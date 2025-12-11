@@ -625,6 +625,7 @@
           "descriptionPlaceholder": "Nhập mô tả sản phẩm...",
           "category": "Danh mục",
           "selectCategory": "Chọn danh mục...",
+          "categoryHint": "Danh mục đề xuất:",
           "size": "Kích thước",
           "colors": "Màu sắc",
           "seasons": "Mùa ",

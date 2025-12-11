@@ -625,6 +625,7 @@
           "descriptionPlaceholder": "Enter item description...",
           "category": "Category",
           "selectCategory": "Select category...",
+          "categoryHint": "Suggesting category:",
           "size": "Size",
           "colors": "Colors",
           "seasons": "Seasons ",

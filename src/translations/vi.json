@@ -1,4 +1,45 @@
 ﻿{
+  "landing": {
+    "hero": {
+      "title1": "Dress with",
+      "title2": "confidence",
+      "subtitle": "Trợ lý phong cách AI cá nhân của bạn - từ quần áo trong tủ đến các kiểu trang phục bạn yêu thích.",
+      "signIn": "Đăng nhập",
+      "signUp": "Đăng ký"
+    },
+    "talkToAI": {
+      "title": "Trò chuyện với GuEmLaAI",
+      "subtitle": "Nhận gợi ý trang phục hoàn hảo",
+      "description": "Nói cho GuEmLaAI biết kế hoạch của bạn, GuEmLaAI sẽ chọn bộ trang phục lý tưởng. Và bạn có thể điều chỉnh cho đến khi hài lòng.",
+      "outfitCaption": "Bảo vệ Đồ Án nên mặc gì ?"
+    },
+    "wardrobe": {
+      "title": "Khám phá lại tủ quần áo của bạn",
+      "subtitle": "Xem tất cả quần áo của bạn ở một nơi.",
+      "description": "Sử dụng công nghệ AI tiên tiến để có những hình ảnh tốt nhất của các bộ trang phục của bạn."
+    },
+    "tryOn": {
+      "title": "Hãy thử mặc trên avatar của bạn",
+      "subtitle": "Xem cách phối những bộ quần áo mới tiềm năng với tủ quần áo của bạn."
+    },
+    "trending": {
+      "title": "Đi đầu xu hướng",
+      "subtitle": "Tham gia cùng những người ưa thích thời trang nhất thế giới sử dụng GuEmLaAI !"
+    },
+    "styleGoal": {
+      "title1": "Mục tiêu phong cách",
+      "title2": "của bạn là gì?",
+      "option1": "Lên kế hoạch trang phục tốt hơn",
+      "option2": "Trông chuyên nghiệp tại nơi làm việc",
+      "option3": "Mở rộng tủ quần áo",
+      "option4": "Phát triển phong cách của tôi",
+      "option5": "Mặc quần áo của tôi nhiều hơn"
+    },
+    "footer": {
+      "privacyPolicy": "Chính sách bảo mật",
+      "terms": "Điều khoản"
+    }
+  },
   "common": {
     "congratulations": "Congratulations 🎉",
     "bestSeller": "Best Seller",

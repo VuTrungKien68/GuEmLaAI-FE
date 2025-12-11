@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { Compare } from '@/views/try-on/components/ui/Compare'
 
 const HeroBannerSection: React.FC = () => {
   return (
@@ -45,42 +46,23 @@ const HeroBannerSection: React.FC = () => {
             </p>
           </div>
 
-          {/* Hero Image Placeholder */}
-          <div className='relative h-64 sm:h-96 lg:h-full min-h-80'>
+          {/* Hero Image with Compare Component */}
+          <div className='relative h-256 sm:h-256 lg:h-full min-h-80'>
             <div
               className='absolute inset-0 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden'
               style={{
-                background:
+                background: 
                   'linear-gradient(to bottom right, var(--mui-palette-primary-lightOpacity), var(--mui-palette-error-lightOpacity))'
               }}
             >
-              <div className='absolute inset-0 flex items-center justify-center'>
-                <div className='text-center space-y-4'>
-                  <div
-                    className='w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full flex items-center justify-center'
-                    style={{
-                      background:
-                        'linear-gradient(to bottom right, var(--mui-palette-primary-main), var(--mui-palette-error-main))'
-                    }}
-                  >
-                    {/* Icon placeholder - có thể thay bằng icon từ iconify */}
-                    <svg
-                      className='w-10 h-10 sm:w-14 sm:h-14 text-white'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'
-                      />
-                    </svg>
-                  </div>
-                  <p className='text-gray-600 dark:text-gray-400 text-sm sm:text-base'>
-                    Hero Image Showcase
-                  </p>
+              <div className='absolute inset-0 flex items-center justify-center p-4'>
+                <div className='w-full h-full rounded-xl overflow-hidden'>
+                  <Compare
+                    firstImage='/landing/item_0.jpg'
+                    secondImage='/landing/item_1.png'
+                    slideMode='drag'
+                    className='relative h-full w-full'
+                  />
                 </div>
               </div>
             </div>

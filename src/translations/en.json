@@ -1,4 +1,45 @@
 {
+  "landing": {
+    "hero": {
+      "title1": "Dress with",
+      "title2": "confidence",
+      "subtitle": "Your personal AI stylist that truly gets you - from the clothes in your closet to the looks you love.",
+      "signIn": "Sign in",
+      "signUp": "Sign up"
+    },
+    "talkToAI": {
+      "title": "Talk to GuEmLaAI",
+      "subtitle": "Get the perfect look",
+      "description": "Tell GuEmLaAI your plans, GuEmLaAI picks the ideal outfit. And you can adjust it until it's just right.",
+      "outfitCaption": "Outfit for Capstone Defence"
+    },
+    "wardrobe": {
+      "title": "Rediscover your wardrobe",
+      "subtitle": "See all your clothes in one place.",
+      "description": "Using AI-enhanced technology to get the best images of your outfits."
+    },
+    "tryOn": {
+      "title": "Try it on your avatar",
+      "subtitle": "See how to style potential new pieces with your closet."
+    },
+    "trending": {
+      "title": "Setting the trend",
+      "subtitle": "Join the world's most stylish people using GuEmLaAI !"
+    },
+    "styleGoal": {
+      "title1": "What's your",
+      "title2": "style goal?",
+      "option1": "Plan my outfits better",
+      "option2": "Look professional at work",
+      "option3": "Expand my wardrobe",
+      "option4": "Evolve my style",
+      "option5": "Wear my clothes more"
+    },
+    "footer": {
+      "privacyPolicy": "Privacy Policy",
+      "terms": "Terms"
+    }
+  },
   "common": {
     "congratulations": "Congratulations 🎉",
     "bestSeller": "Best Seller",

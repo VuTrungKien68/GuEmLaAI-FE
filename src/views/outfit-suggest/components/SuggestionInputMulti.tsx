@@ -99,8 +99,6 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const isDark = theme.palette.mode === "dark";
 
   React.useEffect(() => {
-    console.log('🔍 [DEBUG] SuggestionInputMulti received modelUrls:', modelUrls);
-    console.log('🔍 [DEBUG] isLoadingModels:', isLoadingModels);
   }, [modelUrls, isLoadingModels]);
 
   const extractFileName = (url: string): string | null => {

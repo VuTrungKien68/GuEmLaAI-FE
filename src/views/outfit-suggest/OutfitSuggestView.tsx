@@ -70,12 +70,9 @@ const OutfitSuggestView = () => {
   }, []);
 
   const loadHistory = useCallback(async () => {
-    console.log('📜 [DEBUG] Loading outfit suggestion history...');
     setIsLoadingHistory(true);
     try {
-      console.log('📤 [DEBUG] Calling outfitSuggestService.getHistory(100)...');
       const history = await outfitSuggestService.getHistory(100);
-      console.log('✅ [DEBUG] getHistory response:', history?.length, 'entries');
       
       const hydratedHistory = await Promise.all(
         (history ?? []).map(async (entry) => {
@@ -93,10 +90,8 @@ const OutfitSuggestView = () => {
         })
       );
 
-      console.log('✅ [DEBUG] History hydrated with', hydratedHistory.length, 'entries');
       setHistoryEntries(hydratedHistory);
     } catch (err: any) {
-      console.error('❌ [DEBUG] Failed to load suggest history:', err);
       showErrorToast(err?.message || "Failed to load history");
     } finally {
       setIsLoadingHistory(false);
@@ -117,35 +112,15 @@ const OutfitSuggestView = () => {
 
   const persistModelPicture = useCallback(
     async (imageDataUrl: string) => {
-      console.log('🔍 [DEBUG] persistModelPicture called with imageDataUrl length:', imageDataUrl.length);
-      
       // Save to backend and refresh profile
-      console.log('📤 [DEBUG] Calling workshopService.saveModelPicture...');
       const response = await workshopService.saveModelPicture({ ImageBase64: imageDataUrl });
-      console.log('✅ [DEBUG] saveModelPicture response:', response);
       
-      console.log('📤 [DEBUG] Calling userService.getUserProfileFromBackend...');
       const profile = await userService.getUserProfileFromBackend();
-      console.log('✅ [DEBUG] getUserProfileFromBackend response:', profile);
 
-      const storedUserRaw = typeof window !== "undefined" ? localStorage.getItem("user") : null;
-      const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
-      console.log('💾 [DEBUG] Stored user from localStorage:', storedUser);
-
-      const updatedUser = {
-        ...storedUser,
-        modelPicture: profile?.modelPicture || response.fileName,
-        modelPictureUrl: profile?.modelPictureUrl ?? storedUser?.modelPictureUrl,
-      };
-      console.log('🔄 [DEBUG] Updated user object:', updatedUser);
-
-      if (typeof window !== "undefined") {
-        localStorage.setItem("user", JSON.stringify(updatedUser));
-      }
-      console.log('📞 [DEBUG] Calling setUser with updated user');
-      setUser?.(updatedUser);
+      // Note: User info is now fetched fresh from backend instead of from localStorage
+      // The auth context will handle updating the user state through the token
     },
-    [setUser]
+    []
   );
 
   const handleModelFinalized = useCallback(
@@ -287,12 +262,9 @@ const OutfitSuggestView = () => {
 
   const handleGenerateModel = useCallback(
     async (file: File) => {
-      console.log('🔍 [DEBUG] handleGenerateModel called with file:', file.name, file.type, file.size);
-      
       ensureToken();
 
       const limitCheck = canGenerateModel(modelUserData);
-      console.log('📊 [DEBUG] Model generation limit check:', limitCheck);
       
       if (!limitCheck.canGenerate) {
         throw new Error(limitCheck.message);
@@ -306,16 +278,12 @@ const OutfitSuggestView = () => {
         });
       }
 
-      console.log('🖼️ [DEBUG] Converting file to data URL...');
       const imageDataUrl = await fileToDataUrl(file);
-      console.log('✅ [DEBUG] File converted, data URL length:', imageDataUrl.length);
 
       try {
-        console.log('📤 [DEBUG] Calling workshopService.generateModelEnhancement...');
         const response = await workshopService.generateModelEnhancement({
           Images: [imageDataUrl],
         });
-        console.log('✅ [DEBUG] generateModelEnhancement response:', response);
 
         return {
           displayUrl: response.imageUrl ?? toDataUrl(response.ImageBase64, response.mimeType),
@@ -323,8 +291,6 @@ const OutfitSuggestView = () => {
           fileName: response.fileName,
         };
       } catch (err) {
-        console.error('❌ [DEBUG] generateModelEnhancement error:', err);
-        
         if (modelUserData) {
           setModelUserData({
             ...modelUserData,
@@ -353,13 +319,10 @@ const OutfitSuggestView = () => {
 
   const fetchUserModels = useCallback(async () => {
     try {
-      console.log('🔍 [DEBUG] Fetching user models...');
       const data = await outfitSuggestService.getModelUser();
-      console.log('✅ [DEBUG] User models fetched:', data);
-      console.log('📊 [DEBUG] Model URLs:', data?.modelUrls);
       setUserModels(data);
     } catch (err) {
-      console.error("❌ [DEBUG] Failed to fetch user models:", err);
+      console.error("Failed to fetch user models:", err);
       showErrorToast("Failed to load model gallery");
     } finally {
       setIsLoadingUserModels(false);
@@ -413,9 +376,6 @@ const OutfitSuggestView = () => {
         isLoadingModels={isLoadingUserModels}
         defaultModelName={userModels?.defaultModelName ?? null}
         onModelSelect={async (url) => {
-          console.log('🖼️ [DEBUG] Model selected:', url);
-          console.log('🖼️ [DEBUG] Current userModels:', userModels);
-          console.log('🖼️ [DEBUG] All modelUrls:', userModels?.modelUrls);
           // Extract filename from URL
           const match = url.match(/\/([^/\?]+\.(jpg|jpeg|png|gif|webp|bmp))(?:\?|$)/i);
           const fileName = match ? match[1] : null;
@@ -430,9 +390,8 @@ const OutfitSuggestView = () => {
             await outfitSuggestService.setDefaultModel(fileName);
             // Refresh models list
             await fetchUserModels();
-            console.log("✅ Default model set successfully");
           } catch (err: any) {
-            console.error("❌ Failed to set default model:", err);
+            console.error("Failed to set default model:", err);
             showErrorToast(err?.message || "Failed to set default model");
           }
         }}

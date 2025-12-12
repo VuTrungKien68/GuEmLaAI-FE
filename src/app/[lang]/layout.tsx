@@ -10,6 +10,7 @@ import TranslationWrapper from '@/hocs/TranslationWrapper'
 import Providers from '@/components/Providers'
 import Customizer from '@/@core/components/customizer'
 import AppReactToastify from '@/@core/components/toast'
+import GlobalNotifications from '@/components/GlobalNotifications'
 
 export const metadata = {
   title: 'GuEmLaAi - Phối đồ thời gian bằng AI',
@@ -40,6 +41,7 @@ const RootLayout = async (props: ChildrenType & { params: Promise<{ lang: Locale
           <InitColorSchemeScript attribute='data' defaultMode={systemMode} />
           <Providers direction={direction}>
             {children}
+            <GlobalNotifications />
             <Customizer dir={direction} />
             <AppReactToastify />
           </Providers>

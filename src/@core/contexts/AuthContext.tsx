@@ -121,7 +121,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               displayName: profileData.displayName || '',
               fullName: profileData.fullName || profileData.displayName || '',
               avatar: profileData.profilePictureUrl,
-              role: profileData.role || 3,
+              role: profileData.role,
               accessToken: accessToken,
               isActive: profileData.isActive !== false
             }

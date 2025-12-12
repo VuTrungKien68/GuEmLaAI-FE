@@ -47,6 +47,11 @@ const Admin: IMenu[] = [
     label: 'HTTP Logging',
     icon: 'tabler-chart-line',
     routerLink: 'admin/http-logging'
+  },
+  {
+    label: 'Global Notifications',
+    icon: 'tabler-bell',
+    routerLink: 'admin/global-notifications'
   }
 ]
 

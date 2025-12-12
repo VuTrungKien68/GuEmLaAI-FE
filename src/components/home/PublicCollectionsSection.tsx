@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import TextField from '@mui/material/TextField'
 import InputAdornment from '@mui/material/InputAdornment'
 import Skeleton from '@mui/material/Skeleton'
@@ -9,90 +8,100 @@ import Box from '@mui/material/Box'
 import { ClientApi } from '@/services/client-api.service'
 import PublicCollectionPreviewModal from './PublicCollectionPreviewModal'
 
-interface Outfit {
+interface PublicOutfitCard {
   id: number
-  name?: string
-  imageUrl?: string
-}
-
-interface Collection {
-  id: number
-  userId: number
   name: string
   description?: string | null
-  imageCover?: string | null
-  imageCoverUrl?: string | null
-  isPublic: boolean
-  createdAt: string
-  updatedAt: string
-  outfitCount: number
+  imageUrl?: string | null
+  isActive?: boolean
+  displayOrder?: number
+  seasons?: string[]
+  createdAt?: string
+  updatedAt?: string | null
 }
 
-interface CollectionWithOutfits extends Collection {
+interface CollectionWithOutfits {
+  id: number
+  name: string
+  description?: string | null
+  imageCoverUrl?: string | null
+  outfitCount: number
+  isPublic: boolean
   currentImageIndex: number
-  outfits: Outfit[]
+  outfits: PublicOutfitCard[]
 }
 
 const PublicCollectionsSection: React.FC = () => {
-  const router = useRouter()
   const [collections, setCollections] = useState<CollectionWithOutfits[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
+  const [selectedOutfit, setSelectedOutfit] = useState<PublicOutfitCard | null>(null)
   const [showPreviewModal, setShowPreviewModal] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Fetch public collections list only (no details)
+  // Fetch public outfits (backend returns { data: [...] })
   useEffect(() => {
-    const fetchPublicCollections = async () => {
+    const fetchPublicOutfits = async () => {
       try {
         setLoading(true)
 
-        // Get the list of public collections
-        ;(await ClientApi.get<Collection[]>('/Collection/public?pageNumber=1&pageSize=50')).onSuccess(
-          publicCollections => {
-            // API returns array directly
-            if (!publicCollections || publicCollections.length === 0) {
-              setCollections([])
-              setLoading(false)
-              return
-            }
 
-            // Filter collections with outfits and use cover image for display
-            const collectionsWithOutfits = publicCollections
-              .filter(c => c.outfitCount > 0)
-              .map(collection => ({
-                ...collection,
-                currentImageIndex: 0,
-                outfits: [] as Outfit[] // Empty array, will be loaded in modal
-              }))
+        const response = await ClientApi.get<any>('/PublicCollection/outfits?pageNumber=1&pageSize=50')
 
-            setCollections(collectionsWithOutfits)
-            setLoading(false)
-          }
-        ).onError(() => {
+        const raw = response.getRaw()
+
+        const payload = raw?.data
+
+        const outfits: PublicOutfitCard[] = Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(payload)
+            ? payload
+            : []
+
+        if (!outfits || outfits.length === 0) {
           setCollections([])
           setLoading(false)
-        })
+          return
+        }
+
+        // Map outfits to card-friendly collection shape
+        const mapped = outfits.map(outfit => ({
+          id: outfit.id,
+          name: outfit.name,
+          description: outfit.description ?? null,
+          imageCoverUrl: outfit.imageUrl ?? null,
+          outfitCount: 1,
+          isPublic: true,
+          currentImageIndex: 0,
+          outfits: [
+            {
+              ...outfit,
+              imageUrl: outfit.imageUrl ?? null
+            }
+          ]
+        }))
+
+        setCollections(mapped)
       } catch {
         setCollections([])
+      } finally {
         setLoading(false)
       }
     }
 
-    fetchPublicCollections()
+    fetchPublicOutfits()
   }, [])
 
   // Note: Slideshow removed since we're not loading outfit details upfront
   // Slideshow will be handled in the preview modal if needed
 
-  const handleCollectionClick = (collectionId: number) => {
-    setSelectedCollectionId(collectionId)
+  const handleCollectionClick = (outfit: PublicOutfitCard) => {
+    setSelectedOutfit(outfit)
     setShowPreviewModal(true)
   }
 
   const handleClosePreviewModal = () => {
     setShowPreviewModal(false)
-    setSelectedCollectionId(null)
+    setSelectedOutfit(null)
   }
 
   // Filter collections by search query
@@ -197,7 +206,7 @@ const PublicCollectionsSection: React.FC = () => {
             {filteredCollections.map(collection => (
               <div
                 key={collection.id}
-                onClick={() => handleCollectionClick(collection.id)}
+                onClick={() => handleCollectionClick(collection.outfits[0])}
                 className='rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden transform hover:scale-105 duration-300'
                 style={{ backgroundColor: 'var(--mui-palette-background-paper)' }}
               >
@@ -278,7 +287,7 @@ const PublicCollectionsSection: React.FC = () => {
         <PublicCollectionPreviewModal
           open={showPreviewModal}
           onClose={handleClosePreviewModal}
-          collectionId={selectedCollectionId}
+          outfit={selectedOutfit}
         />
       </div>
     </div>

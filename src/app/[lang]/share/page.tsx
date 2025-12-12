@@ -3,13 +3,14 @@ import SharePageClient from './SharePageClient'
 import { getPresignedUrl } from './utils'
 
 interface Props {
-  params: { lang: string }
+  params: Promise<{ lang: string }>
   searchParams: Promise<{ img?: string }>
 }
 
-export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const params = await searchParams
-  const img = params.img
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  await params
+  const queryParams = await searchParams
+  const img = queryParams.img
 
   if (!img) {
     return {
@@ -52,9 +53,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   }
 }
 
-export default async function SharePage({ searchParams }: Props) {
-  const params = await searchParams
-  const imageUrl = params.img
+export default async function SharePage({ params, searchParams }: Props) {
+  const queryParams = await searchParams
+  const imageUrl = queryParams.img
 
   return <SharePageClient imageUrl={imageUrl} />
 }

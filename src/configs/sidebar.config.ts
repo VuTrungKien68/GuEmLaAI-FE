@@ -42,6 +42,11 @@ const Admin: IMenu[] = [
     label: 'Public Collection',
     icon: 'tabler-sparkles',
     routerLink: 'admin/public-collection'
+  },
+  {
+    label: 'HTTP Logging',
+    icon: 'tabler-chart-line',
+    routerLink: 'admin/http-logging'
   }
 ]
 

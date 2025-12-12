@@ -106,15 +106,12 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
 
   const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL
   const displayName = user?.displayName || user?.fullName || user?.email || ''
-  const avatarUrl = user?.avatar || '/images/avatars/1.png'
-
-  // Nếu avatar là full URL thì dùng trực tiếp, nếu không thì thêm storageUrl
-  const avatarSrc = avatarUrl.startsWith('http') ? avatarUrl : `${storageUrl}${avatarUrl}`
-
-  // Debug avatar URL
-  if (user?.avatar == null) {
-    console.log('Avatar URL:', user.avatar)
-  }
+  const defaultAvatarUrl = '/images/avatars/1.png'
+  
+  // Get avatar URL with fallback to default
+  const avatarUrl = user?.avatar 
+    ? (user.avatar.startsWith('http') ? user.avatar : `${storageUrl}${user.avatar}`)
+    : defaultAvatarUrl
 
   return (
     <>
@@ -128,7 +125,7 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
         <Avatar
           ref={anchorRef}
           alt={user?.fullName || user?.displayName || user?.email || ''}
-          src={user?.avatar || undefined}
+          src={avatarUrl}
           onClick={handleDropdownOpen}
           className='cursor-pointer bs-[38px] is-[38px]'
         />
@@ -153,7 +150,7 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
                   <div className='flex items-center plb-2 pli-6 gap-2' tabIndex={-1}>
                     <Avatar 
                       alt={user?.fullName || user?.displayName || user?.email || ''} 
-                      src={user?.avatar || undefined}
+                      src={avatarUrl}
                     />
                     <div className='flex items-start flex-col'>
                       <Typography className='font-medium' color='text.primary'>

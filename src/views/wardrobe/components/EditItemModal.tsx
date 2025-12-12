@@ -35,6 +35,12 @@ import {
 } from '@/utils/itemData'
 import type { WardrobeItem } from '@/types/wardrobe.type'
 
+type SizeData = {
+  clothing: string[]
+  footwear: string[]
+  freeSize: string[]
+}
+
 interface EditItemModalProps {
   item: WardrobeItem
   open: boolean
@@ -51,7 +57,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const [itemData, setItemData] = useState<any>(null)
   const [categoryData, setCategoryData] = useState<any[]>([])
   const [colorData, setColorData] = useState<string[]>([])
-  const [sizeData, setSizeData] = useState<string[]>([])
+  const [sizeData, setSizeData] = useState<SizeData>({
+    clothing: [],
+    footwear: [],
+    freeSize: []
+  })
   const [seasonData, setSeasonData] = useState<string[]>([])
   const [occasionData, setOccasionData] = useState<string[]>([])
 
@@ -67,6 +77,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(item.itemOccasions || [])
   const [isFavorite, setIsFavorite] = useState(item.isFavorite)
   const [expandedCategories, setExpandedCategories] = useState<string[]>([])
+  const [availableSizes, setAvailableSizes] = useState<string[]>([])
 
   // Loading states
   const [isSaving, setIsSaving] = useState(false)
@@ -81,7 +92,11 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
         setItemData(data)
         setCategoryData(flattenCategoryData(data))
         setColorData(data.colors.map((c: any) => c.name))
-        setSizeData(data.sizes.women)
+        setSizeData({
+          clothing: data.sizes?.clothing || [],
+          footwear: data.sizes?.footwear || [],
+          freeSize: data.sizes?.freeSize || []
+        })
         setSeasonData(data.seasons)
         setOccasionData(data.occasions || [])
       } catch (error) {
@@ -116,6 +131,21 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
       }
     }
   }, [itemData, categoryData, item.categoryName])
+
+  const resolveSizeOptions = (categoryName: string) => {
+    const normalized = categoryName.trim().toLowerCase()
+    if (normalized === 'footwear') return sizeData.footwear || []
+    if (normalized === 'bag' || normalized === 'accessory') return sizeData.freeSize || []
+    return sizeData.clothing || []
+  }
+
+  useEffect(() => {
+    let sizesForCategory = resolveSizeOptions(selectedCategory)
+    if (selectedSize && !sizesForCategory.includes(selectedSize)) {
+      sizesForCategory = [...sizesForCategory, selectedSize]
+    }
+    setAvailableSizes(sizesForCategory)
+  }, [selectedCategory, sizeData, selectedSize])
 
   // Toggle category expansion
   const toggleCategoryExpansion = (categoryName: string) => {
@@ -180,7 +210,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
     if (!selectedCategoryCode || !selectedSize || !itemName.trim()) {
       showErrorToast(
         t('tryOn.wardrobe.addItem.errors.fillRequiredFields') ||
-          'Please fill in all required fields (Category, Size, and Name)'
+        'Please fill in all required fields (Category, Size, and Name)'
       )
       return
     }
@@ -500,7 +530,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                 }
               }}
             >
-              {sizeData.map((size) => (
+              {availableSizes.map((size) => (
                 <MenuItem
                   key={size}
                   value={size}

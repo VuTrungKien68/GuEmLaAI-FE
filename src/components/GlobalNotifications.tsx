@@ -52,16 +52,7 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
             accessTokenFactory: () => accessToken,
             skipNegotiation: true,
             transport: signalR.HttpTransportType.WebSockets,
-            withCredentials: false,
-            ...(typeof window === 'undefined' && {
-              httpClient: {
-                get: (url: string) => Promise.resolve({ statusCode: 200 } as any),
-                post: (url: string) => Promise.resolve({ statusCode: 200 } as any),
-                delete: (url: string) => Promise.resolve({ statusCode: 200 } as any),
-                put: (url: string) => Promise.resolve({ statusCode: 200 } as any),
-                patch: (url: string) => Promise.resolve({ statusCode: 200 } as any)
-              }
-            })
+            withCredentials: false
           })
           .withAutomaticReconnect([0, 0, 2000, 5000, 10000])
           .configureLogging(signalR.LogLevel.Information)

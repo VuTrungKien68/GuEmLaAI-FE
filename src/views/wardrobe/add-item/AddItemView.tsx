@@ -26,6 +26,12 @@ import {
   getCategoryVietnameseName
 } from '@/utils/itemData'
 
+type SizeData = {
+  clothing: string[]
+  footwear: string[]
+  freeSize: string[]
+}
+
 const AddItemView: React.FC = () => {
   const { t, lang } = useTranslation()
   const { user } = useAuth()
@@ -40,7 +46,11 @@ const AddItemView: React.FC = () => {
   const [itemData, setItemData] = useState<any>(null)
   const [categoryData, setCategoryData] = useState<any[]>([])
   const [colorData, setColorData] = useState<string[]>([])
-  const [sizeData, setSizeData] = useState<string[]>([])
+  const [sizeData, setSizeData] = useState<SizeData>({
+    clothing: [],
+    footwear: [],
+    freeSize: []
+  })
   const [seasonData, setSeasonData] = useState<string[]>([])
   const [occasionData, setOccasionData] = useState<string[]>([])
 
@@ -69,7 +79,11 @@ const AddItemView: React.FC = () => {
         setItemData(data)
         setCategoryData(flattenCategoryData(data))
         setColorData(data.colors.map((c: any) => c.name))
-        setSizeData(data.sizes.women) // Default to women
+        setSizeData({
+          clothing: data.sizes?.clothing || [],
+          footwear: data.sizes?.footwear || [],
+          freeSize: data.sizes?.freeSize || []
+        })
         setSeasonData(data.seasons)
 
         // Deduplicate occasions - sometimes the JSON has duplicates
@@ -90,7 +104,7 @@ const AddItemView: React.FC = () => {
   const compressImageIfNeeded = async (imageDataUrl: string, maxSizeMB: number = 4): Promise<string> => {
     // Calculate approximate base64 size (base64 is ~33% larger than binary)
     const base64Size = (imageDataUrl.length * 3) / 4 / (1024 * 1024) // Size in MB
-    
+
     console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
 
     if (base64Size <= maxSizeMB) {
@@ -163,7 +177,7 @@ const AddItemView: React.FC = () => {
     const reader = new FileReader()
     reader.onload = async event => {
       let imageUrl = event.target?.result as string
-      
+
       // Compress if needed before setting
       try {
         imageUrl = await compressImageIfNeeded(imageUrl, 4) // 4MB limit for API payload
@@ -218,7 +232,7 @@ const AddItemView: React.FC = () => {
 
       // Compress image if needed before sending to API
       let imageBase64 = webcam.capturedImage
-      
+
       try {
         imageBase64 = await compressImageIfNeeded(imageBase64, 4) // 4MB limit for API
       } catch (error) {
@@ -323,7 +337,11 @@ const AddItemView: React.FC = () => {
       // Process sizes
       if (result.sizes && Array.isArray(result.sizes) && result.sizes.length > 0 && itemData) {
         const validSizes = result.sizes.filter((apiSize: string) => {
-          return itemData.sizes.women.includes(apiSize)
+          return [
+            ...(itemData.sizes?.clothing || []),
+            ...(itemData.sizes?.footwear || []),
+            ...(itemData.sizes?.freeSize || [])
+          ].includes(apiSize)
         })
         if (validSizes.length > 0) {
           itemForm.setSelectedSizes(validSizes)
@@ -778,7 +796,7 @@ const AddItemView: React.FC = () => {
                 >
                   AI Gen Ảnh
                 </Button>
-               
+
                 {/* <Button
                   variant='contained'
                   onClick={handleAIRemoveBackground}

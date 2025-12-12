@@ -65,8 +65,11 @@ export const FILTER_DEFAULTS = {
     ],
 
     SIZES: [
-        'XXS', 'XS', 'S', 'M', 'L', '1X', '2X', '3X', 'XL', 'XXL',
-        '4XL', '5XL', '6XL', 'S/M', 'M/L', 'One size'
+        'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL',
+        '1X', '2X', '3X', '4XL', '5XL', '6XL', 'S/M', 'M/L',
+        'EU 35', 'EU 36', 'EU 37', 'EU 38', 'EU 39', 'EU 40',
+        'EU 41', 'EU 42', 'EU 43', 'EU 44', 'EU 45', 'EU 46',
+        'One size', 'Free size', 'Adjustable', 'No size', 'Other'
     ],
 
     SEASONS: [

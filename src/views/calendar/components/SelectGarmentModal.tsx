@@ -98,7 +98,6 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
             setItems(fetchedItems)
             setHasFetchedItems(true)
         } catch (error) {
-            //console.error('❌ [DEBUG] fetchItems error:', error)
             showErrorToast(t('wardrobe.errors.fetchItems'))
         } finally {
             setIsLoading(false)
@@ -134,7 +133,6 @@ const SelectGarmentModal: React.FC<SelectGarmentModalProps> = ({ isOpen, onClose
             setOutfits(fetchedOutfits)
             setHasFetchedOutfits(true)
         } catch (error) {
-            //console.error('❌ [DEBUG] fetchOutfits error:', error)
             showErrorToast(t('wardrobe.errors.fetchOutfits'))
         } finally {
             setIsLoading(false)

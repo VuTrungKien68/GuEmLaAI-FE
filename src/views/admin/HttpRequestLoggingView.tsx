@@ -62,7 +62,8 @@ const HttpRequestLoggingView: React.FC = () => {
   const [selectedEndpoint, setSelectedEndpoint] = useState<string>('')
 
   const fetchLogs = useCallback(async () => {
-    if (!user?.accessToken) return
+    // Check if user is authenticated by verifying user object (populated from header via auth context)
+    if (!user) return
 
     setLoading(true)
     setError(null)
@@ -103,7 +104,7 @@ const HttpRequestLoggingView: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }, [user?.accessToken, userId, path, statusCode])
+  }, [user, userId, path, statusCode])
 
   const calculateStats = (logsData: HttpRequestLog[]) => {
     const byStatusCode: { [key: number]: number } = {}
@@ -205,7 +206,7 @@ const HttpRequestLoggingView: React.FC = () => {
   }
 
   useEffect(() => {
-    if (user?.accessToken && isAdmin) {
+    if (user && isAdmin) {
       fetchLogs()
     }
   }, [user, isAdmin])

@@ -3,7 +3,7 @@ import { ClientApi } from "@/services/client-api.service";
 import { showErrorToast } from "@/services/toast.service";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { urlToBase64 } from "../utils/imageHelper";
-import { Console } from "console";
+import { useAuth } from "@/@core/contexts/AuthContext";
 
 const extractFileNameFromUrl = (input?: string | null) => {
   if (!input) return null;
@@ -184,6 +184,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
   const [tasks, setTasks] = useState<SuggestTask[]>([]);
   const savedTaskIdsRef = useRef<Set<string>>(new Set());
   const onHistorySaved = options?.onHistorySaved;
+  const { user } = useAuth();
 
   const clearTasks = () => setTasks([]);
 
@@ -215,9 +216,8 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
 
     const id = crypto.randomUUID();
     const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    const userRaw = typeof window !== "undefined" ? localStorage.getItem("user") : null;
-    const user = userRaw ? JSON.parse(userRaw) : null;
-    const userId = user?.id ?? user?.userId;
+    // Get userId from auth context instead of localStorage
+    const userId = user?.id ? (typeof user.id === "string" ? Number(user.id) : user.id) : null;
 
     setTasks((prev) => [
       ...prev,

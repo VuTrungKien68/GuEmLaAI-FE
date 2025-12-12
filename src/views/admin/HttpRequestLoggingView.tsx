@@ -132,8 +132,10 @@ const HttpRequestLoggingView: React.FC = () => {
       // Method distribution
       byMethod[log.method] = (byMethod[log.method] || 0) + 1
 
-      // Path distribution (endpoint tracking)
-      byPath[log.path] = (byPath[log.path] || 0) + 1
+      // Path distribution (endpoint tracking) - only use first two segments
+      const pathSegments = log.path.split('/').filter(Boolean)
+      const basePath = pathSegments.slice(0, 2).join('/')
+      byPath[basePath] = (byPath[basePath] || 0) + 1
 
       // Response time by date (exclude CONNECT requests as they are tunneling/proxying)
       if (log.method !== 'CONNECT') {
@@ -146,19 +148,22 @@ const HttpRequestLoggingView: React.FC = () => {
             responseTimeByDate[dateKey] = { total: 0, count: 0 }
           }
           
-          // Response time by endpoint
-          if (!responseTimeByEndpoint[log.path]) {
-            responseTimeByEndpoint[log.path] = {}
+          // Response time by endpoint - use normalized base path
+          const pathSegments = log.path.split('/').filter(Boolean)
+          const basePath = pathSegments.slice(0, 2).join('/')
+          
+          if (!responseTimeByEndpoint[basePath]) {
+            responseTimeByEndpoint[basePath] = {}
           }
-          if (!responseTimeByEndpoint[log.path][dateKey]) {
-            responseTimeByEndpoint[log.path][dateKey] = { total: 0, count: 0 }
+          if (!responseTimeByEndpoint[basePath][dateKey]) {
+            responseTimeByEndpoint[basePath][dateKey] = { total: 0, count: 0 }
           }
           
           if (log.elapsedMilliseconds && log.elapsedMilliseconds > 0) {
             responseTimeByDate[dateKey].total += log.elapsedMilliseconds
             responseTimeByDate[dateKey].count += 1
-            responseTimeByEndpoint[log.path][dateKey].total += log.elapsedMilliseconds
-            responseTimeByEndpoint[log.path][dateKey].count += 1
+            responseTimeByEndpoint[basePath][dateKey].total += log.elapsedMilliseconds
+            responseTimeByEndpoint[basePath][dateKey].count += 1
           }
         } catch (e) {
           // Silent fail on date parsing

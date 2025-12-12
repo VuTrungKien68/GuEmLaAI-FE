@@ -134,7 +134,7 @@ const HttpRequestLoggingView: React.FC = () => {
 
       // Path distribution (endpoint tracking) - only use first two segments
       const pathSegments = log.path.split('/').filter(Boolean)
-      const basePath = pathSegments.slice(0, 2).join('/')
+      const basePath = pathSegments.slice(0, 3).join('/')
       byPath[basePath] = (byPath[basePath] || 0) + 1
 
       // Response time by date (exclude CONNECT requests as they are tunneling/proxying)
@@ -150,7 +150,7 @@ const HttpRequestLoggingView: React.FC = () => {
           
           // Response time by endpoint - use normalized base path
           const pathSegments = log.path.split('/').filter(Boolean)
-          const basePath = pathSegments.slice(0, 2).join('/')
+          const basePath = pathSegments.slice(0, 3).join('/')
           
           if (!responseTimeByEndpoint[basePath]) {
             responseTimeByEndpoint[basePath] = {}

@@ -263,7 +263,7 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
             height: 40,
             width: 40,
             padding: 0,
-          }}fle
+          }}
         >
           <Badge badgeContent={notifications.length} color='error' max={99} overlap='circular'>
             <Box component='i' className='tabler-mail' sx={{ fontSize: '1.25rem', display: 'flex', alignItems: 'center' }} />

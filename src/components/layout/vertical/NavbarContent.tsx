@@ -10,6 +10,7 @@ import NavToggle from './NavToggle'
 import ModeDropdown from '@components/layout/shared/ModeDropdown'
 import UserDropdown from '@components/layout/shared/UserDropdown'
 import RealtimeHeaderWidgets from '@components/layout/shared/RealtimeHeaderWidgets'
+import GlobalNotifications from '@/components/GlobalNotifications'
 
 // Util Imports
 import { verticalLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -23,10 +24,11 @@ const NavbarContent = () => {
 
   return (
     <div className={classnames(verticalLayoutClasses.navbarContent, 'flex items-center justify-between gap-4 is-full')}>
-      <div className='flex items-center gap-4'>
+      <div className='flex items-center gap-4 min-w-0 flex-1'>
         <NavToggle />
+        <GlobalNotifications />
       </div>
-      <div className='flex items-center gap-2'>
+      <div className='flex items-center gap-2 flex-shrink-0'>
         {isAuthenticated && user?.role === USER_ROLE.USER && <RealtimeHeaderWidgets />}
         <LanguageDropdown />
         <ModeDropdown />

@@ -5,6 +5,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import Button from '@mui/material/Button'
+import Tooltip from '@mui/material/Tooltip'
 import type { OutfitLayer } from '../types'
 import { Trash2Icon, RotateCcwIcon } from './icons'
 import type { WardrobeItem, Outfit } from '@/types/wardrobe.type'
@@ -109,23 +110,6 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                 {layer.garment ? layer.garment.name : t('tryOn.outfitStack.baseModel')}
               </Typography>
             </Box>
-            {index > 0 && (
-              <IconButton
-                onClick={() => onRemoveGarment(index)}
-                size='small'
-                sx={{
-                  flexShrink: 0,
-                  color: 'text.secondary',
-                  '&:hover': {
-                    bgcolor: 'error.lighterOpacity',
-                    color: 'error.main'
-                  }
-                }}
-                aria-label={t('tryOn.outfitStack.removeLayer')}
-              >
-                <Trash2Icon style={{ width: 20, height: 20 }} />
-              </IconButton>
-            )}
           </Box>
         ))}
 
@@ -225,13 +209,14 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                 border: '1px solid',
                 borderColor: 'primary.main',
                 bgcolor: 'primary.lighterOpacity',
-                p: 1.5
+                p: 1.5,
+                position: 'relative'
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', overflow: 'hidden', flex: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', overflow: 'hidden', flex: 1, gap: 1.5 }}>
                 <Box
                   sx={{
-                    mr: 1.5,
+                    mr: 0,
                     flexShrink: 0,
                     width: 24,
                     height: 24,
@@ -247,21 +232,52 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                 >
                   {outfitHistory.length + index}
                 </Box>
+                
+                {/* Image with badge below */}
                 {item.imageUrl && (
                   <Box
-                    component='img'
-                    src={item.imageUrl}
-                    alt={item.categoryName || 'Item'}
                     sx={{
-                      mr: 1.5,
-                      width: 48,
-                      height: 48,
-                      flexShrink: 0,
-                      borderRadius: 1,
-                      objectFit: 'cover'
+                      position: 'relative',
+                      flexShrink: 0
                     }}
-                  />
+                  >
+                    <Box
+                      component='img'
+                      src={item.imageUrl}
+                      alt={item.categoryName || 'Item'}
+                      sx={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 1,
+                        objectFit: 'cover'
+                      }}
+                    />
+                    {/* Public badge below image */}
+                    {(item as any).isPublic && (
+                      <Tooltip title={t('tryOn.publicItemNotSaved') || 'This item will not be saved in Outfit'}>
+                        <Box
+                          sx={{
+                            position: 'absolute',
+                            bottom: 0,
+                            right: 1,
+                            backgroundColor: 'warning.main',
+                            color: 'warning.contrastText',
+                            fontSize: '0.525rem',
+                            fontWeight: 700,
+                            padding: '2px 6px',
+                            borderRadius: 1,
+                            whiteSpace: 'nowrap',
+                            border: '1px solid',
+                            borderColor: 'background.paper'
+                          }}
+                        >
+                          Public
+                        </Box>
+                      </Tooltip>
+                    )}
+                  </Box>
                 )}
+
                 <Typography
                   variant='body2'
                   sx={{
@@ -272,9 +288,9 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                     whiteSpace: 'nowrap',
                     flex: 1
                   }}
-                  title={item.comment || item.categoryName || `Item #${item.id}`}
+                  title={(item as any).isPublic ? (t('tryOn.publicItemLabel') || 'Public Item') : (item.comment || item.categoryName || `Item #${item.id}`)}
                 >
-                  {item.comment || item.categoryName || `Item #${item.id}`}
+                  {(item as any).isPublic ? (t('tryOn.publicItemLabel') || 'Public Item') : (item.comment || item.categoryName || `Item #${item.id}`)}
                 </Typography>
               </Box>
               {onRemovePendingGarment && (

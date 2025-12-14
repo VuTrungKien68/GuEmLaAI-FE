@@ -263,7 +263,22 @@
         "editRole": "Edit Role",
         "admin": "Admin",
         "user": "User",
-        "noUsers": "No users found"
+        "noUsers": "No users found",
+        "noResults": "No users match your filters",
+        "totalUsers": "total users"
+      },
+      "filters": {
+        "search": "Search by name or email...",
+        "role": "Filter by Role",
+        "allRoles": "All Roles",
+        "admin": "Admin",
+        "user": "User",
+        "reset": "Reset"
+      },
+      "pagination": {
+        "showing": "Showing",
+        "of": "of",
+        "users": "users"
       },
       "roleModal": {
         "title": "Update User Role",
@@ -279,6 +294,63 @@
         "loadUsers": "Failed to load users",
         "accessDenied": "Access denied. Admin privileges required."
       }
+    },
+    "itemPublicCollection": {
+      "title": "Public Items",
+      "subtitle": "Manage public collection items",
+      "refresh": "Refresh",
+      "loading": "Loading items...",
+      "confirmDelete": "Are you sure you want to delete this item?",
+      "deleteSuccess": "Item deleted successfully",
+      "deleteError": "Failed to delete item",
+      "table": {
+        "title": "All Items",
+        "totalItems": "total items",
+        "image": "Image",
+        "name": "Name",
+        "outfit": "Outfit",
+        "color": "Color",
+        "order": "Display Order",
+        "actions": "Actions",
+        "edit": "Edit",
+        "delete": "Delete",
+        "noItems": "No items found",
+        "noResults": "No items match your search"
+      },
+      "filters": {
+        "search": "Search by name, outfit, or color...",
+        "reset": "Reset"
+      },
+      "pagination": {
+        "showing": "Showing",
+        "of": "of",
+        "items": "items"
+      },
+      "editModal": {
+        "title": "Edit Item",
+        "hint": "To edit items, please use the Public Collection page",
+        "itemName": "Item Name",
+        "outfit": "Outfit",
+        "close": "Close"
+      },
+      "errors": {
+        "title": "Error",
+        "loadItems": "Failed to load items",
+        "accessDenied": "Access denied. Admin privileges required."
+      }
+    },
+    "createPublicItem": {
+      "title": "Create Public Item",
+      "uploadImage": "Upload Item Image",
+      "uploadHint": "Upload a clear image of the item for processing",
+      "chooseFile": "Choose File",
+      "clearImage": "Clear",
+      "cropImage": "Crop",
+      "aiProcess": "AI Process",
+      "processing": "Processing...",
+      "saveItem": "Save Item",
+      "success": "Public item created successfully!",
+      "error": "Failed to create public item"
     },
     "importItems": {
       "title": "Import Items",
@@ -426,9 +498,25 @@
     }
   },
   "tryOn": {
+    "publicCollectionWarning": {
+      "title": "Change Outfit ? ",
+      "message": "Changing outfit will remove all stacked items. Are you sure you want to proceed?",
+      "confirm": "Yes, Change Outfit"
+    },
+    "saveOutfitPublicItemsWarning": {
+      "title": "Save Outfit with Public Items?",
+      "message": "This outfit contains items from public collections that cannot be saved. Only items from your wardrobe will be recorded in the outfit.",
+      "confirm": "Continue Saving"
+    },
+    "historyWarning": {
+      "title": "Load Previous Try-On?",
+      "message": "Loading a previous try-on will remove all current stacked items. Are you sure you want to proceed?",
+      "confirm": "Yes, Load History"
+    },
     "outfitStackTitle": "Outfit Stack",
     "wardrobeTitle": "Wardrobe",
     "outfitLabel": "Outfit",
+    "publicItemLabel": "Public Item",
     "comingSoon": {
       "title": "Try-On Page Coming Soon",
       "description": "AI try-on feature will be available soon. Please check back later."
@@ -482,18 +570,33 @@
       "removePendingItem": "Remove pending item",
       "empty": "Your stacked items will appear here. Select items or an outfit from the wardrobe below."
     },
+    "publicItemNotSaved": "This item will not be saved in Outfit",
     "wardrobe": {
       "title": "Wardrobe",
       "items": "Items",
       "outfits": "Outfits",
+      "publicCollection": "Public Collection",
       "collections": "Collections",
       "boards": "Boards",
       "search": "Search...",
+      "categories": {
+        "name": "Category",
+        "all": "All",
+        "top": "Top",
+        "bottom": "Bottom",
+        "outerWear": "Outerwear",
+        "footWear": "Footwear",
+        "bag": "Bag",
+        "accessories": "Accessories"
+      },
       "filter": {
         "label": "Filter",
         "all": "All",
         "favorite": "Favorite",
-        "public": "Public"
+        "public": "Public",
+        "category": "Category",
+        "search": "Search",
+        "reset": "Reset"
       },
       "create": {
         "button": "Create",
@@ -613,7 +716,8 @@
         "seasonRequired": "Please select at least one season",
         "noOutfitToSave": "No try-on result to save. Please generate an outfit first.",
         "outfitNameRequired": "Please enter an outfit name",
-        "saveOutfitFailed": "Failed to save outfit"
+        "saveOutfitFailed": "Failed to save outfit",
+        "cannotSaveOnlyPublicItems": "Cannot save outfit with only public collection items. Please add items from your wardrobe."
       },
       "success": {
         "createBoard": "Board created successfully!",
@@ -894,7 +998,8 @@
       "humanModelRequired": "Please upload a human model!",
       "generationFailed": "Generation failed! Make sure to upload with a visible and appropriate person!",
       "noImageDetected": "The image could not be processed. Please try uploading a clearer image with a visible person.",
-      "maxModelsReached": "You have reached the maximum number of model pictures. Please delete some existing models to add a new one."
+      "maxModelsReached": "You have reached the maximum number of model pictures. Please delete some existing models to add a new one.",
+      "cannotSaveOnlyPublicItems": "Cannot save outfit with only public collection items. Please add items from your wardrobe."
     },
     "modelChangeWarning": {
       "title": "Change Model?",

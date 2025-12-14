@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React from 'react'
+import { useRouter, useParams } from 'next/navigation'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import IconButton from '@mui/material/IconButton'
@@ -12,7 +13,7 @@ import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Skeleton from '@mui/material/Skeleton'
-import { ClientApi } from '@/services/client-api.service'
+import Button from '@mui/material/Button'
 
 interface PublicOutfitItem {
   id: number
@@ -43,39 +44,33 @@ interface PublicCollectionPreviewModalProps {
 }
 
 const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> = ({ open, onClose, outfit }) => {
-  const [detail, setDetail] = useState<PublicOutfitCard | null>(null)
-  const [loading, setLoading] = useState(false)
+  const router = useRouter()
+  const params = useParams()
+  
+  // Use the outfit data passed directly - no need for additional API call since items are already loaded
+  const displayOutfit = outfit
+  const isLoading = open && !displayOutfit
 
-  const displayOutfit = detail || outfit
-  const isLoading = loading || (open && !displayOutfit)
-
-  useEffect(() => {
-    const fetchDetail = async () => {
-      if (!open || !outfit?.id) return
-
-      setLoading(true)
-      setDetail(null)
-
-      try {
-        const response = await ClientApi.get<any>(`/PublicCollection/outfits/${outfit.id}`)
-        const raw = response.getRaw()
-        const data = (raw?.data as any)?.data ?? raw?.data ?? null
-
-        setDetail((data as PublicOutfitCard | null) || outfit)
-      } catch (err) {
-        setDetail(outfit || null)
-      } finally {
-        setLoading(false)
-      }
+  const handleTryOn = () => {
+    // Serialize all items to pass via URL params
+    if (!displayOutfit?.items || displayOutfit.items.length === 0) {
+      return
     }
 
-    if (open && outfit?.id) {
-      fetchDetail()
-    } else if (!open) {
-      setDetail(null)
-      setLoading(false)
-    }
-  }, [open, outfit])
+    const itemsData = displayOutfit.items.map(item => ({
+      id: item.id,
+      name: item.name,
+      imageUrl: item.imageUrl,
+      color: item.color || '',
+      displayOrder: item.displayOrder
+    }))
+    
+    const lang = Array.isArray(params.lang) ? params.lang[0] : params.lang || 'en'
+    const itemsParam = encodeURIComponent(JSON.stringify(itemsData))
+    
+    // Navigate to try-on page with all items data
+    router.push(`/${lang}/try-on?publicItems=${itemsParam}`)
+  }
 
   return (
     <Dialog
@@ -138,18 +133,33 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
             </Box>
           )}
         </Box>
-        <IconButton
-          onClick={onClose}
-          sx={{
-            bgcolor: 'background.paper',
-            '&:hover': {
-              bgcolor: 'action.hover'
-            },
-            flexShrink: 0
-          }}
-        >
-          <i className='tabler-x'></i>
-        </IconButton>
+        <Box sx={{ display: 'flex', gap: 1, flexShrink: 0 }}>
+          {!isLoading && displayOutfit?.items && displayOutfit.items.length > 0 && (
+            <Button
+              variant='contained'
+              color='primary'
+              startIcon={<i className='tabler-shirt'></i>}
+              onClick={handleTryOn}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 600
+              }}
+            >
+              Try On All
+            </Button>
+          )}
+          <IconButton
+            onClick={onClose}
+            sx={{
+              bgcolor: 'background.paper',
+              '&:hover': {
+                bgcolor: 'action.hover'
+              }
+            }}
+          >
+            <i className='tabler-x'></i>
+          </IconButton>
+        </Box>
       </Box>
 
       {/* Content */}
@@ -162,12 +172,12 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
                 xs: '1fr',
                 sm: 'repeat(2, 1fr)',
                 md: 'repeat(3, 1fr)',
-                lg: 'repeat(5, 1fr)'
+                lg: 'repeat(4, 1fr)'
               },
               gap: 2.5
             }}
           >
-            {[1, 2, 3, 4, 5].map(i => (
+            {[1, 2, 3, 4].map(i => (
               <Card
                 key={i}
                 sx={{
@@ -210,13 +220,14 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
                   xs: '1fr',
                   sm: 'repeat(2, 1fr)',
                   md: 'repeat(3, 1fr)',
-                  lg: 'repeat(5, 1fr)'
+                  lg: 'repeat(4, 1fr)'
                 },
                 gap: 2.5
               }}
             >
               {[...displayOutfit.items]
                 .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
+                .slice(0, 4)
                 .map(item => (
                   <Card
                     key={item.id}

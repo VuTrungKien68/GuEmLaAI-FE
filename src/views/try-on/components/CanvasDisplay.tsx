@@ -420,6 +420,29 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                             <Trash2Icon width={14} height={14} />
                           </IconButton>
 
+                          {/* Default badge - top right */}
+                          {model.isDefault && (
+                            <Box
+                              sx={{
+                                position: 'absolute',
+                                top: 4,
+                                right: 4,
+                                bgcolor: 'primary.main',
+                                color: 'white',
+                                fontSize: '0.65rem',
+                                fontWeight: 700,
+                                px: 1,
+                                py: 0.5,
+                                borderRadius: 1,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.5px',
+                                boxShadow: '0 2px 4px rgba(0, 0, 0, 0.2)'
+                              }}
+                            >
+                              Default
+                            </Box>
+                          )}
+
                         </Box>
                       )
                     }

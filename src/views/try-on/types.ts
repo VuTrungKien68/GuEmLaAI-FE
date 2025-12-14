@@ -2,6 +2,7 @@ export interface TryOnWardrobeItem {
   id: string
   name: string
   url: string
+  isPublic?: boolean
 }
 
 export interface PoseImage {
@@ -17,7 +18,18 @@ export interface OutfitLayer {
 // Helper function to extract filename from presigned URL
 export const extractFileNameFromUrl = (url: string): string => {
   if (!url) return ''
-  return url.split('/').pop()?.split('?')[0] || url
+  
+  // Handle case where url is just a filename (no path or query)
+  if (!url.includes('/') && !url.includes('?')) {
+    return url
+  }
+  
+  // Extract the part after the last slash and before the first query param
+  const pathPart = url.split('?')[0] // Remove query params
+  const fileName = pathPart.split('/').pop() || ''
+  
+  // If we got an empty filename, something went wrong, return original
+  return fileName || url
 }
 
 export interface HistoryBoardImage {

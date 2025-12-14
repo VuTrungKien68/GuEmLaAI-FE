@@ -26,6 +26,7 @@ export interface UserProfile {
 
 export interface ModelUserResponse {
   modelPictureUrls?: string[]
+  defaultModelPictureUrl?: string // Filename of default model (e.g., "image.jpg")
   todayModelPictureCreatedCount: number
   todayImageGeneratedCount: number
   todayItemGeneratedCount: number

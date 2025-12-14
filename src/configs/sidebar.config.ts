@@ -29,16 +29,6 @@ const Admin: IMenu[] = [
     routerLink: 'admin/user-management'
   },
   {
-    label: 'Import Items',
-    icon: 'tabler-upload',
-    routerLink: 'admin/import-items'
-  },
-  {
-    label: 'Credits Price',
-    icon: 'tabler-currency-dollar',
-    routerLink: 'admin/credits-price'
-  },
-  {
     label: 'Public Collection',
     icon: 'tabler-sparkles',
     routerLink: 'admin/public-collection'

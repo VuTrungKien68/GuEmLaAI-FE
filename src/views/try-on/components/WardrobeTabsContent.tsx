@@ -11,18 +11,45 @@ import Tab from '@mui/material/Tab'
 import Stack from '@mui/material/Stack'
 import CircularProgress from '@mui/material/CircularProgress'
 import Pagination from '@mui/material/Pagination'
+import Select from '@mui/material/Select'
+import MenuItem from '@mui/material/MenuItem'
+import FormControl from '@mui/material/FormControl'
+import InputLabel from '@mui/material/InputLabel'
 import type { WardrobeItem, Outfit } from '@/types/wardrobe.type'
 import { wardrobeService } from '@/services/wardrobe.service'
 import { useTranslation } from '@/@core/hooks/useTranslation'
+import { ClientApi } from '@/services/client-api.service'
+
+interface PublicOutfitItem {
+  id: number
+  name: string
+  imageUrl: string
+  buyLink?: string | null
+  color?: string | null
+  displayOrder: number
+}
+
+interface PublicOutfitCard {
+  id: number
+  name: string
+  description?: string | null
+  imageUrl?: string | null
+  isActive?: boolean
+  displayOrder?: number
+  seasons?: string[]
+  createdAt?: string
+  updatedAt?: string | null
+  items?: PublicOutfitItem[]
+}
 
 interface WardrobeTabsContentProps {
   userId?: number | string
   onItemSelect?: (item: WardrobeItem) => void
   onOutfitSelect?: (outfit: Outfit) => void
+  onPublicCollectionSelect?: (collection: PublicOutfitCard) => void
   showUploadButton?: boolean
   compactMode?: boolean
   selectedItems?: WardrobeItem[]
-  selectedOutfit?: Outfit | null
   defaultTab?: 0 | 1
 }
 
@@ -30,17 +57,19 @@ export default function WardrobeTabsContent({
   userId,
   onItemSelect,
   onOutfitSelect,
+  onPublicCollectionSelect,
   showUploadButton = false,
   compactMode = false,
   selectedItems = [],
-  selectedOutfit = null,
   defaultTab = 0
 }: WardrobeTabsContentProps) {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<0 | 1>(defaultTab)
   const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState<string>('')
   const [items, setItems] = useState<WardrobeItem[]>([])
   const [outfits, setOutfits] = useState<Outfit[]>([])
+  const [publicOutfits, setPublicOutfits] = useState<PublicOutfitCard[]>([])
   const [loading, setLoading] = useState(true)
 
   // Pagination states
@@ -48,23 +77,41 @@ export default function WardrobeTabsContent({
   const [itemsTotalPages, setItemsTotalPages] = useState(1)
   const [outfitsPage, setOutfitsPage] = useState(1)
   const [outfitsTotalPages, setOutfitsTotalPages] = useState(1)
-  const pageSize = 12
+  const pageSize = 6
 
   useEffect(() => {
     if (userId) {
-      fetchItems(1)
+      fetchItems(1, selectedCategory, searchQuery)
       fetchOutfits(1)
     } else {
       setLoading(false)
     }
+    fetchPublicOutfits()
   }, [userId])
 
-  const fetchItems = async (page: number = 1) => {
+  const handleApplyFilters = () => {
+    setItemsPage(1)
+    fetchItems(1, selectedCategory, searchQuery)
+  }
+
+  const handleResetFilters = () => {
+    setSearchQuery('')
+    setSelectedCategory('')
+    setItemsPage(1)
+    fetchItems(1, '', '')
+  }
+
+  const fetchItems = async (page: number = 1, category?: string, search?: string) => {
     if (!userId) return
 
     try {
       setLoading(true)
-      const response = await wardrobeService.getUserItems(Number(userId), page, pageSize)
+      const filters = {
+        ...(category && { category }),
+        ...(search && { searchQuery: search })
+      }
+      
+      const response = await wardrobeService.getUserItems(Number(userId), page, pageSize, filters)
 
       if (response?.data) {
         setItems(response.data)
@@ -100,13 +147,26 @@ export default function WardrobeTabsContent({
     }
   }
 
-  const filteredItems = items.filter(item => {
-    if (!searchQuery) return true
-    return (
-      item.categoryName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.comment?.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-  })
+  const fetchPublicOutfits = async () => {
+    try {
+      const response = await ClientApi.get<any>('/PublicCollection/outfits?pageNumber=1&pageSize=50')
+      const raw = response.getRaw()
+      const payload = raw?.data
+
+      const outfits: PublicOutfitCard[] = Array.isArray(payload?.data)
+        ? payload.data
+        : Array.isArray(payload)
+          ? payload
+          : []
+
+      setPublicOutfits(outfits || [])
+    } catch (err) {
+      console.error('Error fetching public outfits:', err)
+      setPublicOutfits([])
+    }
+  }
+
+  const filteredItems = items  // Items are already filtered by API
 
   const filteredOutfits = outfits.filter(outfit => {
     if (!searchQuery.trim()) return true
@@ -122,29 +182,89 @@ export default function WardrobeTabsContent({
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2, flexShrink: 0 }}>
         <Tabs value={activeTab} onChange={(_, newValue) => setActiveTab(newValue)}>
           <Tab label={t('tryOn.wardrobe.items')} />
-          <Tab label={t('tryOn.wardrobe.outfits')} />
+          <Tab label={t('tryOn.wardrobe.publicCollection')} />
         </Tabs>
       </Box>
 
-      {/* Search */}
-      <TextField
-        fullWidth
-        size='small'
-        placeholder={t('tryOn.wardrobe.search')}
-        value={searchQuery}
-        onChange={e => setSearchQuery(e.target.value)}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position='start'>
-              <i
-                className='tabler-search'
-                style={{ fontSize: '1.25rem', color: 'var(--mui-palette-text-secondary)' }}
-              ></i>
-            </InputAdornment>
-          )
-        }}
-        sx={{ mb: 2, flexShrink: 0 }}
-      />
+      {/* Search & Filter Bar - Only show for Items tab */}
+      {activeTab === 0 && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2, flexShrink: 0 }}>
+          {/* Search and Filter Controls */}
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <TextField
+              fullWidth
+              size='small'
+              placeholder={t('tryOn.wardrobe.search')}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position='start'>
+                    <i
+                      className='tabler-search'
+                      style={{ fontSize: '1.25rem', color: 'var(--mui-palette-text-secondary)' }}
+                    ></i>
+                  </InputAdornment>
+                )
+              }}
+            />
+            <Button
+              variant='contained'
+              onClick={handleApplyFilters}
+              sx={{ minWidth: 80 }}
+              size='small'
+            >
+              {t('tryOn.wardrobe.search')}
+            </Button>
+          </Box>
+
+          {/* Category Dropdown and Reset */}
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <FormControl fullWidth size='small'>
+              <InputLabel>{t('tryOn.wardrobe.categories.name') || 'Category'}</InputLabel>
+              <Select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                label={t('tryOn.wardrobe.categories.name') || 'Category'}
+              >
+                <MenuItem value=''>{t('tryOn.wardrobe.categories.all') || 'All Categories'}</MenuItem>
+                <MenuItem value='Top'>{t('tryOn.wardrobe.categories.top') || 'Top'}</MenuItem>
+                <MenuItem value='Bottom'>{t('tryOn.wardrobe.categories.bottom') || 'Bottom'}</MenuItem>
+                <MenuItem value='Outerwear'>{t('tryOn.wardrobe.categories.outerWear') || 'Outerwear'}</MenuItem>
+                <MenuItem value='Footwear'>{t('tryOn.wardrobe.categories.footWear') || 'Footwear'}</MenuItem>
+                <MenuItem value='Bag'>{t('tryOn.wardrobe.categories.bag') || 'Bag'}</MenuItem>
+                <MenuItem value='Accessories'>{t('tryOn.wardrobe.categories.accessories') || 'Accessories'}</MenuItem>
+              </Select>
+            </FormControl>
+          </Box>
+        </Box>
+      )}
+
+      {/* Pagination - Top */}
+      {!loading && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2, pb: 1, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+          {activeTab === 0 && itemsTotalPages > 1 && (
+            <Pagination
+              count={itemsTotalPages}
+              page={itemsPage}
+              onChange={(_, page) => fetchItems(page, selectedCategory, searchQuery)}
+              size='small'
+              siblingCount={0}
+              boundaryCount={1}
+            />
+          )}
+          {activeTab === 1 && outfitsTotalPages > 1 && (
+            <Pagination
+              count={outfitsTotalPages}
+              page={outfitsPage}
+              onChange={(_, page) => fetchOutfits(page)}
+              size='small'
+              siblingCount={0}
+              boundaryCount={1}
+            />
+          )}
+        </Box>
+      )}
 
       {/* Content */}
       <Box sx={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
@@ -193,39 +313,12 @@ export default function WardrobeTabsContent({
                                 <Typography variant='subtitle2' noWrap>
                                   {item.comment || item.categoryName || `Item #${item.id}`}
                                 </Typography>
-                                <Typography variant='body2' color='text.secondary' noWrap>
-                                  {item.categoryName}
-                                </Typography>
-                                <Typography variant='caption' color='text.disabled'>
-                                  {item.size || ''}
-                                </Typography>
                               </Box>
                             </Box>
                           )
                         })}
                       </Stack>
                     </Box>
-                    {/* Items Pagination */}
-                    {itemsTotalPages > 1 && (
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          justifyContent: 'center',
-                          mt: 2,
-                          pt: 2,
-                          borderTop: 1,
-                          borderColor: 'divider',
-                          flexShrink: 0
-                        }}
-                      >
-                        <Pagination
-                          count={itemsTotalPages}
-                          page={itemsPage}
-                          onChange={(_, page) => fetchItems(page)}
-                          size='small'
-                        />
-                      </Box>
-                    )}
                   </>
                 ) : (
                   <Box sx={{ textAlign: 'center', py: 8 }}>
@@ -239,74 +332,123 @@ export default function WardrobeTabsContent({
 
             {activeTab === 1 && (
               <>
-                {filteredOutfits.length > 0 ? (
+                {publicOutfits.length > 0 ? (
                   <>
                     <Box sx={{ flex: 1, overflow: 'auto' }}>
-                      <Stack spacing={1.5}>
-                        {filteredOutfits.map(outfit => {
-                          const isSelected = selectedOutfit?.id === outfit.id
-
-                          return (
-                            <Box
-                              key={outfit.id}
-                              onClick={() => onOutfitSelect?.(outfit)}
-                              sx={{
-                                display: 'flex',
-                                gap: 2,
-                                alignItems: 'center',
-                                cursor: 'pointer',
-                                border: '1px solid',
-                                borderColor: isSelected ? 'primary.main' : 'divider',
-                                bgcolor: isSelected ? 'primary.lighterOpacity' : 'background.paper',
-                                borderRadius: 2,
-                                p: 1.5,
-                                '&:hover': {
-                                  boxShadow: 3,
-                                  borderColor: 'primary.main'
-                                }
-                              }}
-                            >
-                              <Box
-                                component='img'
-                                src={outfit.imageUrl || outfit.imagePreview}
-                                alt={outfit.name || 'Outfit'}
-                                sx={{ width: 72, height: 72, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0 }}
-                              />
-                              <Box sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography variant='subtitle2' noWrap>
-                                  {outfit.name || t('tryOn.outfitStack.outfit')}
-                                </Typography>
-                                <Typography variant='body2' color='text.secondary' noWrap>
-                                  {t('tryOn.wardrobe.items')}:{' '}
-                                  {(outfit.itemIds && outfit.itemIds.length) || outfit.outfitSeasons?.length || '—'}
-                                </Typography>
-                              </Box>
-                            </Box>
-                          )
-                        })}
-                      </Stack>
-                    </Box>
-                    {/* Outfits Pagination */}
-                    {outfitsTotalPages > 1 && (
                       <Box
                         sx={{
-                          display: 'flex',
-                          justifyContent: 'center',
-                          mt: 2,
-                          pt: 2,
-                          borderTop: 1,
-                          borderColor: 'divider',
-                          flexShrink: 0
+                          display: 'grid',
+                          gridTemplateColumns: {
+                            xs: '1fr',
+                            sm: 'repeat(2, 1fr)',
+                            md: 'repeat(2, 1fr)'
+                          },
+                          gap: 2,
+                          p: 1
                         }}
                       >
-                        <Pagination
-                          count={outfitsTotalPages}
-                          page={outfitsPage}
-                          onChange={(_, page) => fetchOutfits(page)}
-                          size='small'
-                        />
+                        {publicOutfits.map(outfit => (
+                          <Box
+                            key={outfit.id}
+                            onClick={() => onPublicCollectionSelect?.(outfit)}
+                            sx={{
+                              borderRadius: 2,
+                              overflow: 'hidden',
+                              bgcolor: 'background.paper',
+                              boxShadow: 2,
+                              cursor: 'pointer',
+                              transition: 'all 0.3s ease-in-out',
+                              '&:hover': {
+                                boxShadow: 4,
+                                transform: 'scale(1.02)'
+                              }
+                            }}
+                          >
+                            {/* 2x2 Items Grid */}
+                            <Box
+                              sx={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(2, 1fr)',
+                                gap: 0,
+                                aspectRatio: '1',
+                                overflow: 'hidden',
+                                background: 'linear-gradient(to bottom right, var(--mui-palette-primary-lighterOpacity), var(--mui-palette-error-lighterOpacity))'
+                              }}
+                            >
+                              {[...Array(4)].map((_, idx) => {
+                                const item = outfit.items?.[idx]
+                                return (
+                                  <Box
+                                    key={idx}
+                                    sx={{
+                                      position: 'relative',
+                                      overflow: 'hidden',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      borderRight: idx % 2 === 0 ? '1px solid' : 'none',
+                                      borderBottom: idx < 2 ? '1px solid' : 'none',
+                                      borderColor: 'divider',
+                                      bgcolor: 'background.paper'
+                                    }}
+                                  >
+                                    {item ? (
+                                      <Box
+                                        component='img'
+                                        src={item.imageUrl}
+                                        alt={item.name}
+                                        sx={{
+                                          width: '100%',
+                                          height: '100%',
+                                          objectFit: 'cover'
+                                        }}
+                                      />
+                                    ) : (
+                                      <i
+                                        className='tabler-photo-off'
+                                        style={{
+                                          fontSize: '1.5rem',
+                                          color: 'var(--mui-palette-action-disabled)'
+                                        }}
+                                      ></i>
+                                    )}
+                                  </Box>
+                                )
+                              })}
+                            </Box>
+
+                            {/* Outfit Info */}
+                            <Box sx={{ p: 1.5 }}>
+                              <Typography
+                                variant='subtitle2'
+                                fontWeight={600}
+                                noWrap
+                                sx={{
+                                  mb: 0.5,
+                                  color: 'text.primary'
+                                }}
+                              >
+                                {outfit.name}
+                              </Typography>
+                              {outfit.description && (
+                                <Typography
+                                  variant='caption'
+                                  color='text.secondary'
+                                  sx={{
+                                    display: 'block',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                >
+                                  {outfit.description}
+                                </Typography>
+                              )}
+                            </Box>
+                          </Box>
+                        ))}
                       </Box>
-                    )}
+                    </Box>
                   </>
                 ) : (
                   <Box sx={{ textAlign: 'center', py: 8 }}>
@@ -323,3 +465,4 @@ export default function WardrobeTabsContent({
     </Box>
   )
 }
+

@@ -49,8 +49,6 @@ const WardrobeView: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<TabValue>('items')
   const [filterType, setFilterType] = useState<FilterType>('all')
-  const [showCreateDropdown, setShowCreateDropdown] = useState(false)
-  const [createMenuAnchor, setCreateMenuAnchor] = useState<null | HTMLElement>(null)
 
   // Advanced filter state
   const [itemFilters, setItemFilters] = useState<WardrobeFilters>({})
@@ -287,27 +285,16 @@ const WardrobeView: React.FC = () => {
     setShowEditBoardModal(true)
   }
 
-  const handleCreateMenuClick = (event: React.MouseEvent<HTMLElement>) => {
-    setCreateMenuAnchor(event.currentTarget)
-  }
-
-  const handleCreateMenuClose = () => {
-    setCreateMenuAnchor(null)
-  }
-
   const handleAddItems = () => {
     router.push(`/${lang}/wardrobe/additem`)
-    handleCreateMenuClose()
   }
 
   const handleCreateOutfit = () => {
     router.push(`/${lang}/wardrobe/outfit`)
-    handleCreateMenuClose()
   }
 
   const handleCreateBoardClick = () => {
     setShowCreateBoardModal(true)
-    handleCreateMenuClose()
   }
 
   const handleOutfitCardClick = async (outfit: Outfit) => {
@@ -416,26 +403,14 @@ const WardrobeView: React.FC = () => {
           {(activeTab === 'items' ||
             activeTab === 'outfits' ||
             activeTab === 'boards') && (
-            <>
-              <Button
-                variant="contained"
-                startIcon={<i className="tabler-plus" />}
-                onClick={handleCreateMenuClick}
-                sx={{ ml: 'auto' }}
-              >
-                {t('tryOn.wardrobe.create.button')}
-              </Button>
-              <Menu
-                anchorEl={createMenuAnchor}
-                open={Boolean(createMenuAnchor)}
-                onClose={handleCreateMenuClose}
-              >
-                <MenuItem onClick={handleAddItems}>
-                  {t('tryOn.wardrobe.create.addItems')}
-                </MenuItem>
-                
-              </Menu>
-            </>
+            <Button
+              variant="contained"
+              startIcon={<i className="tabler-plus" />}
+              onClick={handleAddItems}
+              sx={{ ml: 'auto' }}
+            >
+              {t('tryOn.wardrobe.create.addItems') || 'Add Items'}
+            </Button>
           )}
         </Box>
       )}

@@ -18,6 +18,13 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
+import TextField from '@mui/material/TextField'
+import Pagination from '@mui/material/Pagination'
+import Stack from '@mui/material/Stack'
+import MenuItem from '@mui/material/MenuItem'
+import Select from '@mui/material/Select'
+import FormControl from '@mui/material/FormControl'
+import InputLabel from '@mui/material/InputLabel'
 import { useTheme } from '@mui/material/styles'
 import { useAdminAuth } from '@/@core/hooks/useAdminAuth'
 import { adminService } from '@/services/admin.service'
@@ -36,6 +43,10 @@ const UserManagementView: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
   const [showRoleModal, setShowRoleModal] = useState(false)
   const [updatingRole, setUpdatingRole] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [roleFilter, setRoleFilter] = useState<number | 'all'>('all')
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 10
 
   useEffect(() => {
     if (user?.accessToken && isAdmin) {
@@ -88,6 +99,26 @@ const UserManagementView: React.FC = () => {
     setSelectedUser(user)
     setShowRoleModal(true)
   }
+
+  // Filter users based on search query and role filter
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = user.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         user.email.toLowerCase().includes(searchQuery.toLowerCase())
+    const matchesRole = roleFilter === 'all' || user.role === roleFilter
+    return matchesSearch && matchesRole
+  })
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage)
+  const paginatedUsers = filteredUsers.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  )
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery, roleFilter])
 
   if (!isAdmin) {
     return (
@@ -191,13 +222,56 @@ const UserManagementView: React.FC = () => {
 
         {/* Users Table */}
         <Card sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden' }}>
-          <Box sx={{ px: 3, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 0.5 }}>
-              {t('admin.userManagement.table.title') || 'All Users'}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {t('admin.userManagement.table.subtitle') || 'Manage user accounts and roles'}
-            </Typography>
+          <Box sx={{ px: 3, py: 3, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 2 }}>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+                  {t('admin.userManagement.table.title') || 'All Users'}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {filteredUsers.length} {t('admin.userManagement.table.totalUsers') || 'total users'}
+                </Typography>
+              </Box>
+            </Box>
+
+            {/* Filters */}
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <TextField
+                placeholder={t('admin.userManagement.filters.search') || 'Search by name or email...'}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                variant="outlined"
+                size="small"
+                sx={{ minWidth: 250, flex: 1 }}
+                slotProps={{
+                  input: {
+                    startAdornment: <i className="tabler-search" style={{ marginRight: '8px' }} />
+                  }
+                }}
+              />
+              <FormControl size="small" sx={{ minWidth: 150 }}>
+                <InputLabel>{t('admin.userManagement.filters.role') || 'Filter by Role'}</InputLabel>
+                <Select
+                  value={roleFilter}
+                  label={t('admin.userManagement.filters.role') || 'Filter by Role'}
+                  onChange={(e) => setRoleFilter(e.target.value as number | 'all')}
+                >
+                  <MenuItem value="all">{t('admin.userManagement.filters.allRoles') || 'All Roles'}</MenuItem>
+                  <MenuItem value={USER_ROLE.ADMIN}>{t('admin.userManagement.filters.admin') || 'Admin'}</MenuItem>
+                  <MenuItem value={USER_ROLE.USER}>{t('admin.userManagement.filters.user') || 'User'}</MenuItem>
+                </Select>
+              </FormControl>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setSearchQuery('')
+                  setRoleFilter('all')
+                }}
+                startIcon={<i className="tabler-x" />}
+              >
+                {t('admin.userManagement.filters.reset') || 'Reset'}
+              </Button>
+            </Box>
           </Box>
 
           <TableContainer>
@@ -225,7 +299,7 @@ const UserManagementView: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {users.map((user) => (
+                {paginatedUsers.map((user) => (
                   <TableRow key={user.id} hover>
                     <TableCell>
                       <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
@@ -266,11 +340,31 @@ const UserManagementView: React.FC = () => {
             </Table>
           </TableContainer>
 
-          {users.length === 0 && !loading && (
+          {filteredUsers.length === 0 && !loading && (
             <Box sx={{ p: 8, textAlign: 'center' }}>
               <Typography color="text.secondary">
-                {t('admin.userManagement.table.noUsers') || 'No users found'}
+                {searchQuery || roleFilter !== 'all'
+                  ? t('admin.userManagement.table.noResults') || 'No users match your filters'
+                  : t('admin.userManagement.table.noUsers') || 'No users found'}
               </Typography>
+            </Box>
+          )}
+
+          {/* Pagination */}
+          {filteredUsers.length > 0 && (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderTop: '1px solid', borderColor: 'divider', flexWrap: 'wrap', gap: 2 }}>
+              <Typography variant="body2" color="text.secondary">
+                {t('admin.userManagement.pagination.showing') || 'Showing'} {(currentPage - 1) * itemsPerPage + 1} -{' '}
+                {Math.min(currentPage * itemsPerPage, filteredUsers.length)} {t('admin.userManagement.pagination.of') || 'of'}{' '}
+                {filteredUsers.length} {t('admin.userManagement.pagination.users') || 'users'}
+              </Typography>
+              <Pagination
+                count={totalPages}
+                page={currentPage}
+                onChange={(_, page) => setCurrentPage(page)}
+                color="primary"
+                size="small"
+              />
             </Box>
           )}
         </Card>

@@ -26,7 +26,7 @@ class WardrobeService {
   async getUserItems(
     userId: number,
     pageNumber: number = 1,
-    pageSize: number = 12,
+    pageSize: number = 8,
     filters?: {
       category?: string
       colors?: string[]

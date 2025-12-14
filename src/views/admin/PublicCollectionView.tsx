@@ -26,6 +26,7 @@ import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import Alert from '@mui/material/Alert'
+import Pagination from '@mui/material/Pagination'
 
 import { useAdminAuth } from '@/@core/hooks/useAdminAuth'
 import { useTranslation } from '@/@core/hooks/useTranslation'
@@ -55,6 +56,8 @@ const PublicCollectionView: React.FC = () => {
   const [editingOutfit, setEditingOutfit] = useState<PublicOutfit | null>(null)
   const [itemsDialogOpen, setItemsDialogOpen] = useState(false)
   const [selectedOutfitId, setSelectedOutfitId] = useState<number | null>(null)
+  const [page, setPage] = useState(1)
+  const itemsPerPage = 6
 
   useEffect(() => {
     loadItemData()
@@ -255,17 +258,81 @@ const PublicCollectionView: React.FC = () => {
             </Button>
           </Card>
         ) : (
-          <Grid container spacing={3}>
-            {outfits.map(outfit => (
-              <Grid item xs={12} sm={6} lg={4} key={outfit.id}>
-                <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                  <CardMedia
-                    component='img'
-                    height='220'
-                    image={outfit.imageUrl || defaultImage}
-                    alt={outfit.name}
-                    sx={{ objectFit: 'cover' }}
-                  />
+          <Box>
+            <Grid container spacing={2}>
+              {outfits.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(outfit => (
+                <Grid item xs={12} sm={6} lg={3} key={outfit.id}>
+                <Card 
+                  sx={{ 
+                    height: '100%', 
+                    display: 'flex', 
+                    flexDirection: 'column',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.15)'
+                    }
+                  }}
+                >
+                  {/* Items Grid (2x2) */}
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(2, 1fr)',
+                      gap: 0,
+                      aspectRatio: '1',
+                      bgcolor: 'action.hover',
+                      overflow: 'hidden',
+                      background: 'linear-gradient(to bottom right, var(--mui-palette-primary-lighterOpacity), var(--mui-palette-error-lighterOpacity))'
+                    }}
+                  >
+                    {/* Show up to 4 items in 2x2 grid */}
+                    {[...Array(4)].map((_, idx) => {
+                      const item = outfit.items?.[idx]
+                      return (
+                        <Box
+                          key={idx}
+                          sx={{
+                            position: 'relative',
+                            overflow: 'hidden',
+                            bgcolor: 'background.paper',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRight: idx % 2 === 0 ? '1px solid' : 'none',
+                            borderBottom: idx < 2 ? '1px solid' : 'none',
+                            borderColor: 'divider'
+                          }}
+                        >
+                          {item ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.name}
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover'
+                              }}
+                            />
+                          ) : (
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '100%',
+                                height: '100%',
+                                color: 'action.disabled'
+                              }}
+                            >
+                              <i className='tabler-photo-off' style={{ fontSize: '1.5rem' }} />
+                            </Box>
+                          )}
+                        </Box>
+                      )
+                    })}
+                  </Box>
+
                   <CardContent sx={{ flex: 1 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                       <Typography variant='h6' fontWeight={700} sx={{ pr: 1 }}>
@@ -289,15 +356,15 @@ const PublicCollectionView: React.FC = () => {
                         label={`Order: ${outfit.displayOrder ?? 0}`}
                         icon={<i className='tabler-list-numbers' />}
                       />
-                      {outfit.seasons?.slice(0, 3).map(season => (
+                      {outfit.seasons?.slice(0, 2).map(season => (
                         <Chip key={season} size='small' label={season} />
                       ))}
-                      {outfit.seasons && outfit.seasons.length > 3 && (
-                        <Chip size='small' label={`+${outfit.seasons.length - 3}`} />
+                      {outfit.seasons && outfit.seasons.length > 2 && (
+                        <Chip size='small' label={`+${outfit.seasons.length - 2}`} />
                       )}
                     </Stack>
                     <Typography variant='body2' color='text.secondary'>
-                      Item: {outfit.itemsCount ?? outfit.items?.length ?? 0}
+                      Items: {outfit.items?.length ?? 0}
                     </Typography>
                   </CardContent>
                   <CardActions sx={{ px: 2, pb: 2, gap: 1 }}>
@@ -322,9 +389,9 @@ const PublicCollectionView: React.FC = () => {
                         setOutfitDialogOpen(true)
                       }}
                     >
-                      Sửa
+                      Edit
                     </Button>
-                    <Tooltip title='Xóa outfit'>
+                    <Tooltip title='Delete outfit'>
                       <IconButton color='error' onClick={() => handleDelete(outfit.id)}>
                         <i className='tabler-trash' />
                       </IconButton>
@@ -333,7 +400,16 @@ const PublicCollectionView: React.FC = () => {
                 </Card>
               </Grid>
             ))}
-          </Grid>
+            </Grid>
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+              <Pagination 
+                count={Math.ceil(outfits.length / itemsPerPage)} 
+                page={page} 
+                onChange={(_, newPage) => setPage(newPage)}
+                color='primary'
+              />
+            </Box>
+          </Box>
         )}
       </Box>
 
@@ -769,16 +845,21 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
           <Stack spacing={2}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
               <Typography variant='h6'>{detail.name}</Typography>
-              <Button
-                variant='contained'
-                startIcon={<i className='tabler-plus' />}
-                onClick={() => {
-                  setEditingItem(null)
-                  setItemDialogOpen(true)
-                }}
-              >
-                Thêm item
-              </Button>
+              <Tooltip title={detail.items && detail.items.length >= 4 ? 'Maximum 4 items allowed' : ''}>
+                <span>
+                  <Button
+                    variant='contained'
+                    startIcon={<i className='tabler-plus' />}
+                    disabled={detail.items && detail.items.length >= 4}
+                    onClick={() => {
+                      setEditingItem(null)
+                      setItemDialogOpen(true)
+                    }}
+                  >
+                    Thêm item
+                  </Button>
+                </span>
+              </Tooltip>
             </Box>
 
             {detail.items?.length === 0 ? (
@@ -786,7 +867,7 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
             ) : (
               <Grid container spacing={2}>
                 {detail.items?.map(item => (
-                  <Grid item xs={12} sm={6} md={4} key={item.id}>
+                  <Grid item xs={12} sm={12} md={6} key={item.id}>
                     <Card>
                       <CardMedia component='img' height='180' image={item.imageUrl} alt={item.name} />
                       <CardContent>

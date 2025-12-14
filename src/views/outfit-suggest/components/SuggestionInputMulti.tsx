@@ -133,6 +133,22 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
     if (isSubmitting) return;
 
     if (input.trim()) {
+      // Check if default model has been removed
+      if (defaultModelName) {
+        const defaultModelExists = modelUrls?.some((url) => {
+          const fileName = extractFileName(url);
+          return fileName === defaultModelName;
+        });
+
+        if (!defaultModelExists) {
+          showErrorToast(
+            "Your default model has been removed. Please select a new default model from the gallery before proceeding."
+          );
+          setIsModelPanelOpen(true);
+          return;
+        }
+      }
+
       // Check item requirement before sending suggestion
       setIsCheckingRequirement(true);
       try {

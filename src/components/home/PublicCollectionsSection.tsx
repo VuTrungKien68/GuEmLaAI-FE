@@ -18,6 +18,13 @@ interface PublicOutfitCard {
   seasons?: string[]
   createdAt?: string
   updatedAt?: string | null
+  items?: Array<{
+    id: number
+    name: string
+    imageUrl: string
+    color?: string | null
+    displayOrder: number
+  }>
 }
 
 interface CollectionWithOutfits {
@@ -207,40 +214,66 @@ const PublicCollectionsSection: React.FC = () => {
               <div
                 key={collection.id}
                 onClick={() => handleCollectionClick(collection.outfits[0])}
-                className='rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden transform hover:scale-105 duration-300'
+                className='rounded-2xl shadow-lg hover:shadow-2xl transition-all cursor-pointer group overflow-hidden'
                 style={{ backgroundColor: 'var(--mui-palette-background-paper)' }}
               >
-                {/* Collection Cover Image */}
+                {/* Items Grid (2x2) */}
                 <div
-                  className='relative aspect-square overflow-hidden'
                   style={{
-                    background:
-                      'linear-gradient(to bottom right, var(--mui-palette-primary-lighterOpacity), var(--mui-palette-error-lighterOpacity))'
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, 1fr)',
+                    gap: 0,
+                    aspectRatio: '1',
+                    overflow: 'hidden',
+                    background: 'linear-gradient(to bottom right, var(--mui-palette-primary-lighterOpacity), var(--mui-palette-error-lighterOpacity))'
                   }}
                 >
-                  {collection.imageCoverUrl ? (
-                    <img
-                      src={collection.imageCoverUrl}
-                      alt={collection.name}
-                      className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300'
-                    />
-                  ) : (
-                    <div className='w-full h-full flex items-center justify-center'>
-                      <i className='tabler-layers text-primary text-6xl opacity-30'></i>
-                    </div>
-                  )}
-
-                  {/* Outfit Count Badge */}
-                  <div
-                    className='absolute top-3 left-3 backdrop-blur-sm text-primary px-2.5 py-1 rounded-full shadow-md flex items-center gap-1'
-                    style={{ backgroundColor: 'var(--mui-palette-background-paper)' }}
-                  >
-                    <i className='tabler-layers text-xs'></i>
-                    <span className='text-xs font-bold'>{collection.outfitCount}</span>
-                  </div>
-
-                  {/* Overlay on hover */}
-                  <div className='absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity'></div>
+                  {/* Show up to 4 items in 2x2 grid */}
+                  {[...Array(4)].map((_, idx) => {
+                    const outfit = collection.outfits[0]
+                    const item = outfit?.items?.[idx]
+                    return (
+                      <div
+                        key={idx}
+                        style={{
+                          position: 'relative',
+                          overflow: 'hidden',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRight: idx % 2 === 0 ? '1px solid' : 'none',
+                          borderBottom: idx < 2 ? '1px solid' : 'none',
+                          borderColor: 'var(--mui-palette-divider)',
+                          backgroundColor: 'var(--mui-palette-background-paper)'
+                        }}
+                      >
+                        {item ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover'
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '100%',
+                              height: '100%',
+                              color: 'var(--mui-palette-action-disabled)'
+                            }}
+                          >
+                            <i className='tabler-photo-off' style={{ fontSize: '1.5rem' }} />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
 
                 {/* Collection Info */}

@@ -263,7 +263,22 @@
         "editRole": "Chỉnh sửa vai trò",
         "admin": "Quản trị viên",
         "user": "Người dùng",
-        "noUsers": "Không tìm thấy người dùng"
+        "noUsers": "Không tìm thấy người dùng",
+        "noResults": "Không có người dùng nào phù hợp với bộ lọc của bạn",
+        "totalUsers": "tổng người dùng"
+      },
+      "filters": {
+        "search": "Tìm kiếm theo tên hoặc email...",
+        "role": "Lọc theo Vai trò",
+        "allRoles": "Tất cả Vai trò",
+        "admin": "Quản trị viên",
+        "user": "Người dùng",
+        "reset": "Đặt lại"
+      },
+      "pagination": {
+        "showing": "Hiển thị",
+        "of": "của",
+        "users": "người dùng"
       },
       "roleModal": {
         "title": "Cập nhật Vai trò Người dùng",
@@ -279,6 +294,63 @@
         "loadUsers": "Không thể tải danh sách người dùng",
         "accessDenied": "Truy cập bị từ chối. Yêu cầu quyền Admin."
       }
+    },
+    "itemPublicCollection": {
+      "title": "Các Items Công Khai",
+      "subtitle": "Quản lý các items của bộ sưu tập công khai",
+      "refresh": "Làm mới",
+      "loading": "Đang tải items...",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa item này?",
+      "deleteSuccess": "Xóa item thành công",
+      "deleteError": "Không thể xóa item",
+      "table": {
+        "title": "Tất cả Items",
+        "totalItems": "tổng items",
+        "image": "Ảnh",
+        "name": "Tên",
+        "outfit": "Outfit",
+        "color": "Màu",
+        "order": "Thứ tự Hiển thị",
+        "actions": "Thao tác",
+        "edit": "Chỉnh sửa",
+        "delete": "Xóa",
+        "noItems": "Không tìm thấy items",
+        "noResults": "Không có items nào phù hợp với tìm kiếm"
+      },
+      "filters": {
+        "search": "Tìm kiếm theo tên, outfit, hoặc màu...",
+        "reset": "Đặt lại"
+      },
+      "pagination": {
+        "showing": "Hiển thị",
+        "of": "của",
+        "items": "items"
+      },
+      "editModal": {
+        "title": "Chỉnh sửa Item",
+        "hint": "Để chỉnh sửa items, vui lòng sử dụng trang Public Collection",
+        "itemName": "Tên Item",
+        "outfit": "Outfit",
+        "close": "Đóng"
+      },
+      "errors": {
+        "title": "Lỗi",
+        "loadItems": "Không thể tải danh sách items",
+        "accessDenied": "Truy cập bị từ chối. Yêu cầu quyền Admin."
+      }
+    },
+    "createPublicItem": {
+      "title": "Tạo Item Công Khai",
+      "uploadImage": "Tải lên Ảnh Item",
+      "uploadHint": "Tải lên một bức ảnh rõ ràng của item để xử lý",
+      "chooseFile": "Chọn File",
+      "clearImage": "Xóa",
+      "cropImage": "Cắt",
+      "aiProcess": "Xử lý AI",
+      "processing": "Đang xử lý...",
+      "saveItem": "Lưu Item",
+      "success": "Tạo item công khai thành công!",
+      "error": "Không thể tạo item công khai"
     },
     "importItems": {
       "title": "Nhập Items",
@@ -426,9 +498,25 @@
     }
   },
   "tryOn": {
+    "publicCollectionWarning": {
+      "title": "Đổi trang phục? ",
+      "message": "Do đổi trang phục sẽ xóa tất cả các món đã xếp chồng. Bạn có chắc chắn muốn tiếp tục không?",
+      "confirm": "Vâng, Đổi Trang phục"
+    },
+    "saveOutfitPublicItemsWarning": {
+      "title": "Lưu Outfit với Các Mục Công Khai?",
+      "message": "Outfit này chứa các mục từ các bộ sưu tập công khai không thể lưu. Chỉ các mục từ tủ quần áo của bạn sẽ được ghi nhận trong outfit.",
+      "confirm": "Tiếp tục Lưu"
+    },
+    "historyWarning": {
+      "title": "Tải lại thử đồ trước?",
+      "message": "Việc tải lại lịch sử thử đồ sẽ xóa tất cả các món đã xếp chồng hiện tại. Bạn có chắc chắn muốn tiếp tục không?",
+      "confirm": "Vâng, Tải lại lịch sử"
+    },
     "outfitStackTitle": "Danh sách outfit",
     "wardrobeTitle": "Tủ đồ",
     "outfitLabel": "Outfit",
+    "publicItemLabel": "Đồ mẫu",
     "comingSoon": {
       "title": "Try-On Page Coming Soon",
       "description": "AI try-on feature will be available soon. Please check back later."
@@ -482,18 +570,33 @@
       "removePendingItem": "Xóa món đang chọn",
       "empty": "Các món đã chọn sẽ hiển thị tại đây. Hãy chọn món hoặc outfit ở tủ đồ bên dưới."
     },
+    "publicItemNotSaved": "Món hàng này sẽ không được lưu vào Outfit",
     "wardrobe": {
       "title": "Tủ đồ",
       "items": "Món đồ",
       "outfits": "Trang phục",
+      "publicCollection": "Trang phục mẫu",
       "collections": "Bộ sưu tập",
       "boards": "Bảng cảm hứng",
       "search": "Tìm kiếm...",
+      "categories": {
+        "name": "Danh mục",
+        "all": "Tất cả",
+        "top": "Áo",
+        "bottom": "Quần",
+        "outerWear": "Áo khoác",
+        "footWear": "Giày dép",
+        "bag": "Túi xách",
+        "accessories": "Phụ kiện"
+      },
       "filter": {
         "label": "Filter",
         "all": "All",
         "favorite": "Favorite",
-        "public": "Public"
+        "public": "Public",
+        "category": "Danh mục",
+        "search": "Tìm kiếm",
+        "reset": "Đặt lại"
       },
       "create": {
         "button": "Create",
@@ -613,7 +716,8 @@
         "seasonRequired": "Vui lòng chọn ít nhất một mùa",
         "noOutfitToSave": "Không có kết quả thử trang phục. Vui lòng tạo một bộ trang phục trước.",
         "outfitNameRequired": "Vui lòng nhập tên bộ trang phục",
-        "saveOutfitFailed": "Lỗi khi lưu bộ trang phục"
+        "saveOutfitFailed": "Lỗi khi lưu bộ trang phục",
+        "cannotSaveOnlyPublicItems": "Không thể lưu bộ trang phục chỉ chứa các mục từ bộ sưu tập công khai. Vui lòng thêm các mục từ tủ quần áo của bạn."
       },
       "success": {
         "createBoard": "Board created successfully!",
@@ -892,6 +996,7 @@
       "somethingWentWrong": "Đã có lỗi xảy ra",
       "generateFailed": "Tạo ảnh phối đồ thất bại",
       "humanModelRequired": "Vui lòng tải lên mô hình con người!",
+      "cannotSaveOnlyPublicItems": "Không thể lưu outfit chỉ với các món đồ mẫu công khai. Vui lòng thêm các món đồ từ tủ quần áo của bạn.",
       "generationFailed": "Tạo ảnh thất bại! Hãy chắc chắn tải lên một người có thể nhìn thấy và phù hợp!",
       "noImageDetected": "Không thể xử lý hình ảnh. Vui lòng tải lên một hình ảnh rõ ràng hơn với một người có thể nhìn thấy.",
       "maxModelsReached": "Bạn đã đạt số lượng ảnh mô hình tối đa. Vui lòng xóa một số mô hình hiện có để thêm mô hình mới."
@@ -952,78 +1057,50 @@
       "leaning": "Tựa vào tường"
     }
   },
-  "productToModel": {
-    "hero": {
-      "badge": "AI Workshop",
-      "title": "Product to Model",
-      "subtitle": "Elevate every listing with model-quality visuals",
-      "description": "Transform simple product shots into premium, on-model photography powered by AI. Perfect for e-commerce, catalogs, and lookbooks.",
-      "caption": "Full workflow and editor will be unlocked soon."
-    },
-    "status": {
-      "comingSoon": "Coming Soon"
-    },
-    "upload": {
-      "title": "Tải ảnh sản phẩm lên",
-      "description": "Tải ảnh lên , trên dạng PNG/JPG, để AI xử lý và tạo ra mẫu cơ bản có thể dùng lại cho các outfit yêu thích.",
-      "placeholderTitle": "Thả ảnh sản phẩm của bạn",
-      "placeholderDescription": "Ảnh PNG trong suốt và ảnh chụp đủ sáng cho kết quả tốt nhất."
-    },
-    "result": {
-      "title": "AI Generated Result",
-      "description": "Generated model photography will appear here with consistent lighting and posing.",
-      "placeholderTitle": "Your result preview",
-      "placeholderDescription": "Preview cards will display each generated model shot."
-    },
-    "workflow": {
-      "title": "How it works",
-      "subtitle": "Purpose-built for fashion founders, stylists, and marketing teams.",
-      "stepLabel": "Step {index}",
-      "steps": {
-        "upload": {
-          "title": "Upload product shot",
-          "description": "Import pack shots, flat lays, or mannequin photos in seconds."
-        },
-        "aiMagic": {
-          "title": "AI styling & posing",
-          "description": "Our AI handles lighting, posing, and retouching to keep everything on-brand."
-        },
-        "result": {
-          "title": "Review & export",
-          "description": "Preview variations, select favorites, and export high-resolution files."
-        }
+  "calendar": {
+    "badge": "AI Workshop",
+    "title": "Product to Model",
+    "subtitle": "Elevate every listing with model-quality visuals",
+    "description": "Transform simple product shots into premium, on-model photography powered by AI. Perfect for e-commerce, catalogs, and lookbooks.",
+    "caption": "Full workflow and editor will be unlocked soon."
+  },
+  "status": {
+    "comingSoon": "Coming Soon"
+  },
+  "upload": {
+    "title": "Tải ảnh sản phẩm lên",
+    "description": "Tải ảnh lên , trên dạng PNG/JPG, để AI xử lý và tạo ra mẫu cơ bản có thể dùng lại cho các outfit yêu thích.",
+    "placeholderTitle": "Thả ảnh sản phẩm của bạn",
+    "placeholderDescription": "Ảnh PNG trong suốt và ảnh chụp đủ sáng cho kết quả tốt nhất."
+  },
+  "result": {
+    "title": "AI Generated Result",
+    "description": "Generated model photography will appear here with consistent lighting and posing.",
+    "placeholderTitle": "Your result preview",
+    "placeholderDescription": "Preview cards will display each generated model shot."
+  },
+  "workflow": {
+    "title": "How it works",
+    "subtitle": "Purpose-built for fashion founders, stylists, and marketing teams.",
+    "stepLabel": "Step {index}",
+    "steps": {
+      "upload": {
+        "title": "Upload product shot",
+        "description": "Import pack shots, flat lays, or mannequin photos in seconds."
+      },
+      "aiMagic": {
+        "title": "AI styling & posing",
+        "description": "Our AI handles lighting, posing, and retouching to keep everything on-brand."
+      },
+      "result": {
+        "title": "Review & export",
+        "description": "Preview variations, select favorites, and export high-resolution files."
       }
-    },
-    "actions": {
-      "getStarted": "Get notified",
-      "hint": "We’re fine-tuning the last details. Your workspace will be ready shortly."
     }
   },
-  "outfitSuggest": {
-    "hero": {
-      "badge": "AI Outfit Guide",
-      "title": "Outfit Suggest",
-      "subtitle": "Weather-aware styling for every day",
-      "description": "Blend live weather data with wardrobe metadata to let AI surface the right looks for every outing.",
-      "cta": "Jump to suggestions",
-      "hint": "Grant location access and log in to unlock personalized recommendations."
-    },
-    "highlights": {
-      "title": "Why weather-powered outfits?",
-      "subtitle": "We combine context, climate, and wardrobe history so every fit feels intentional.",
-      "location": {
-        "title": "Contextual location",
-        "description": "Auto-detects your current city with precise coordinates for hyper local insights."
-      },
-      "weather": {
-        "title": "Live weather signals",
-        "description": "Tracks temperature, precipitation, and season cues before suggesting outfits."
-      },
-      "ai": {
-        "title": "AI scoring",
-        "description": "Ranks outfits by comfort, mood, and wardrobe tags to keep styling effortless."
-      }
-    }
+  "actions": {
+    "getStarted": "Get notified",
+    "hint": "We’re fine-tuning the last details. Your workspace will be ready shortly."
   },
   "referral": {
     "title": "Mời và Nhận thưởng với chương trình giới thiệu !",
@@ -1221,269 +1298,269 @@
         "title": "AI scoring",
         "description": "Xếp hạng các bộ đồ theo sự thoải mái, tâm trạng và thẻ tủ quần áo để giữ cho việc phối đồ trở nên dễ dàng."
       }
-    }
-  },
-  "referral": {
-    "title": "Mời & Nhận thưởng",
-    "error": "Lỗi",
-    "loading": "Đang tải mã giới thiệu...",
-    "linkLabel": "LIÊN KẾT GIỚI THIỆU CỦA BẠN",
-    "linkCopied": "Đã sao chép liên kết!",
-    "copy": "Sao chép",
-    "share": "Chia sẻ liên kết",
-    "shareTitle": "Tham gia GuEmLaAI",
-    "shareText": "Khám phá nền tảng AI tuyệt vời này để gợi ý phối đồ!",
-    "viewQR": "Xem mã QR",
-    "copied": "Đã sao chép!",
-    "referredBy": {
-      "label": "Được giới thiệu bởi"
     },
-    "notVerified": {
-      "title": "Hoàn thành yêu cầu để mở khóa chương trình giới thiệu",
-      "subtitle": "Bạn cần đáp ứng các yêu cầu cụ thể để truy cập các tính năng giới thiệu"
-    },
-    "requirements": {
-      "items": {
-        "title": "Tạo món đồ",
-        "subtitle": "Tối thiểu {count} món"
+    "referral": {
+      "title": "Mời & Nhận thưởng",
+      "error": "Lỗi",
+      "loading": "Đang tải mã giới thiệu...",
+      "linkLabel": "LIÊN KẾT GIỚI THIỆU CỦA BẠN",
+      "linkCopied": "Đã sao chép liên kết!",
+      "copy": "Sao chép",
+      "share": "Chia sẻ liên kết",
+      "shareTitle": "Tham gia GuEmLaAI",
+      "shareText": "Khám phá nền tảng AI tuyệt vời này để gợi ý phối đồ!",
+      "viewQR": "Xem mã QR",
+      "copied": "Đã sao chép!",
+      "referredBy": {
+        "label": "Được giới thiệu bởi"
       },
-      "outfits": {
-        "title": "Tạo outfit",
-        "subtitle": "Tối thiểu {count} outfit"
+      "notVerified": {
+        "title": "Hoàn thành yêu cầu để mở khóa chương trình giới thiệu",
+        "subtitle": "Bạn cần đáp ứng các yêu cầu cụ thể để truy cập các tính năng giới thiệu"
       },
-      "vto": {
-        "title": "Thử Phối đồ AI (Virtual Try-On)",
-        "subtitle": "Tối thiểu {count} lần"
-      }
-    },
-    "activity": {
-      "title": "Hoạt động của bạn",
-      "items": "Món đồ đã tạo",
-      "itemsUnit": "món",
-      "outfits": "Bộ quần áo đã tạo",
-      "outfitsUnit": "bộ",
-      "vto": "Lần thử đồ ảo",
-      "vtoUnit": "lần",
-      "requirementMet": "✓ Đạt yêu cầu",
-      "moreNeeded": "Cần thêm {count}"
-    },
-    "stats": {
-      "total": "Tổng lượt giới thiệu",
-      "completed": "Hoàn thành",
-      "pending": "Đang chờ",
-      "usageLimit": "Giới hạn sử dụng đã nhận",
-      "perReferral": "Mỗi lượt giới thiệu",
-      "allTime": "Tất cả",
-      "active": "Đang hoạt động",
-      "awaiting": "Đang chờ kích hoạt",
-      "totalEarned": "Tổng đã nhận",
-      "perPersonLimit": "Giới hạn/người"
-    },
-    "tabs": {
-      "history": "Lịch sử giới thiệu",
-      "rewards": "Theo dõi phần thưởng"
-    },
-    "table": {
-      "name": "Tên",
-      "date": "Ngày tham gia",
-      "status": "Trạng thái",
-      "reward": "Phần thưởng"
-    },
-    "empty": {
-      "title": "Chưa có lượt giới thiệu nào",
-      "subtitle": "Chia sẻ liên kết giới thiệu để bắt đầu nhận thưởng!"
-    },
-    "rewards": {
-      "total": "Tổng phần thưởng đã nhận",
-      "usageLimitCap": "Giới hạn sử dụng",
-      "from": "Từ {count} lượt giới thiệu hoàn thành",
+      "requirements": {
+        "items": {
+          "title": "Tạo món đồ",
+          "subtitle": "Tối thiểu {count} món"
+        },
+        "outfits": {
+          "title": "Tạo outfit",
+          "subtitle": "Tối thiểu {count} outfit"
+        },
+        "vto": {
+          "title": "Thử Phối đồ AI (Virtual Try-On)",
+          "subtitle": "Tối thiểu {count} lần"
+        }
+      },
+      "activity": {
+        "title": "Hoạt động của bạn",
+        "items": "Món đồ đã tạo",
+        "itemsUnit": "món",
+        "outfits": "Bộ quần áo đã tạo",
+        "outfitsUnit": "bộ",
+        "vto": "Lần thử đồ ảo",
+        "vtoUnit": "lần",
+        "requirementMet": "✓ Đạt yêu cầu",
+        "moreNeeded": "Cần thêm {count}"
+      },
+      "stats": {
+        "total": "Tổng lượt giới thiệu",
+        "completed": "Hoàn thành",
+        "pending": "Đang chờ",
+        "usageLimit": "Giới hạn sử dụng đã nhận",
+        "perReferral": "Mỗi lượt giới thiệu",
+        "allTime": "Tất cả",
+        "active": "Đang hoạt động",
+        "awaiting": "Đang chờ kích hoạt",
+        "totalEarned": "Tổng đã nhận",
+        "perPersonLimit": "Giới hạn/người"
+      },
+      "tabs": {
+        "history": "Lịch sử giới thiệu",
+        "rewards": "Theo dõi phần thưởng"
+      },
+      "table": {
+        "name": "Tên",
+        "date": "Ngày tham gia",
+        "status": "Trạng thái",
+        "reward": "Phần thưởng"
+      },
       "empty": {
-        "title": "Chưa có lượt giới thiệu hoàn thành",
-        "subtitle": "Phần thưởng của bạn sẽ xuất hiện ở đây khi lượt giới thiệu hoàn thành."
+        "title": "Chưa có lượt giới thiệu nào",
+        "subtitle": "Chia sẻ liên kết giới thiệu để bắt đầu nhận thưởng!"
+      },
+      "rewards": {
+        "total": "Tổng phần thưởng đã nhận",
+        "usageLimitCap": "Giới hạn sử dụng",
+        "from": "Từ {count} lượt giới thiệu hoàn thành",
+        "empty": {
+          "title": "Chưa có lượt giới thiệu hoàn thành",
+          "subtitle": "Phần thưởng của bạn sẽ xuất hiện ở đây khi lượt giới thiệu hoàn thành."
+        }
+      },
+      "faq": {
+        "title": "Câu hỏi thường gặp",
+        "q1": {
+          "question": "Tôi nhận được gì khi giới thiệu?",
+          "answer": "Bạn nhận +1 Giới hạn sử dụng cho mỗi lượt giới thiệu thành công (tối đa 10). Điều này tăng giới hạn sử dụng hàng ngày cho các tính năng Try-on, Tạo Model và Tạo Item."
+        },
+        "q2": {
+          "question": "Thế nào là giới thiệu thành công?",
+          "answer": "Lượt giới thiệu hoàn thành khi bạn bè đăng ký bằng liên kết của bạn VÀ tạo bài đăng outfit đầu tiên."
+        },
+        "q3": {
+          "question": "Khi nào tôi nhận được phần thưởng?",
+          "answer": "Giới hạn sử dụng của bạn được tăng ngay lập tức khi người được giới thiệu hoàn thành outfit đầu tiên."
+        }
+      },
+      "qrModal": {
+        "title": "Mã QR giới thiệu của bạn",
+        "linkLabel": "LIÊN KẾT GIỚI THIỆU",
+        "download": "Tải mã QR",
+        "info": "Chia sẻ mã QR này với bạn bè. Họ có thể quét để tham gia với mã giới thiệu của bạn."
+      },
+      "manualCode": {
+        "title": "Nhập mã giới thiệu",
+        "description": "Nhập mã giới thiệu từ bạn bè để nhận thưởng.",
+        "label": "Mã giới thiệu",
+        "placeholder": "Nhập mã tại đây...",
+        "submit": "Gửi mã",
+        "required": "Vui lòng nhập mã giới thiệu",
+        "success": "Áp dụng mã giới thiệu thành công!",
+        "error": "Không thể áp dụng mã giới thiệu"
       }
     },
-    "faq": {
-      "title": "Câu hỏi thường gặp",
-      "q1": {
-        "question": "Tôi nhận được gì khi giới thiệu?",
-        "answer": "Bạn nhận +1 Giới hạn sử dụng cho mỗi lượt giới thiệu thành công (tối đa 10). Điều này tăng giới hạn sử dụng hàng ngày cho các tính năng Try-on, Tạo Model và Tạo Item."
-      },
-      "q2": {
-        "question": "Thế nào là giới thiệu thành công?",
-        "answer": "Lượt giới thiệu hoàn thành khi bạn bè đăng ký bằng liên kết của bạn VÀ tạo bài đăng outfit đầu tiên."
-      },
-      "q3": {
-        "question": "Khi nào tôi nhận được phần thưởng?",
-        "answer": "Giới hạn sử dụng của bạn được tăng ngay lập tức khi người được giới thiệu hoàn thành outfit đầu tiên."
-      }
-    },
-    "qrModal": {
-      "title": "Mã QR giới thiệu của bạn",
-      "linkLabel": "LIÊN KẾT GIỚI THIỆU",
-      "download": "Tải mã QR",
-      "info": "Chia sẻ mã QR này với bạn bè. Họ có thể quét để tham gia với mã giới thiệu của bạn."
-    },
-    "manualCode": {
-      "title": "Nhập mã giới thiệu",
-      "description": "Nhập mã giới thiệu từ bạn bè để nhận thưởng.",
-      "label": "Mã giới thiệu",
-      "placeholder": "Nhập mã tại đây...",
-      "submit": "Gửi mã",
-      "required": "Vui lòng nhập mã giới thiệu",
-      "success": "Áp dụng mã giới thiệu thành công!",
-      "error": "Không thể áp dụng mã giới thiệu"
-    }
-  },
-  "calendar": {
-    "title": "Lịch của bạn",
-    "loading": "Đang tải lịch...",
-    "saving": "Đang lưu...",
-    "refreshTitle": "Làm mới dữ liệu lịch",
-    "todayLabel": "Hôm nay",
-    "item": "Món đồ",
-    "items": "Món đồ",
-    "weather": {
-      "loading": "Đang tải thời tiết...",
-      "noForecast": "Không có dự báo thời tiết"
-    },
-    "upcoming": {
-      "title": "Sắp tới",
-      "next7Days": "7 ngày tới",
-      "filterAll": "Tất cả",
-      "filterItems": "Món đồ",
-      "filterOutfits": "Trang phục",
-      "filterEvents": "Sự kiện",
-      "empty": "Không có mục nào sắp tới",
-      "clickToView": "Nhấp để xem ngày này"
-    },
-    "empty": {
-      "title": "Chưa có kế hoạch cho ngày này",
-      "subtitle": "Thêm món đồ, trang phục hoặc sự kiện để bắt đầu",
-      "action": "Thêm gì đó",
-      "trackOutfit": "Theo dõi trang phục hôm nay",
-      "planTomorrow": "Lên kế hoạch cho ngày mai",
-      "addData": "Thêm Món đồ / Trang phục / Sự kiện"
-    },
-    "panel": {
-      "itemsAndOutfit": "Món đồ & Trang phục",
-      "items": "Món đồ",
-      "outfit": "Trang phục",
-      "itemOfToday": "Món đồ hôm nay",
-      "outfitOfToday": "Trang phục hôm nay",
-      "events": "Sự kiện",
-      "addItemOrOutfit": "Thêm Món đồ/Trang phục",
-      "addEvent": "Thêm Sự kiện"
-    },
-    "event": {
-      "label": "Sự kiện",
-      "name": "Tên sự kiện",
-      "startDate": "Ngày bắt đầu",
-      "startTime": "Giờ bắt đầu",
-      "endDate": "Ngày kết thúc",
-      "endTime": "Giờ kết thúc",
-      "allDay": "Cả ngày",
-      "isAllDay": "Sự kiện cả ngày",
-      "multiDay": "Sự kiện nhiều ngày",
-      "addGarment": "Thêm Món đồ/Trang phục vào Sự kiện",
-      "edit": "Chỉnh sửa Sự kiện",
-      "delete": "Xóa Sự kiện",
-      "deleteTitle": "Xóa Sự kiện?",
-      "deleteConfirm": "Bạn có chắc chắn muốn xóa sự kiện này? Hành động này không thể hoàn tác.",
-      "save": "Lưu Sự kiện",
-      "cancel": "Hủy",
-      "addGarments": "Thêm Món đồ vào Sự kiện"
-    },
-    "success": {
-      "save": "Lưu lịch thành công"
-    },
-    "error": {
-      "incompleteOutfitData": "Lỗi: Dữ liệu trang phục không đầy đủ. Vui lòng thử lại.",
-      "fetchOutfitDetails": "Không thể tải chi tiết trang phục",
-      "eventNameEmpty": "Tên sự kiện không được để trống",
-      "imageNotAvailable": "Không có hình ảnh",
-      "imageDeleted": "Tệp có thể đã bị xóa khỏi kho lưu trữ",
-      "itemRemoved": "Món đồ này đã bị xóa",
-      "deletedItem": "Món đồ đã xóa",
-      "noAssociatedItems": "Không tìm thấy món đồ liên quan",
-      "loadCalendar": "Không thể tải lịch",
-      "saveCalendar": "Không thể lưu lịch",
-      "loadItems": "Không thể tải món đồ",
-      "loadOutfits": "Không thể tải trang phục",
-      "loadImage": "Không thể tải hình ảnh",
-      "loginRequired": "Vui lòng đăng nhập để tiếp tục",
-      "itemAlreadyExists": "Món đồ này đã tồn tại trong ngày này",
-      "outfitAlreadyExists": "Trang phục này đã tồn tại trong ngày này",
-      "eventAlreadyExists": "Sự kiện này đã tồn tại",
-      "garmentAlreadyInEvent": "Món đồ này đã được thêm vào sự kiện",
-      "maxItemsReached": "Đã đạt giới hạn tối đa ({max} món đồ mỗi ngày). Hiện tại bạn có {current} món đồ.",
-      "maxEventsReached": "Đã đạt giới hạn tối đa ({max} sự kiện mỗi ngày) vào ngày {date}"
-    },
-    "modal": {
-      "title": "Thêm vào Lịch",
-      "selectType": "Chọn loại",
+    "calendar": {
+      "title": "Lịch của bạn",
+      "loading": "Đang tải lịch...",
+      "saving": "Đang lưu...",
+      "refreshTitle": "Làm mới dữ liệu lịch",
+      "todayLabel": "Hôm nay",
       "item": "Món đồ",
-      "outfit": "Trang phục",
-      "event": "Sự kiện",
-      "selectItem": "Chọn Món đồ",
-      "selectOutfit": "Chọn Trang phục",
-      "createEvent": "Tạo Sự kiện",
-      "eventName": "Tên sự kiện",
-      "eventNamePlaceholder": "ví dụ: Tiệc tối, Cuộc họp công việc",
-      "eventTime": "Thời gian",
-      "associatedGarments": "Món đồ liên quan",
-      "addGarment": "Thêm Món đồ/Trang phục",
-      "searchPlaceholder": "Tìm kiếm...",
-      "search": "Tìm kiếm...",
-      "noResults": "Không tìm thấy kết quả",
-      "loading": "Đang tải...",
-      "loadingData": "Đang tải dữ liệu...",
-      "selectItems": "Chọn Món đồ",
-      "selected": "đã chọn",
-      "itemsInOutfit": "{count} món đồ trong trang phục này",
-      "itemDefaultName": "Món đồ #{id}",
-      "outfitDefaultName": "Trang phục #{id}"
-    }
-  },
-  "profile": {
-    "viewProfile": "Xem hồ sơ",
-    "edit": "Chỉnh sửa profile",
-    "editTitle": "Chỉnh sửa Profile",
-    "noBio": "Chưa có tiểu sử. Nhấp vào Chỉnh sửa profile để thêm.",
-    "creditBalance": "Số dư Credit",
-    "credits": "credits",
-    "aiGenerationsRemaining": "lần tạo AI còn lại",
-    "buyMoreCredits": "Mua thêm Credits",
-    "accountInfo": "Thông tin tài khoản",
-    "email": "Email",
-    "displayName": "Tên hiển thị",
-    "displayNamePlaceholder": "Nhập tên hiển thị của bạn",
-    "displayNameHint": "Đây là cách tên của bạn sẽ xuất hiện với người khác.",
-    "notSet": "Chưa đặt",
-    "memberSince": "Thành viên từ",
-    "bodyMeasurements": "Số đo cơ thể",
-    "bmiDescription": "Theo dõi chỉ số BMI để hỗ trợ đề xuất kích thước quần áo",
-    "height": "Chiều cao",
-    "weight": "Cân nặng",
-    "noMeasurements": "Chưa có số đo nào được ghi lại",
-    "addMeasurements": "Thêm số đo của bạn",
-    "profilePicture": "Ảnh đại diện",
-    "uploadPhoto": "Tải ảnh lên",
-    "bio": "Tiểu sử",
-    "bioPlaceholder": "Hãy cho chúng tôi biết về bạn...",
-    "bioHint": "Mô tả ngắn cho profile của bạn. Tối đa 150 ký tự.",
-    "yourBMI": "BMI của bạn",
-    "measurementsHint": "Được sử dụng cho đề xuất kích thước quần áo được cá nhân hóa.",
-    "saveInfo": "Các thay đổi sẽ được lưu vào profile của bạn. Đảm bảo thông tin của bạn chính xác.",
-    "cancel": "Hủy",
-    "saving": "Đang lưu...",
-    "saveChanges": "Lưu thay đổi",
-    "success": {
-      "update": "Cập nhật profile thành công!"
+      "items": "Món đồ",
+      "weather": {
+        "loading": "Đang tải thời tiết...",
+        "noForecast": "Không có dự báo thời tiết"
+      },
+      "upcoming": {
+        "title": "Sắp tới",
+        "next7Days": "7 ngày tới",
+        "filterAll": "Tất cả",
+        "filterItems": "Món đồ",
+        "filterOutfits": "Trang phục",
+        "filterEvents": "Sự kiện",
+        "empty": "Không có mục nào sắp tới",
+        "clickToView": "Nhấp để xem ngày này"
+      },
+      "empty": {
+        "title": "Chưa có kế hoạch cho ngày này",
+        "subtitle": "Thêm món đồ, trang phục hoặc sự kiện để bắt đầu",
+        "action": "Thêm gì đó",
+        "trackOutfit": "Theo dõi trang phục hôm nay",
+        "planTomorrow": "Lên kế hoạch cho ngày mai",
+        "addData": "Thêm Món đồ / Trang phục / Sự kiện"
+      },
+      "panel": {
+        "itemsAndOutfit": "Món đồ & Trang phục",
+        "items": "Món đồ",
+        "outfit": "Trang phục",
+        "itemOfToday": "Món đồ hôm nay",
+        "outfitOfToday": "Trang phục hôm nay",
+        "events": "Sự kiện",
+        "addItemOrOutfit": "Thêm Món đồ/Trang phục",
+        "addEvent": "Thêm Sự kiện"
+      },
+      "event": {
+        "label": "Sự kiện",
+        "name": "Tên sự kiện",
+        "startDate": "Ngày bắt đầu",
+        "startTime": "Giờ bắt đầu",
+        "endDate": "Ngày kết thúc",
+        "endTime": "Giờ kết thúc",
+        "allDay": "Cả ngày",
+        "isAllDay": "Sự kiện cả ngày",
+        "multiDay": "Sự kiện nhiều ngày",
+        "addGarment": "Thêm Món đồ/Trang phục vào Sự kiện",
+        "edit": "Chỉnh sửa Sự kiện",
+        "delete": "Xóa Sự kiện",
+        "deleteTitle": "Xóa Sự kiện?",
+        "deleteConfirm": "Bạn có chắc chắn muốn xóa sự kiện này? Hành động này không thể hoàn tác.",
+        "save": "Lưu Sự kiện",
+        "cancel": "Hủy",
+        "addGarments": "Thêm Món đồ vào Sự kiện"
+      },
+      "success": {
+        "save": "Lưu lịch thành công"
+      },
+      "error": {
+        "incompleteOutfitData": "Lỗi: Dữ liệu trang phục không đầy đủ. Vui lòng thử lại.",
+        "fetchOutfitDetails": "Không thể tải chi tiết trang phục",
+        "eventNameEmpty": "Tên sự kiện không được để trống",
+        "imageNotAvailable": "Không có hình ảnh",
+        "imageDeleted": "Tệp có thể đã bị xóa khỏi kho lưu trữ",
+        "itemRemoved": "Món đồ này đã bị xóa",
+        "deletedItem": "Món đồ đã xóa",
+        "noAssociatedItems": "Không tìm thấy món đồ liên quan",
+        "loadCalendar": "Không thể tải lịch",
+        "saveCalendar": "Không thể lưu lịch",
+        "loadItems": "Không thể tải món đồ",
+        "loadOutfits": "Không thể tải trang phục",
+        "loadImage": "Không thể tải hình ảnh",
+        "loginRequired": "Vui lòng đăng nhập để tiếp tục",
+        "itemAlreadyExists": "Món đồ này đã tồn tại trong ngày này",
+        "outfitAlreadyExists": "Trang phục này đã tồn tại trong ngày này",
+        "eventAlreadyExists": "Sự kiện này đã tồn tại",
+        "garmentAlreadyInEvent": "Món đồ này đã được thêm vào sự kiện",
+        "maxItemsReached": "Đã đạt giới hạn tối đa ({max} món đồ mỗi ngày). Hiện tại bạn có {current} món đồ.",
+        "maxEventsReached": "Đã đạt giới hạn tối đa ({max} sự kiện mỗi ngày) vào ngày {date}"
+      },
+      "modal": {
+        "title": "Thêm vào Lịch",
+        "selectType": "Chọn loại",
+        "item": "Món đồ",
+        "outfit": "Trang phục",
+        "event": "Sự kiện",
+        "selectItem": "Chọn Món đồ",
+        "selectOutfit": "Chọn Trang phục",
+        "createEvent": "Tạo Sự kiện",
+        "eventName": "Tên sự kiện",
+        "eventNamePlaceholder": "ví dụ: Tiệc tối, Cuộc họp công việc",
+        "eventTime": "Thời gian",
+        "associatedGarments": "Món đồ liên quan",
+        "addGarment": "Thêm Món đồ/Trang phục",
+        "searchPlaceholder": "Tìm kiếm...",
+        "search": "Tìm kiếm...",
+        "noResults": "Không tìm thấy kết quả",
+        "loading": "Đang tải...",
+        "loadingData": "Đang tải dữ liệu...",
+        "selectItems": "Chọn Món đồ",
+        "selected": "đã chọn",
+        "itemsInOutfit": "{count} món đồ trong trang phục này",
+        "itemDefaultName": "Món đồ #{id}",
+        "outfitDefaultName": "Trang phục #{id}"
+      }
     },
-    "errors": {
-      "invalidHeight": "Chiều cao phải là số hợp lệ lớn hơn 0",
-      "invalidWeight": "Cân nặng phải là số hợp lệ lớn hơn 0",
-      "updateFailed": "Không thể cập nhật profile. Vui lòng thử lại."
+    "profile": {
+      "viewProfile": "Xem hồ sơ",
+      "edit": "Chỉnh sửa profile",
+      "editTitle": "Chỉnh sửa Profile",
+      "noBio": "Chưa có tiểu sử. Nhấp vào Chỉnh sửa profile để thêm.",
+      "creditBalance": "Số dư Credit",
+      "credits": "credits",
+      "aiGenerationsRemaining": "lần tạo AI còn lại",
+      "buyMoreCredits": "Mua thêm Credits",
+      "accountInfo": "Thông tin tài khoản",
+      "email": "Email",
+      "displayName": "Tên hiển thị",
+      "displayNamePlaceholder": "Nhập tên hiển thị của bạn",
+      "displayNameHint": "Đây là cách tên của bạn sẽ xuất hiện với người khác.",
+      "notSet": "Chưa đặt",
+      "memberSince": "Thành viên từ",
+      "bodyMeasurements": "Số đo cơ thể",
+      "bmiDescription": "Theo dõi chỉ số BMI để hỗ trợ đề xuất kích thước quần áo",
+      "height": "Chiều cao",
+      "weight": "Cân nặng",
+      "noMeasurements": "Chưa có số đo nào được ghi lại",
+      "addMeasurements": "Thêm số đo của bạn",
+      "profilePicture": "Ảnh đại diện",
+      "uploadPhoto": "Tải ảnh lên",
+      "bio": "Tiểu sử",
+      "bioPlaceholder": "Hãy cho chúng tôi biết về bạn...",
+      "bioHint": "Mô tả ngắn cho profile của bạn. Tối đa 150 ký tự.",
+      "yourBMI": "BMI của bạn",
+      "measurementsHint": "Được sử dụng cho đề xuất kích thước quần áo được cá nhân hóa.",
+      "saveInfo": "Các thay đổi sẽ được lưu vào profile của bạn. Đảm bảo thông tin của bạn chính xác.",
+      "cancel": "Hủy",
+      "saving": "Đang lưu...",
+      "saveChanges": "Lưu thay đổi",
+      "success": {
+        "update": "Cập nhật profile thành công!"
+      },
+      "errors": {
+        "invalidHeight": "Chiều cao phải là số hợp lệ lớn hơn 0",
+        "invalidWeight": "Cân nặng phải là số hợp lệ lớn hơn 0",
+        "updateFailed": "Không thể cập nhật profile. Vui lòng thử lại."
+      }
     }
   }
 }

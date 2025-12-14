@@ -1,9 +1,12 @@
 'use client'
 
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState, useRef, useMemo } from 'react'
 import Box from '@mui/material/Box'
-import Alert from '@mui/material/Alert'
-import AlertTitle from '@mui/material/AlertTitle'
+import Chip from '@mui/material/Chip'
+import IconButton from '@mui/material/IconButton'
+import Popover from '@mui/material/Popover'
+import Badge from '@mui/material/Badge'
+import Tooltip from '@mui/material/Tooltip'
 import * as signalR from '@microsoft/signalr'
 import { useAuth } from '@/@core/contexts/AuthContext'
 import { notificationService } from '@/services/notification.service'
@@ -31,10 +34,15 @@ const toWsUrl = (httpUrl?: string | null) => {
 const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 }) => {
   const { isAuthenticated, user } = useAuth()
   const [notifications, setNotifications] = useState<GlobalNotification[]>([])
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const connectionRef = useRef<signalR.HubConnection | null>(null)
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL
   const hubUrl = toWsUrl(apiUrl)
+
+  const visibleNotifications = notifications.slice(0, 1)
+  const hiddenCount = Math.max(0, notifications.length - visibleNotifications.length)
 
   // Setup SignalR connection for real-time notifications
   useEffect(() => {
@@ -52,7 +60,7 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
             accessTokenFactory: () => accessToken,
             skipNegotiation: true,
             transport: signalR.HttpTransportType.WebSockets,
-            withCredentials: false
+            withCredentials: true
           })
           .withAutomaticReconnect([0, 0, 2000, 5000, 10000])
           .configureLogging(signalR.LogLevel.Information)
@@ -136,6 +144,17 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
     }
   }
 
+  const getChipColor = (type: NotificationType | string | number): 'default' | 'primary' | 'secondary' | 'error' | 'warning' | 'info' | 'success' => {
+    const severity = getSeverity(type)
+    const colorMap: Record<string, 'default' | 'primary' | 'secondary' | 'error' | 'warning' | 'info' | 'success'> = {
+      success: 'success',
+      info: 'info',
+      warning: 'warning',
+      error: 'error'
+    }
+    return colorMap[severity] as any
+  }
+
   const getTypeLabel = (type: NotificationType | string | number): string => {
     const typeNum = typeof type === 'number' ? type : (typeof type === 'string' ? NotificationType[type as keyof typeof NotificationType] : type)
     const labels: Record<number, string> = {
@@ -153,47 +172,151 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
     return null
   }
 
+  const handlePopoverOpen = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget)
+  }
+
+  const handlePopoverClose = () => {
+    setAnchorEl(null)
+  }
+
+  const open = Boolean(anchorEl)
+
   return (
-    <Box
-      sx={{
-        position: 'fixed',
-        bottom: 24,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 1300,
-        maxWidth: 500,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1.5,
-        pointerEvents: 'none'
-      }}
-    >
-      {notifications.map(notification => (
-        <Alert
-          key={notification.id}
-          severity={getSeverity(notification.type)}
+    <>
+      {/* Desktop: Show full notification chips */}
+      <Box
+        ref={containerRef}
+        sx={{
+          display: { xs: 'none', md: 'flex' },
+          flexDirection: 'row',
+          gap: 0.75,
+          alignItems: 'center',
+          flex: 1,
+          minWidth: 0
+        }}
+      >
+        {visibleNotifications.map(notification => (
+          <Tooltip key={notification.id} title={notification.content}>
+            <Chip
+              label={notification.content}
+              size='small'
+              color={getChipColor(notification.type)}
+              variant='filled'
+              sx={{
+                fontSize: '0.75rem',
+                height: 24,
+                minWidth: 60,
+                flex: '0 1 auto',
+                '& .MuiChip-label': {
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                },
+                animation: 'slideIn 0.3s ease-in-out',
+                '@keyframes slideIn': {
+                  from: {
+                    opacity: 0,
+                    transform: 'scale(0.8)'
+                  },
+                  to: {
+                    opacity: 1,
+                    transform: 'scale(1)'
+                  }
+                }
+              }}
+            />
+          </Tooltip>
+        ))}
+        {hiddenCount > 0 && (
+          <>
+            <Tooltip title={`${hiddenCount} more notification${hiddenCount !== 1 ? 's' : ''}`}>
+              <IconButton
+                onClick={handlePopoverOpen}
+                size='small'
+                sx={{
+                  height: 32,
+                  width: 32,
+                  padding: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  position: 'relative'
+                }}
+              >
+                <Badge badgeContent={hiddenCount} color='error'>
+                  <i className='tabler-mail' style={{ fontSize: '1rem' }} />
+                </Badge>
+              </IconButton>
+            </Tooltip>
+          </>
+        )}
+      </Box>
+
+      {/* Mobile: Show only a compact mail icon with badge */}
+      <Tooltip title={`${notifications.length} notification${notifications.length !== 1 ? 's' : ''}`}>
+        <IconButton
+          onClick={handlePopoverOpen}
+          size='small'
           sx={{
-            mb: 1,
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-            borderRadius: 1.5,
-            animation: 'slideIn 0.3s ease-in-out',
-            '@keyframes slideIn': {
-              from: {
-                opacity: 0,
-                transform: 'translateY(-20px)'
-              },
-              to: {
-                opacity: 1,
-                transform: 'translateY(0)'
-              }
-            }
+            display: { xs: 'inline-flex', md: 'none' },
+            height: 40,
+            width: 40,
+            padding: 0,
           }}
         >
-          <AlertTitle>{getTypeLabel(notification.type)}</AlertTitle>
-          {notification.content}
-        </Alert>
-      ))}
-    </Box>
+          <Badge badgeContent={notifications.length} color='error' max={99} overlap='circular'>
+            <Box component='i' className='tabler-mail' sx={{ fontSize: '1.25rem', display: 'flex', alignItems: 'center' }} />
+          </Badge>
+        </IconButton>
+      </Tooltip>
+
+      {/* Popover for all notifications */}
+      <Popover
+        open={open}
+        anchorEl={anchorEl}
+        onClose={handlePopoverClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right'
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right'
+        }}
+        slotProps={{
+          paper: {
+            sx: { zIndex: 1300 }
+          }
+        }}
+      >
+        <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75, maxWidth: 400 }}>
+          {notifications.length === 0 ? (
+            <Box sx={{ p: 1, color: 'text.secondary' }}>No notifications</Box>
+          ) : (
+            notifications.map(notification => (
+              <Tooltip key={notification.id} title={notification.content}>
+                <Chip
+                  label={notification.content}
+                  size='small'
+                  color={getChipColor(notification.type)}
+                  variant='filled'
+                  sx={{
+                    fontSize: '0.75rem',
+                    maxWidth: 350,
+                    '& .MuiChip-label': {
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }
+                  }}
+                />
+              </Tooltip>
+            ))
+          )}
+        </Box>
+      </Popover>
+    </>
   )
 }
 export default GlobalNotifications

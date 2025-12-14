@@ -231,3 +231,28 @@ export interface PaginatedResponse<T> {
     pageSize: number
   }
 }
+/**
+ * Wardrobe Statistics Types
+ */
+export interface WearStats {
+  id: string
+  comment: string
+  categoryCode: string
+  wearCount: number
+  colors: string[]
+}
+
+export interface CategoryData {
+  category: string
+  count: number
+}
+
+export interface ColorData {
+  color: string
+  count: number
+}
+
+export interface WearCountData {
+  name: string
+  wearCount: number
+}

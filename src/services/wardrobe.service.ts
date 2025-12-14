@@ -632,6 +632,16 @@ class WardrobeService {
       showSuccessToast('Xóa outfit khỏi collection thành công!')
     }
   }
+
+  /**
+   * Get wardrobe wear statistics
+   */
+  async getWardrobeWearStatistics(): Promise<any> {
+    const response = await ClientApi.get<any>('/Item/wardrobe/wear-statistics')
+
+    const raw = response.getRaw()
+    return raw?.data?.data || null
+  }
 }
 
 export const wardrobeService = new WardrobeService()

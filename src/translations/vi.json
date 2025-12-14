@@ -1446,6 +1446,24 @@
   },
   "profile": {
     "viewProfile": "Xem hồ sơ",
+    "tabs": {
+      "statistics": "Thống kê",
+      "profileInfo": "Hồ sơ"
+    },
+    "statistics": {
+      "title": "Thống kê Tủ quần áo",
+      "loading": "Đang tải thống kê...",
+      "itemCount": "Trang phục",
+      "colors": "Màu sắc",
+      "itemsByCategory": "Trang phục theo Danh mục",
+      "itemsByColor": "Trang phục theo Màu sắc",
+      "itemsByWearCount": "Trang phục theo Số lần Mặc",
+      "noData": "Không có dữ liệu thống kê",
+      "errors": {
+        "title": "Lỗi tải thống kê",
+        "loadStats": "Không thể tải thống kê tủ quần áo"
+      }
+    },
     "edit": "Chỉnh sửa profile",
     "editTitle": "Chỉnh sửa Profile",
     "noBio": "Chưa có tiểu sử. Nhấp vào Chỉnh sửa profile để thêm.",

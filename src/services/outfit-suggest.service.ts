@@ -197,5 +197,21 @@ export const outfitSuggestService = {
     return raw.data
   },
 
+  deleteHistory: async (id: number | string): Promise<void> => {
+    const response = await ClientApi.delete<void>(`/OutfitSuggest/history/${id}`)
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to delete suggestion history')
+    }
+  },
+
+  clearHistory: async (): Promise<void> => {
+    const response = await ClientApi.delete<void>('/OutfitSuggest/history/clear')
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to clear suggestion history')
+    }
+  },
+
     
 }

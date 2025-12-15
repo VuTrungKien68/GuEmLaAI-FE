@@ -10,6 +10,12 @@ import Paper from "@mui/material/Paper";
 import Drawer from "@mui/material/Drawer";
 import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
 import { styled } from "@mui/material/styles";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -34,6 +40,7 @@ interface SuggestionHistorySidebarProps {
   historyEntries?: HistoryEntry[];
   onSelect?: (entry: HistoryEntry) => void;
   onClear?: () => void;
+  onDelete?: (entry: HistoryEntry) => void;
   isOpen?: boolean;
   onToggle?: () => void;
 }
@@ -114,6 +121,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   historyEntries = [],
   onSelect,
   onClear,
+  onDelete,
   isOpen = true,
   onToggle,
 }) => {
@@ -166,6 +174,12 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   );
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+  const [contextMenu, setContextMenu] = useState<{
+    mouseX: number;
+    mouseY: number;
+    entry: HistoryEntry;
+  } | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   useEffect(() => {
     // Ensure current page stays within range when entries change
@@ -181,6 +195,32 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
     const start = (currentPage - 1) * PAGE_SIZE;
     return entries.slice(start, start + PAGE_SIZE);
   }, [entries, currentPage]);
+
+  const handleContextMenu = (event: React.MouseEvent, entry: HistoryEntry) => {
+    const isPersistedEntry = Boolean(entry.createdAt || entry.historyId);
+    if (!onDelete || !isPersistedEntry) return;
+
+    event.preventDefault();
+    setContextMenu({
+      mouseX: event.clientX + 2,
+      mouseY: event.clientY - 6,
+      entry,
+    });
+  };
+
+  const handleCloseMenu = () => setContextMenu(null);
+
+  const handleDelete = () => {
+    if (contextMenu?.entry) {
+      onDelete?.(contextMenu.entry);
+    }
+    handleCloseMenu();
+  };
+
+  const handleConfirmClear = () => {
+    setIsConfirmOpen(false);
+    onClear?.();
+  };
 
   const sidebarContent = (
     <GradientBox
@@ -211,7 +251,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
           </Box>
           <Box sx={{ display: "flex", gap: 0.5 }}>
             <Button
-              onClick={onClear}
+              onClick={() => setIsConfirmOpen(true)}
               size="small"
               variant="outlined"
               sx={{
@@ -291,7 +331,11 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                   exit={{ opacity: 0, x: 20 }}
                   transition={{ duration: 0.2, delay: index * 0.05 }}
                 >
-                  <HistoryCard elevation={2} onClick={() => onSelect?.(entry)}>
+                  <HistoryCard
+                    elevation={2}
+                    onClick={() => onSelect?.(entry)}
+                    onContextMenu={(event) => handleContextMenu(event, entry)}
+                  >
                     <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 2 }, p: { xs: 1.5, sm: 2 } }}>
                       {/* Preview Image */}
                       <Box
@@ -334,7 +378,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                             </Typography>
                           </Box>
                         )}
-                       
+
                       </Box>
 
                       {/* Content */}
@@ -427,6 +471,67 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
 
   return (
     <>
+      <Menu
+        open={Boolean(contextMenu)}
+        onClose={handleCloseMenu}
+        anchorReference="anchorPosition"
+        anchorPosition={
+          contextMenu
+            ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
+            : undefined
+        }
+        PaperProps={{
+          sx: {
+            bgcolor: "#42466A",   // or a custom color like "#111827"
+            color: "text.primary",
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: 6,
+          },
+        }}
+      >
+        <MenuItem onClick={handleDelete}>Delete</MenuItem>
+      </Menu>
+
+      <Dialog
+        open={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            bgcolor: "background.paper",
+            p: { xs: 1, sm: 1.5 },
+            minWidth: { xs: 260, sm: 320 },
+          },
+        }}
+      >
+        <DialogTitle sx={{ fontWeight: 700, fontSize: { xs: "1rem", sm: "1.05rem" } }}>
+          Clear history?
+        </DialogTitle>
+        <DialogContent sx={{ color: "text.secondary", fontSize: { xs: "0.9rem", sm: "0.95rem" } }}>
+          This will remove all saved suggestions.
+        </DialogContent>
+        <DialogActions sx={{ gap: 1.25, px: { xs: 2, sm: 2.5 }, pb: { xs: 1.5, sm: 2 } }}>
+          <Button
+            onClick={() => setIsConfirmOpen(false)}
+            variant="outlined"
+            size="small"
+            sx={{ borderRadius: 999, px: 2.5 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmClear}
+            variant="contained"
+            color="primary"
+            size="small"
+            sx={{ borderRadius: 999, px: 2.5, fontWeight: 700 }}
+          >
+            Confirm
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       {/* Desktop Sidebar */}
       <Box
         component="aside"

@@ -658,6 +658,12 @@
         "next": "Next"
       },
       "modals": {
+        "deleteConfirm": {
+          "title": "Delete Outfit",
+          "message": "Are you sure you want to delete this outfit? This action cannot be undone.",
+          "confirm": "Delete",
+          "deleting": "Deleting..."
+        },
         "createBoard": {
           "title": "Create New Board",
           "name": "Board Name",
@@ -1420,13 +1426,51 @@
     "saving": "Saving...",
     "saveChanges": "Save Changes",
     "success": {
-      "update": "Profile updated successfully!"
+      "update": "Profile updated successfully!",
+      "modelUpdated": "Default model updated!"
     },
+    "myModel": "My Model",
+    "models": "models",
+    "noModelPicture": "No model yet",
+    "defaultModel": "Default Model",
+    "active": "Active",
+    "editModel": "Edit Model",
+    "selectModel": "Select Model",
+    "noModelsAvailable": "No models available",
+    "confirmModelChange": "Confirm Model Change",
+    "confirmModelChangeText": "Are you sure you want to set this image as your default model?",
+    "file": "File",
+    "confirming": "Confirming...",
+    "confirm": "Confirm",
+    "default": "Default",
     "errors": {
       "invalidHeight": "Height must be a valid number greater than 0",
       "invalidWeight": "Weight must be a valid number greater than 0",
       "updateFailed": "Failed to update profile. Please try again.",
       "emptyInputImages": "Unable to process input images."
     }
+  },
+  "notifications": {
+    "ITEM_CREATED": "New item '{name}' has been added to your wardrobe.",
+    "ITEM_UPDATED": "Item '{name}' has been updated.",
+    "ITEM_DELETED": "Item '{name}' has been removed from your wardrobe.",
+    "OUTFIT_CREATED": "New outfit '{name}' has been updated to your wardrobe!",
+    "OUTFIT_UPDATED": "Outfit '{name}' has been updated.",
+    "OUTFIT_DELETED": "Outfit '{name}' has been removed.",
+    "BOARD_CREATED": "New board '{name}' has been created.",
+    "BOARD_UPDATED": "Board '{name}' has been updated.",
+    "BOARD_DELETED": "Board '{name}' has been removed.",
+    "TRYON_COMPLETED": "Virtual try-on with '{name}' completed successfully.",
+    "MODEL_CREATED": "New model picture has been created.",
+    "MODEL_DELETED": "Model picture has been deleted.",
+    "CREDIT_PURCHASED": "You have purchased {credits} credits.",
+    "CREDIT_USED": "{credits} credits have been used.",
+    "REFERRER_COMPLETED": "Your referral '{referrerName}' completed their tasks! +1 Daily Limit!",
+    "REFERREE_COMPLETED": "You have completed the Requirement! +1 Daily Limit!",
+    "PROFILE_UPDATED": "Your profile has been updated successfully.",
+    "IMPORT_COMPLETED": "{count} items have been imported successfully.",
+    "IMPORT_FAILED": "Import failed. Please check your file and try again.",
+    "CALENDAR_REMINDER": "You have {garmentCount} garments, {outfitCount} outfit, {eventCount} event for today!",
+    "WELCOME": "Welcome to GuEmLaAI"
   }
 }

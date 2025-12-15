@@ -398,19 +398,34 @@ const WardrobeView: React.FC = () => {
       {/* Content */}
       {activeTab === 'items' && (
         <>
-          {/* Category Filter Bar */}
-          <CategoryFilterBar
-            selectedCategory={selectedCategory}
-            onCategoryChange={handleCategoryChange}
-          />
+          {/* Filter and Action Bar */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
+            {/* Category Filter Bar */}
+            <CategoryFilterBar
+              selectedCategory={selectedCategory}
+              onCategoryChange={handleCategoryChange}
+            />
 
-          {/* Advanced Filter Panel */}
-          <AdvancedFilterPanel
-            filters={itemFilters}
-            onFiltersChange={handleFilterChange}
-            onApplyFilters={handleApplyFilters}
-            onReset={handleFilterReset}
-          />
+            {/* Advanced Filter Panel and Add Items Button */}
+            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+              <Box sx={{ flex: 1 }}>
+                <AdvancedFilterPanel
+                  filters={itemFilters}
+                  onFiltersChange={handleFilterChange}
+                  onApplyFilters={handleApplyFilters}
+                  onReset={handleFilterReset}
+                />
+              </Box>
+              <Button
+                variant="contained"
+                startIcon={<i className="tabler-plus" />}
+                onClick={handleAddItems}
+                sx={{ mt: 1, whiteSpace: 'nowrap' }}
+              >
+                {t('tryOn.wardrobe.create.addItems') || 'Add Items'}
+              </Button>
+            </Box>
+          </Box>
 
           {/* Items Tab */}
           <ItemsTab

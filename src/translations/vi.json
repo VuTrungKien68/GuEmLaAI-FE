@@ -658,6 +658,12 @@
         "next": "Next"
       },
       "modals": {
+        "deleteConfirm": {
+          "title": "Xóa Outfit",
+          "message": "Bạn có chắc chắn muốn xóa outfit này không? Hành động này không thể được hoàn tác.",
+          "confirm": "Xóa",
+          "deleting": "Đang xóa..."
+        },
         "createBoard": {
           "title": "Create New Board",
           "name": "Board Name",
@@ -1594,12 +1600,50 @@
     "saving": "Đang lưu...",
     "saveChanges": "Lưu thay đổi",
     "success": {
-      "update": "Cập nhật profile thành công!"
+      "update": "Cập nhật profile thành công!",
+      "modelUpdated": "Mô hình mặc định đã được cập nhật!"
     },
+    "myModel": "Mô hình của tôi",
+    "models": "mô hình",
+    "noModelPicture": "Chưa có mô hình",
+    "defaultModel": "Mô hình mặc định",
+    "active": "Kích hoạt",
+    "editModel": "Chỉnh sửa mô hình",
+    "selectModel": "Chọn Mô Hình",
+    "noModelsAvailable": "Không có mô hình nào",
+    "confirmModelChange": "Xác Nhận Thay Đổi Mô Hình",
+    "confirmModelChangeText": "Bạn có chắc chắn muốn đặt hình ảnh này làm mô hình mặc định không?",
+    "file": "Tệp",
+    "confirming": "Đang xác nhận...",
+    "confirm": "Xác Nhận",
+    "default": "Mặc định",
     "errors": {
       "invalidHeight": "Chiều cao phải là số hợp lệ lớn hơn 0",
       "invalidWeight": "Cân nặng phải là số hợp lệ lớn hơn 0",
       "updateFailed": "Không thể cập nhật profile. Vui lòng thử lại."
     }
+  },
+  "notifications": {
+    "ITEM_CREATED": "Mục mới '{name}' đã được thêm vào tủ quần áo của bạn.",
+    "ITEM_UPDATED": "Mục '{name}' đã được cập nhật.",
+    "ITEM_DELETED": "Mục '{name}' đã được xóa khỏi tủ quần áo của bạn.",
+    "OUTFIT_CREATED": "Bộ trang phục mới '{name}' đã được thêm vào tủ quần áo của bạn!",
+    "OUTFIT_UPDATED": "Bộ trang phục '{name}' đã được cập nhật.",
+    "OUTFIT_DELETED": "Bộ trang phục '{name}' đã được xóa.",
+    "BOARD_CREATED": "Bảng mới '{name}' đã được tạo.",
+    "BOARD_UPDATED": "Bảng '{name}' đã được cập nhật.",
+    "BOARD_DELETED": "Bảng '{name}' đã được xóa.",
+    "TRYON_COMPLETED": "Thử đồ ảo với '{name}' đã hoàn tất thành công.",
+    "MODEL_CREATED": "Ảnh mô hình mới đã được tạo.",
+    "MODEL_DELETED": "Ảnh mô hình đã được xóa.",
+    "CREDIT_PURCHASED": "Bạn đã mua {credits} điểm.",
+    "CREDIT_USED": "{credits} điểm đã được sử dụng.",
+    "REFERRER_COMPLETED": "Người bạn giới thiệu '{referrerName}' đã hoàn tất các yêu cầu! +1 Giới hạn hàng ngày!",
+    "REFERREE_COMPLETED": "Bạn đã hoàn tất các yêu cầu! +1 Giới hạn hàng ngày!",
+    "PROFILE_UPDATED": "Hồ sơ của bạn đã được cập nhật thành công.",
+    "IMPORT_COMPLETED": "{count} mục đã được nhập thành công.",
+    "IMPORT_FAILED": "Nhập thất bại. Vui lòng kiểm tra tệp và thử lại.",
+    "CALENDAR_REMINDER": "Bạn có {garmentCount} trang phục, {outfitCount} bộ đồ, {eventCount} sự kiện cho hôm nay!",
+    "WELCOME": "Chào mừng đến với GuEmLaAI"
   }
 }

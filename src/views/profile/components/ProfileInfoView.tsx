@@ -17,11 +17,13 @@ import CircularProgress from '@mui/material/CircularProgress'
 import InputAdornment from '@mui/material/InputAdornment'
 import Alert from '@mui/material/Alert'
 import Avatar from '@mui/material/Avatar'
+import Collapse from '@mui/material/Collapse'
 import { useTheme } from '@mui/material/styles'
 import { useAuth } from '@/@core/contexts/AuthContext'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import { userService } from '@/services/user.service'
 import { creditService } from '@/services/credit.service'
+import { outfitSuggestService } from '@/services/outfit-suggest.service'
 import { showErrorToast, showSuccessToast } from '@/services/toast.service'
 import type { UserProfile } from '@/services/user.types'
 
@@ -40,6 +42,9 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [creditBalance, setCreditBalance] = useState<number>(0)
   const [loadingCredits, setLoadingCredits] = useState(false)
+  const [modelPictureUrls, setModelPictureUrls] = useState<string[]>([])
+  const [defaultModelPictureUrl, setDefaultModelPictureUrl] = useState<string | null>(null)
+  const [loadingModelPicture, setLoadingModelPicture] = useState(false)
 
   // Edit modal states
   const [showEditModal, setShowEditModal] = useState(false)
@@ -53,11 +58,16 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
   const [error, setError] = useState<string | null>(null)
   const [bmi, setBmi] = useState<number | null>(null)
 
+  // Model selection modal states
+  const [showModelSelectionModal, setShowModelSelectionModal] = useState(false)
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; url: string; fileName: string } | null>(null)
+  const [settingDefaultModel, setSettingDefaultModel] = useState(false)
+
   // Fetch data
   useEffect(() => {
     const fetchData = async () => {
       try {
-        await Promise.all([fetchUserProfile(), fetchCreditBalance()])
+        await Promise.all([fetchUserProfile(), fetchCreditBalance(), fetchModelPicture()])
       } catch (err) {
         console.error('Error fetching profile data:', err)
       }
@@ -98,6 +108,60 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       console.error('Failed to fetch credit balance:', err)
     } finally {
       setLoadingCredits(false)
+    }
+  }
+
+  const fetchModelPicture = async () => {
+    setLoadingModelPicture(true)
+    try {
+      // Get model picture URLs first
+      const modelData = await userService.getModelUser()
+      const urlsArray = modelData?.modelPictureUrls || []
+      console.log('[DEBUG] Model URLs fetched:', urlsArray)
+      setModelPictureUrls(urlsArray)
+
+      // Then get default model picture filename
+      try {
+        const defaultModelResponse = await userService.getDefaultModelPicture()
+        console.log('[DEBUG] Full API response:', defaultModelResponse)
+        console.log('[DEBUG] Response keys:', Object.keys(defaultModelResponse || {}))
+        
+        if (defaultModelResponse && defaultModelResponse.modelPicture) {
+          console.log('[DEBUG] modelPicture:', defaultModelResponse.modelPicture)
+          console.log('[DEBUG] modelPictureUrl:', defaultModelResponse.modelPictureUrl)
+          console.log('[DEBUG] modelPicture type:', typeof defaultModelResponse.modelPicture)
+          
+          // The API returns modelPictureUrl directly - use it!
+          if (defaultModelResponse.modelPictureUrl) {
+            console.log('[DEBUG] Using modelPictureUrl directly from API')
+            setDefaultModelPictureUrl(defaultModelResponse.modelPictureUrl)
+          } else {
+            // Fallback: If modelPicture is a string, use it as filename
+            const fileName = typeof defaultModelResponse.modelPicture === 'string' 
+              ? defaultModelResponse.modelPicture 
+              : null
+            
+            console.log('[DEBUG] Final extracted default filename:', fileName)
+            
+            if (fileName && urlsArray.length > 0) {
+              const matchingUrl = urlsArray.find(url => url.includes(fileName))
+              console.log('[DEBUG] Matching URL:', matchingUrl)
+            }
+            
+            setDefaultModelPictureUrl(fileName)
+          }
+        } else {
+          console.log('[DEBUG] modelPicture is null or undefined - user may not have set a default model yet')
+          setDefaultModelPictureUrl(null)
+        }
+      } catch (apiErr) {
+        console.error('[DEBUG] Error calling getDefaultModelPicture API:', apiErr)
+        setDefaultModelPictureUrl(null)
+      }
+    } catch (err) {
+      console.error('[DEBUG] Failed to fetch model picture:', err)
+    } finally {
+      setLoadingModelPicture(false)
     }
   }
 
@@ -244,9 +308,73 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
     setBmi(null)
   }
 
+  // Extract filename from presigned URL
+  const extractFileName = (url: string): string | null => {
+    const match = url.match(/\/([^/\?]+\.(jpg|jpeg|png|gif|webp|bmp))(?:\?|$)/i)
+    return match ? match[1] : null
+  }
+
+  // Handle model selection click
+  const handleModelClick = (url: string) => {
+    const fileName = extractFileName(url)
+    if (!fileName) {
+      console.error('Failed to extract filename from URL:', url)
+      return
+    }
+    setConfirmDialog({ open: true, url, fileName })
+  }
+
+  // Handle confirmation of default model selection
+  const handleConfirmSetDefault = async () => {
+    if (!confirmDialog) return
+
+    setSettingDefaultModel(true)
+    try {
+      const fileName = confirmDialog.fileName
+      await outfitSuggestService.setDefaultModel(fileName)
+      
+      // Update the default model picture URL
+      setDefaultModelPictureUrl(fileName)
+      
+      showSuccessToast(t('profile.success.modelUpdated') || 'Mô hình mặc định đã được cập nhật!')
+      setConfirmDialog(null)
+      setShowModelSelectionModal(false)
+      
+      // Refresh model data
+      await fetchModelPicture()
+    } catch (err) {
+      console.error('Failed to set default model:', err)
+      const errorMsg = err instanceof Error ? err.message : 'Không thể cập nhật mô hình mặc định'
+      showErrorToast(errorMsg)
+    } finally {
+      setSettingDefaultModel(false)
+    }
+  }
+
   const bio = profile?.bio || ''
   const height = profile?.height
   const weight = profile?.weight
+
+  // The presigned URL is already complete from the API
+  const displayModelPictureUrl = React.useMemo(() => {
+    console.log('[DEBUG useMemo] defaultModelPictureUrl:', defaultModelPictureUrl)
+    
+    // If defaultModelPictureUrl is already a complete URL (starts with http), use it directly
+    if (defaultModelPictureUrl && defaultModelPictureUrl.startsWith('http')) {
+      console.log('[DEBUG useMemo] Using URL directly from API')
+      return defaultModelPictureUrl
+    }
+    
+    // Otherwise, search for matching URL by filename
+    if (!defaultModelPictureUrl || !modelPictureUrls || modelPictureUrls.length === 0) {
+      console.log('[DEBUG useMemo] Early return - missing data')
+      return null
+    }
+    
+    const matchedUrl = modelPictureUrls.find(url => url.includes(defaultModelPictureUrl))
+    console.log('[DEBUG useMemo] Matched URL:', matchedUrl)
+    return matchedUrl || null
+  }, [defaultModelPictureUrl, modelPictureUrls])
 
   // Calculate BMI for display
   const displayBmi = React.useMemo(() => {
@@ -297,57 +425,80 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
 
       {/* User Info Cards */}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' }, gap: 3 }}>
-        {/* Credit Balance Card */}
-        <Card
-          sx={{
-            background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
-            color: 'white'
-          }}
-        >
+        {/* Model Picture Card */}
+        <Card sx={{ position: 'relative', overflow: 'visible' }}>
           <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                {t('profile.creditBalance')}
-              </Typography>
-              <Box
-                sx={{
-                  animation: loadingCredits ? 'spin 1s linear infinite' : 'none',
-                  '@keyframes spin': {
-                    from: { transform: 'rotate(0deg)' },
-                    to: { transform: 'rotate(360deg)' }
-                  }
-                }}
-              >
-                <i className="tabler-bolt" style={{ fontSize: '32px' }} />
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                  {t('profile.myModel') || 'Mô hình của tôi'}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {modelPictureUrls && modelPictureUrls.length > 0
+                    ? `${modelPictureUrls.length} ${t('profile.models') || 'mô hình'}`
+                    : t('profile.noModelPicture') || 'Chưa có mô hình'}
+                </Typography>
               </Box>
+
+              {/* Model Picture Display - Top Right */}
+              {displayModelPictureUrl && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: 16,
+                    right: 16,
+                    width: 80,
+                    aspectRatio: '9/16',
+                    borderRadius: 1,
+                    overflow: 'hidden',
+                    border: `2px solid ${theme.palette.primary.main}`,
+                    boxShadow: theme.shadows[4],
+                    bgcolor: theme.palette.action.hover
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src={displayModelPictureUrl}
+                    alt="Model Picture"
+                    sx={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      objectPosition: 'center'
+                    }}
+                    onError={(e) => {
+                      // Fallback if image fails to load
+                      (e.target as HTMLImageElement).style.display = 'none'
+                    }}
+                  />
+                </Box>
+              )}
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 2 }}>
-              <Typography variant="h3" sx={{ fontWeight: 'bold' }}>
-                {creditBalance}
-              </Typography>
-              <Typography variant="h6" sx={{ opacity: 0.9 }}>
-                {t('profile.credits')}
-              </Typography>
+
+            {/* Model Picture Info */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 4 }}>
+              <Box sx={{ pb: 2, borderBottom: 1, borderColor: 'divider' }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  {t('profile.defaultModel') || 'Mô hình mặc định'}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  {defaultModelPictureUrl ? (t('profile.active') || 'Kích hoạt') : (t('profile.notSet') || 'Chưa đặt')}
+                </Typography>
+              </Box>
+
+              <Button sx={{ display: 'flex',  gap: 2, mt: 4 }}
+                variant="contained"
+                fullWidth
+                onClick={() => setShowModelSelectionModal(true)}
+                startIcon={<i className="tabler-sparkles" />}
+              >
+                {t('profile.editModel') || 'Chỉnh sửa mô hình'}
+              </Button>
             </Box>
-            <Typography variant="body2" sx={{ opacity: 0.9, mb: 2 }}>
-              ≈ {creditBalance} {t('profile.aiGenerationsRemaining')}
-            </Typography>
-            <Button
-              variant="contained"
-              fullWidth
-              onClick={() => router.push(`/${lang}/credits`)}
-              sx={{
-                bgcolor: 'white',
-                color: theme.palette.primary.main,
-                '&:hover': {
-                  bgcolor: 'rgba(255, 255, 255, 0.9)'
-                }
-              }}
-            >
-              {t('profile.buyMoreCredits')}
-            </Button>
           </CardContent>
         </Card>
+
+       
 
         {/* Account Info Card */}
         <Card>
@@ -394,93 +545,199 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
             </Box>
           </CardContent>
         </Card>
+        </Box>
 
-        {/* BMI Info Card */}
-        <Card sx={{ gridColumn: { xs: '1', lg: '1 / -1' } }}>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                {t('profile.bodyMeasurements')}
-              </Typography>
-              <i className="tabler-weight" style={{ fontSize: '24px', color: theme.palette.text.secondary }} />
+
+      {/* Model Selection Modal */}
+      <Dialog
+        open={showModelSelectionModal}
+        onClose={() => setShowModelSelectionModal(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            maxHeight: '90vh'
+          }
+        }}
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography variant="h6">{t('profile.selectModel') || 'Chọn Mô Hình'}</Typography>
+          <IconButton onClick={() => setShowModelSelectionModal(false)} disabled={settingDefaultModel} size="small">
+            <i className="tabler-x" />
+          </IconButton>
+        </DialogTitle>
+
+        <DialogContent dividers>
+          {modelPictureUrls && modelPictureUrls.length > 0 ? (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: 2
+              }}
+            >
+              {/* Render model images in 3x2 grid (max 6 items) */}
+              {[...Array(6)].map((_, idx) => {
+                const modelUrl = modelPictureUrls[idx]
+                if (modelUrl) {
+                  // Extract filename from URL for comparison
+                  const urlFileName = extractFileName(modelUrl)
+                  // Compare with stored default (could be URL or filename)
+                  const isDefault = defaultModelPictureUrl && 
+                    (defaultModelPictureUrl === modelUrl || 
+                     (urlFileName && defaultModelPictureUrl.includes(urlFileName)))
+
+                  return (
+                    <Box
+                      key={idx}
+                      onClick={() => !settingDefaultModel && handleModelClick(modelUrl)}
+                      sx={{
+                        position: 'relative',
+                        aspectRatio: '9/16',
+                        borderRadius: 1,
+                        overflow: 'hidden',
+                        cursor: settingDefaultModel ? 'not-allowed' : 'pointer',
+                        border: '2px solid',
+                        borderColor: isDefault ? 'primary.main' : 'divider',
+                        transition: 'all 0.2s ease',
+                        opacity: settingDefaultModel ? 0.6 : 1,
+                        '&:hover': settingDefaultModel
+                          ? {}
+                          : {
+                              borderColor: 'primary.main',
+                              transform: 'scale(1.05)',
+                              boxShadow: 3
+                            }
+                      }}
+                    >
+                      <Box
+                        component="img"
+                        src={modelUrl}
+                        alt={`Model ${idx + 1}`}
+                        sx={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'center'
+                        }}
+                      />
+
+                      {/* Default badge */}
+                      {isDefault && (
+                        <Box
+                          sx={{
+                            position: 'absolute',
+                            top: 4,
+                            right: 4,
+                            bgcolor: 'primary.main',
+                            color: 'primary.contrastText',
+                            px: 1.5,
+                            py: 0.5,
+                            borderRadius: 1,
+                            fontSize: '0.65rem',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            boxShadow: 2
+                          }}
+                        >
+                          {t('profile.default') || 'Mặc định'}
+                        </Box>
+                      )}
+                    </Box>
+                  )
+                }
+                // Empty placeholder slot
+                return (
+                  <Box
+                    key={`placeholder-${idx}`}
+                    sx={{
+                      aspectRatio: '9/16',
+                      borderRadius: 1,
+                      bgcolor: theme.palette.action.hover,
+                      border: '1px dashed',
+                      borderColor: 'divider'
+                    }}
+                  />
+                )
+              })}
             </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              {t('profile.bmiDescription')}
-            </Typography>
+          ) : (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <Typography color="text.secondary">{t('profile.noModelsAvailable') || 'Không có mô hình nào'}</Typography>
+            </Box>
+          )}
+        </DialogContent>
 
-            {height && weight && displayBmi ? (
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
-                {/* Height Display */}
-                <Card variant="outlined">
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <i className="tabler-ruler" style={{ fontSize: '20px', color: theme.palette.text.secondary }} />
-                      <Typography variant="body2" color="text.secondary">
-                        {t('profile.height')}
-                      </Typography>
-                    </Box>
-                    <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
-                      {height}{' '}
-                      <Typography component="span" variant="body2" color="text.secondary">
-                        cm
-                      </Typography>
-                    </Typography>
-                  </CardContent>
-                </Card>
+        <DialogActions>
+          <Button
+            onClick={() => setShowModelSelectionModal(false)}
+            disabled={settingDefaultModel}
+          >
+            {t('profile.cancel') || 'Hủy'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
-                {/* Weight Display */}
-                <Card variant="outlined">
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <i className="tabler-weight" style={{ fontSize: '20px', color: theme.palette.text.secondary }} />
-                      <Typography variant="body2" color="text.secondary">
-                        {t('profile.weight')}
-                      </Typography>
-                    </Box>
-                    <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
-                      {weight}{' '}
-                      <Typography component="span" variant="body2" color="text.secondary">
-                        kg
-                      </Typography>
-                    </Typography>
-                  </CardContent>
-                </Card>
-
-                {/* BMI Display */}
-                <Card
-                  variant="outlined"
-                  sx={{
-                    bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                    borderColor: theme.palette.primary.main
-                  }}
-                >
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <i className="tabler-activity" style={{ fontSize: '20px', color: theme.palette.primary.main }} />
-                      <Typography variant="body2" color="text.secondary">
-                        BMI
-                      </Typography>
-                    </Box>
-                    <Typography variant="h5" sx={{ fontWeight: 'bold', color: theme.palette.primary.main }}>
-                      {displayBmi}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Box>
-            ) : (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <i className="tabler-activity" style={{ fontSize: '48px', color: theme.palette.text.disabled, marginBottom: 2 }} />
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  {t('profile.noMeasurements')}
-                </Typography>
-                <Button variant="text" onClick={handleEditProfile} size="small">
-                  {t('profile.addMeasurements')}
-                </Button>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      </Box>
+      {/* Model Confirmation Dialog */}
+      <Dialog
+        open={confirmDialog?.open ?? false}
+        onClose={() => !settingDefaultModel && setConfirmDialog(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          {t('profile.confirmModelChange') || 'Xác Nhận Thay Đổi Mô Hình'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            {t('profile.confirmModelChangeText') || 'Bạn có chắc chắn muốn đặt hình ảnh này làm mô hình mặc định không?'}
+          </Typography>
+          {confirmDialog?.url && (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                mb: 2
+              }}
+            >
+              <Box
+                component="img"
+                src={confirmDialog.url}
+                alt="Selected model"
+                sx={{
+                  maxWidth: 200,
+                  maxHeight: 300,
+                  borderRadius: 2,
+                  border: '2px solid',
+                  borderColor: 'primary.main'
+                }}
+              />
+            </Box>
+          )}
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>
+            {t('profile.file') || 'Tệp'}: {confirmDialog?.fileName}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button
+            onClick={() => setConfirmDialog(null)}
+            variant="outlined"
+            disabled={settingDefaultModel}
+            sx={{ borderRadius: 2 }}
+          >
+            {t('profile.cancel') || 'Hủy'}
+          </Button>
+          <Button
+            onClick={handleConfirmSetDefault}
+            variant="contained"
+            disabled={settingDefaultModel}
+            sx={{ borderRadius: 2 }}
+            startIcon={settingDefaultModel ? <CircularProgress size={16} /> : undefined}
+          >
+            {settingDefaultModel ? (t('profile.confirming') || 'Đang xác nhận...') : (t('profile.confirm') || 'Xác Nhận')}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Edit Profile Modal */}
       <Dialog
@@ -589,55 +846,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
             </Typography>
           </Box>
 
-          {/* BMI Section */}
-          <Box>
-            <Typography variant="body2" fontWeight={500} sx={{ mb: 2 }}>
-              {t('profile.bodyMeasurements')}
-            </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 2 }}>
-              {/* Height Input */}
-              <TextField
-                label={t('profile.height')}
-                type="number"
-                value={editHeight}
-                onChange={(e) => setEditHeight(e.target.value)}
-                placeholder="170"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <i className="tabler-ruler" />
-                    </InputAdornment>
-                  )
-                }}
-              />
-
-              {/* Weight Input */}
-              <TextField
-                label={t('profile.weight')}
-                type="number"
-                value={editWeight}
-                onChange={(e) => setEditWeight(e.target.value)}
-                placeholder="70"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <i className="tabler-weight" />
-                    </InputAdornment>
-                  )
-                }}
-              />
-            </Box>
-            {bmi && (
-              <Alert severity="info" sx={{ mb: 2 }}>
-                <Typography variant="body2">
-                  {t('profile.yourBMI')}: <strong>{bmi}</strong>
-                </Typography>
-              </Alert>
-            )}
-            <Typography variant="caption" color="text.secondary">
-              {t('profile.measurementsHint')}
-            </Typography>
-          </Box>
+         
 
           {/* Info Box */}
           <Alert severity="info" sx={{ mt: 3 }}>

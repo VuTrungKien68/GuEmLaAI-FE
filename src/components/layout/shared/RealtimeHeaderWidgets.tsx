@@ -21,6 +21,7 @@ import Popover from '@mui/material/Popover'
 import Divider from '@mui/material/Divider'
 
 import { useAuth } from '@/@core/contexts/AuthContext'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 import { userService } from '@/services/user.service'
 import { showErrorToast } from '@/services/toast.service'
 import { useCountdownToMidnight } from '../../../views/try-on/hooks/useCountdownToMidnight'
@@ -72,8 +73,58 @@ const iconMap: Record<NotificationType, string> = {
   default: 'tabler-bell'
 }
 
+// Helper function to format notification message with translation
+const formatNotificationMessage = (message: string | object, t: any): string => {
+  console.log('[FORMAT] Input message:', message, 'Type:', typeof message)
+  
+  try {
+    let parsed: any
+    
+    // Handle both string and object formats
+    if (typeof message === 'string') {
+      parsed = JSON.parse(message)
+      console.log('[FORMAT] Parsed object:', parsed)
+    } else if (typeof message === 'object' && message !== null) {
+      parsed = message
+    } else {
+      return String(message)
+    }
+    
+    // Check if it has the expected notification structure
+    if (parsed && typeof parsed === 'object' && parsed.type && parsed.data) {
+      // Get translation key for the notification type
+      const translationKey = `notifications.${parsed.type}`
+      
+      const template = t(translationKey)
+      
+      // If translation exists (doesn't start with the key itself), replace variables
+      if (template && !template.startsWith('notifications.')) {
+        let formatted = template
+        
+        // Replace all variables in format {variableName}
+        Object.entries(parsed.data).forEach(([key, value]) => {
+          formatted = formatted.replace(`{${key}}`, String(value))
+          console.log(`[FORMAT] Replaced {${key}} with "${value}" -> "${formatted}"`)
+        })
+        
+        return formatted
+      } else {
+        console.warn(`[FORMAT] Translation not found for type: ${parsed.type}, template:`, template)
+      }
+    } else {
+    }
+  } catch (error) {
+    // If JSON parsing fails, return original message
+  }
+  
+  // Fallback: return original message if not JSON or translation not found
+  const fallback = typeof message === 'string' ? message : JSON.stringify(message)
+  return fallback
+}
+
 const RealtimeHeaderWidgets = () => {
   const { isAuthenticated, user } = useAuth()
+  const { t } = useTranslation()
   const [tryOnCount, setTryOnCount] = useState(0)
   const [modelCount, setModelCount] = useState(0)
   const [itemCount, setItemCount] = useState(0)
@@ -397,7 +448,7 @@ const RealtimeHeaderWidgets = () => {
       >
         <Box px={2} py={1.5} display='flex' alignItems='center' justifyContent='space-between'>
           <Typography variant='subtitle1' fontWeight={700}>
-            Thông báo
+            Notifcation
           </Typography>
           <Box display='flex' alignItems='center' gap={1}>
             <Button size='small' onClick={handleMarkAllRead} disabled={!notifications.length}>
@@ -476,7 +527,7 @@ const RealtimeHeaderWidgets = () => {
                     secondary={
                       <Box component='div'>
                         <Typography component='div' variant='body2' color='text.secondary'>
-                          {item.message}
+                          {formatNotificationMessage(item.message, t)}
                         </Typography>
                         <Typography component='div' variant='caption' color='text.disabled'>
                           {item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Vừa xong'}

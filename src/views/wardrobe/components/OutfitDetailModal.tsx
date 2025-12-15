@@ -40,6 +40,7 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
   const [itemMetadata, setItemMetadata] = useState<any | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
   // Only use pose images for carousel
   const allImages = outfit?.poseImages || []
@@ -68,12 +69,16 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
   const handleDelete = async () => {
     if (!outfit || isDeleting) return
 
-    const confirmed = window.confirm(t('tryOn.wardrobe.modals.outfitDetail.deleteConfirm') || 'Delete this outfit?')
-    if (!confirmed) return
+    setShowDeleteConfirm(true)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!outfit || isDeleting) return
 
     try {
       setIsDeleting(true)
       await wardrobeService.deleteOutfit(outfit.id)
+      setShowDeleteConfirm(false)
       onDeleteSuccess?.(outfit.id)
       onClose()
     } catch (error) {
@@ -402,6 +407,35 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
           {t('tryOn.wardrobe.modals.outfitDetail.edit')}
         </Button> */}
       </DialogActions>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)}>
+        <DialogTitle>
+          {t('tryOn.wardrobe.modals.deleteConfirm.title') || 'Delete Outfit'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography>
+            {t('tryOn.wardrobe.modals.deleteConfirm.message') || 'Are you sure you want to delete this outfit? This action cannot be undone.'}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setShowDeleteConfirm(false)}
+            variant='outlined'
+            disabled={isDeleting}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            onClick={handleConfirmDelete}
+            variant='contained'
+            color='error'
+            disabled={isDeleting}
+          >
+            {isDeleting ? t('tryOn.wardrobe.modals.deleteConfirm.deleting') : t('tryOn.wardrobe.modals.deleteConfirm.confirm')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Dialog>
   )
 }

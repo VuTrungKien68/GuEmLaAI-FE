@@ -279,6 +279,7 @@ const PublicCollectionView: React.FC = () => {
                     sx={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(2, 1fr)',
+                      gridTemplateRows: 'repeat(2, 1fr)',
                       gap: 0,
                       aspectRatio: '1',
                       bgcolor: 'action.hover',
@@ -299,19 +300,23 @@ const PublicCollectionView: React.FC = () => {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
+                            width: '100%',
+                            height: '100%',
                             borderRight: idx % 2 === 0 ? '1px solid' : 'none',
                             borderBottom: idx < 2 ? '1px solid' : 'none',
                             borderColor: 'divider'
                           }}
                         >
                           {item ? (
-                            <img
+                            <Box
+                              component='img'
                               src={item.imageUrl}
                               alt={item.name}
-                              style={{
+                              sx={{
                                 width: '100%',
                                 height: '100%',
-                                objectFit: 'cover'
+                                objectFit: 'cover',
+                                objectPosition: 'center'
                               }}
                             />
                           ) : (

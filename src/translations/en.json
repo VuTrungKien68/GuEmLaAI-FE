@@ -1370,6 +1370,24 @@
   },
   "profile": {
     "viewProfile": "View Profile",
+    "tabs": {
+      "statistics": "Statistics",
+      "profileInfo": "Profile"
+    },
+    "statistics": {
+      "title": "Wardrobe Statistics",
+      "loading": "Loading statistics...",
+      "itemCount": "Items",
+      "colors": "Colors",
+      "itemsByCategory": "Items in Wardrobe by Category",
+      "itemsByColor": "Items in Wardrobe by Color",
+      "itemsByWearCount": "Items in Wardrobe by Wear Count",
+      "noData": "No statistics data available",
+      "errors": {
+        "title": "Error Loading Statistics",
+        "loadStats": "Failed to load wardrobe statistics"
+      }
+    },
     "edit": "Edit profile",
     "editTitle": "Edit Profile",
     "noBio": "No bio yet. Click Edit profile to add one.",

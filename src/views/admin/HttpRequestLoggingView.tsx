@@ -278,6 +278,31 @@ const HttpRequestLoggingView: React.FC = () => {
     tooltip: { enabled: true }
   }
 
+  // Group small items as "Miscellaneous"
+  const groupByPercentage = (dataObj: Record<string, number>, threshold: number = 2) => {
+    const total = Object.values(dataObj).reduce((a, b) => a + b, 0)
+    const result: Array<{ name: string; count: number }> = []
+    let miscCount = 0
+
+    Object.entries(dataObj).forEach(([key, count]) => {
+      const percentage = (count / total) * 100
+      if (percentage >= threshold) {
+        result.push({ name: key, count })
+      } else {
+        miscCount += count
+      }
+    })
+
+    if (miscCount > 0) {
+      result.push({ name: 'Miscellaneous', count: miscCount })
+    }
+
+    return result.sort((a, b) => b.count - a.count)
+  }
+
+  const groupedEndpoints = groupByPercentage(stats?.byPath || {})
+  const groupedMethods = groupByPercentage(stats?.byMethod || {})
+
   const endpointChartOptions: ApexOptions = {
     chart: {
       type: 'donut',
@@ -292,7 +317,7 @@ const HttpRequestLoggingView: React.FC = () => {
         }
       }
     },
-    labels: Object.keys(stats?.byPath || {}).slice(0, 10),
+    labels: groupedEndpoints.map(d => d.name),
     colors: [
       'var(--mui-palette-primary-main)',
       'var(--mui-palette-success-main)',
@@ -328,7 +353,7 @@ const HttpRequestLoggingView: React.FC = () => {
       parentHeightOffset: 0,
       toolbar: { show: false }
     },
-    labels: Object.keys(stats?.byMethod || {}),
+    labels: groupedMethods.map(d => d.name),
     colors: [
       'var(--mui-palette-primary-main)',
       'var(--mui-palette-success-main)',
@@ -420,7 +445,9 @@ const HttpRequestLoggingView: React.FC = () => {
     }
   ]
 
-  const endpointSeries = Object.values(stats?.byPath || {}).slice(0, 10)
+  const endpointSeries = groupedEndpoints.map(d => d.count)
+
+  const methodSeries = groupedMethods.map(d => d.count)
 
   const responseTimeSeries = [
     {

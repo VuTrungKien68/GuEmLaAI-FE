@@ -69,5 +69,13 @@ export const userService = {
     const response = await ClientApi.get<ModelUserResponse>('/UserProfile/loadModelPicture')
 
     return response.getRaw().data
+  },
+
+  /**
+   * Get default model picture from profile
+   */
+  getDefaultModelPicture: async (): Promise<{ modelPicture: { Value: { FileName: string } } | null }> => {
+    const response = await ClientApi.get<{ modelPicture: { Value: { FileName: string } } | null }>('/UserProfile/defaultModelPicture')
+    return response.getRaw().data
   }
 }

@@ -1,9 +1,12 @@
 'use client'
 
 import React from 'react'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 import { Compare } from '@/views/try-on/components/ui/Compare'
 
 const HeroBannerSection: React.FC = () => {
+  const { t } = useTranslation()
+  
   return (
     <section className='relative overflow-hidden border-b border-primary'>
 
@@ -30,19 +33,18 @@ const HeroBannerSection: React.FC = () => {
                       'linear-gradient(to right, var(--mui-palette-primary-main), var(--mui-palette-error-main), var(--mui-palette-warning-main))'
                   }}
                 >
-                  AI-Powered
+                  {t('home.heroBanner.aiPowered')}
                 </span>
                 <br />
-                Fashion Studio
+                {t('home.heroBanner.fashionStudio')}
               </h1>
               <p className='text-lg sm:text-xl text-gray-600 dark:text-gray-400'>
-                Transform your wardrobe with cutting-edge AI technology
+                {t('home.heroBanner.subtitle')}
               </p>
             </div>
 
             <p className='text-gray-600 dark:text-gray-400 text-base sm:text-lg leading-relaxed max-w-lg'>
-              Try clothes virtually, generate outfit ideas, and manage your digital wardrobe all in
-              one place. Experience the future of fashion with our AI-powered platform.
+              {t('home.heroBanner.description')}
             </p>
           </div>
 

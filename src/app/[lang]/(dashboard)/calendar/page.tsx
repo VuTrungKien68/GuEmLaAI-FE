@@ -479,6 +479,13 @@ const normalizeAssociatedGarments = (
             const startDate = new Date(event.startDate || dateKey)
             const endDate = new Date(event.endDate || dateKey)
 
+            // Check if start date is before end date
+            if (startDate > endDate) {
+                showErrorToast(t('calendar.error.invalidDateRange') || 'End date must be after start date')
+                setIsModalOpen(false)
+                return
+            }
+
             // Check if event already exists and max events limit in any day within the date range
             const checkDate = new Date(startDate)
             let eventExists = false

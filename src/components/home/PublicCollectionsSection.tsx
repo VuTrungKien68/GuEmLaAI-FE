@@ -5,6 +5,7 @@ import TextField from '@mui/material/TextField'
 import InputAdornment from '@mui/material/InputAdornment'
 import Skeleton from '@mui/material/Skeleton'
 import Box from '@mui/material/Box'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 import { ClientApi } from '@/services/client-api.service'
 import PublicCollectionPreviewModal from './PublicCollectionPreviewModal'
 
@@ -39,6 +40,7 @@ interface CollectionWithOutfits {
 }
 
 const PublicCollectionsSection: React.FC = () => {
+  const { t } = useTranslation()
   const [collections, setCollections] = useState<CollectionWithOutfits[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedOutfit, setSelectedOutfit] = useState<PublicOutfitCard | null>(null)
@@ -120,15 +122,15 @@ const PublicCollectionsSection: React.FC = () => {
   if (loading) {
     return (
       <div id='public-collections' className='w-full border-b border-primary'>
-        <div className='w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20'>
+        <div className='w-full px-2 sm:px-3 lg:px-4 py-6 sm:py-8 lg:py-1'>
           <div className='mb-8'>
-            <h2 className='text-2xl font-bold mb-1 text-primary'>Public Collections</h2>
+            <h2 className='text-2xl font-bold mb-1 text-primary'>{t('home.publicCollections.title')}</h2>
             <p className='text-sm mb-6' style={{ color: 'var(--mui-palette-text-secondary)' }}>
-              Explore curated outfit collections from our community
+              {t('home.publicCollections.subtitle')}
             </p>
             <TextField
               fullWidth
-              placeholder='Search collections...'
+              placeholder={t('home.publicCollections.searchPlaceholder')}
               disabled
               size='small'
               sx={{ maxWidth: '28rem' }}
@@ -167,34 +169,17 @@ const PublicCollectionsSection: React.FC = () => {
       id='public-collections'
       className='w-full border-b border-primary'
     >
-      <div className='w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20'>
+      <div className='w-full px-2 sm:px-3 lg:px-4 py-6 sm:py-8 lg:py-10'>
         {/* Header Section */}
         <div className='mb-8'>
           <div className='flex items-center justify-between mb-6'>
             <div>
-              <h2 className='text-2xl font-bold mb-1 text-primary'>Public Collections</h2>
+              <h2 className='text-2xl font-bold mb-1 text-primary'>{t('home.publicCollections.title')}</h2>
               <p className='text-sm' style={{ color: 'var(--mui-palette-text-secondary)' }}>
-                Explore curated outfit collections from our community
+                {t('home.publicCollections.subtitle')}
               </p>
             </div>
           </div>
-
-          {/* Search Bar */}
-          <TextField
-            fullWidth
-            placeholder='Search collections...'
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            size='small'
-            sx={{ maxWidth: '28rem' }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position='start'>
-                    <i className='tabler-search' style={{ color: 'var(--mui-palette-text-disabled)' }}></i>
-                  </InputAdornment>
-                )
-              }}
-          />
 
           {/* Collection Count */}
           {filteredCollections.length > 0 && (
@@ -202,7 +187,7 @@ const PublicCollectionsSection: React.FC = () => {
               <span className='font-semibold' style={{ color: 'var(--mui-palette-text-primary)' }}>
                 {filteredCollections.length}
               </span>{' '}
-              collections found
+              {t('home.publicCollections.collectionsFound')}
             </p>
           )}
         </div>
@@ -311,7 +296,7 @@ const PublicCollectionsSection: React.FC = () => {
               style={{ color: 'var(--mui-palette-action-disabled)' }}
             ></i>
             <p className='text-lg' style={{ color: 'var(--mui-palette-text-secondary)' }}>
-              {searchQuery ? 'No collections found matching your search' : 'No public collections available yet'}
+              {searchQuery ? t('home.publicCollections.noResultsSearch') : t('home.publicCollections.noCollectionsAvailable')}
             </p>
           </div>
         )}

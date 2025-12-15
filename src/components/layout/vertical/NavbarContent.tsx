@@ -11,6 +11,7 @@ import ModeDropdown from '@components/layout/shared/ModeDropdown'
 import UserDropdown from '@components/layout/shared/UserDropdown'
 import RealtimeHeaderWidgets from '@components/layout/shared/RealtimeHeaderWidgets'
 import GlobalNotifications from '@/components/GlobalNotifications'
+import WeatherWidget from '@components/layout/shared/WeatherWidget'
 
 // Util Imports
 import { verticalLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -28,8 +29,10 @@ const NavbarContent = () => {
         <NavToggle />
         <GlobalNotifications />
       </div>
+      <WeatherWidget />
       <div className='flex items-center gap-2 flex-shrink-0'>
         {isAuthenticated && user?.role === USER_ROLE.USER && <RealtimeHeaderWidgets />}
+        
         <LanguageDropdown />
         <ModeDropdown />
         {isAuthenticated ? (

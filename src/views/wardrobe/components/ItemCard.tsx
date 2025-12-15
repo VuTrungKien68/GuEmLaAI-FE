@@ -93,7 +93,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
       }}
       onClick={onClick}
     >
-      <Box sx={{ position: 'relative', aspectRatio: '1/1' }}>
+      <Box sx={{ position: 'relative', aspectRatio: '1/1', overflow: 'hidden' }}>
         {!imageLoaded && item.imageUrl && (
           <Box
             sx={{
@@ -130,7 +130,8 @@ const ItemCard: React.FC<ItemCardProps> = ({
               sx={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'cover'
+                objectFit: 'cover',
+                objectPosition: 'center'
               }}
             />
 

@@ -32,6 +32,7 @@ import OutfitsTab from './components/OutfitsTab'
 import BoardsTab from './components/BoardsTab'
 import SuggestionTab from './components/SuggestionTab'
 import AdvancedFilterPanel from './components/AdvancedFilterPanel'
+import CategoryFilterBar from './components/CategoryFilterBar'
 import CreateBoardModal from './components/CreateBoardModal'
 import EditBoardModal from './components/EditBoardModal'
 import EditItemModal from './components/EditItemModal'
@@ -49,6 +50,7 @@ const WardrobeView: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<TabValue>('items')
   const [filterType, setFilterType] = useState<FilterType>('all')
+  const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined)
 
   // Advanced filter state
   const [itemFilters, setItemFilters] = useState<WardrobeFilters>({})
@@ -247,10 +249,26 @@ const WardrobeView: React.FC = () => {
     void fetchItems(1, newFilters)
   }
 
+  // Handle category filter change
+  const handleCategoryChange = (category: string | undefined) => {
+    setSelectedCategory(category)
+    setItemsPage(1)
+    
+    // Merge category with existing filters
+    const updatedFilters: WardrobeFilters = {
+      ...itemFilters,
+      category: category
+    }
+    
+    setItemFilters(updatedFilters)
+    void fetchItems(1, updatedFilters)
+  }
+
   // Handle filter reset
   const handleFilterReset = () => {
     const emptyFilters: WardrobeFilters = {}
     setItemFilters(emptyFilters)
+    setSelectedCategory(undefined)
     setItemsPage(1)
     // Pass empty filters directly to avoid async state update delay
     void fetchItems(1, emptyFilters)
@@ -375,49 +393,17 @@ const WardrobeView: React.FC = () => {
         <Tab label={t('tryOn.wardrobe.suggestion.tabTitle') || 'Suggestion'} value="suggestion" />
       </Tabs>
 
-      {/* Filter and Search Bar */}
-      {activeTab !== 'suggestion' && (
-        <Box
-          sx={{
-            display: 'flex',
-            gap: 2,
-            mb: 3,
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: { xs: 'stretch', sm: 'center' }
-          }}
-        >
-          <FormControl sx={{ minWidth: 150 }}>
-            <InputLabel>{t('tryOn.wardrobe.filter.label') || 'Filter'}</InputLabel>
-            <Select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value as FilterType)}
-              label={t('tryOn.wardrobe.filter.label') || 'Filter'}
-            >
-              <MenuItem value="all">{t('tryOn.wardrobe.filter.all') || 'All'}</MenuItem>
-              <MenuItem value="favorite">
-                {t('tryOn.wardrobe.filter.favorite') || 'Favorite'}
-              </MenuItem>
-              <MenuItem value="public">{t('tryOn.wardrobe.filter.public') || 'Public'}</MenuItem>
-            </Select>
-          </FormControl>
-          {(activeTab === 'items' ||
-            activeTab === 'outfits' ||
-            activeTab === 'boards') && (
-            <Button
-              variant="contained"
-              startIcon={<i className="tabler-plus" />}
-              onClick={handleAddItems}
-              sx={{ ml: 'auto' }}
-            >
-              {t('tryOn.wardrobe.create.addItems') || 'Add Items'}
-            </Button>
-          )}
-        </Box>
-      )}
+      
 
       {/* Content */}
       {activeTab === 'items' && (
         <>
+          {/* Category Filter Bar */}
+          <CategoryFilterBar
+            selectedCategory={selectedCategory}
+            onCategoryChange={handleCategoryChange}
+          />
+
           {/* Advanced Filter Panel */}
           <AdvancedFilterPanel
             filters={itemFilters}

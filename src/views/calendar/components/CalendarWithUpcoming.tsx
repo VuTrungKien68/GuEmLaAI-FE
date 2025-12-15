@@ -395,11 +395,12 @@ const CalendarWithUpcoming: React.FC<CalendarWithUpcomingProps> = ({
                                                           }
                                                         : isTodayDate
                                                           ? {
-                                                                bgcolor: 'background.paper',
+                                                                bgcolor: 'primary.lightOpacity',
                                                                 color: 'text.primary',
                                                                 borderColor: 'primary.main',
                                                                 borderWidth: 2,
                                                                 borderStyle: 'dashed',
+                                                                boxShadow: `inset 0 0 0 1px ${theme.palette.primary.main}20`,
                                                             }
                                                           : isNotCurrentMonth
                                                             ? {

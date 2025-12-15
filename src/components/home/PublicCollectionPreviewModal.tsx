@@ -14,6 +14,7 @@ import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Skeleton from '@mui/material/Skeleton'
 import Button from '@mui/material/Button'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 
 interface PublicOutfitItem {
   id: number
@@ -46,6 +47,7 @@ interface PublicCollectionPreviewModalProps {
 const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> = ({ open, onClose, outfit }) => {
   const router = useRouter()
   const params = useParams()
+  const { t } = useTranslation()
   
   // Use the outfit data passed directly - no need for additional API call since items are already loaded
   const displayOutfit = outfit
@@ -145,7 +147,7 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
                 fontWeight: 600
               }}
             >
-              Try On All
+              {t('home.publicCollections.tryOnAll')}
             </Button>
           )}
           <IconButton
@@ -201,7 +203,7 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
               <Divider sx={{ mb: 2 }}>
                 <Chip
                   icon={<i className='tabler-shopping-bag'></i>}
-                  label={`Items (${displayOutfit.items.length})`}
+                  label={t('home.publicCollections.itemsCount', { count: displayOutfit.items.length })}
                   sx={{
                     bgcolor: 'primary.lighterOpacity',
                     color: 'primary.main',
@@ -307,7 +309,7 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
           <Card sx={{ borderRadius: 3, overflow: 'hidden', border: '1px dashed', borderColor: 'divider' }}>
             <CardContent sx={{ textAlign: 'center', py: 6 }}>
               <Typography variant='body1' fontWeight={600} color='text.secondary'>
-                Không có items để hiển thị
+                {t('home.publicCollections.noItemsToDisplay')}
               </Typography>
             </CardContent>
           </Card>

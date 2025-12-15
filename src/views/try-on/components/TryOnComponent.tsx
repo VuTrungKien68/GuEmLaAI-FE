@@ -1482,11 +1482,10 @@ const TryOnComponent: React.FC = () => {
               minWidth: { md: 380 },
               overflow: 'hidden',
               borderTop: { xs: '1px solid', md: 'none' },
-              borderLeft: { md: '1px solid' },
               borderColor: 'divider',
               bgcolor: 'background.paper',
               boxShadow: { xs: '0 -4px 20px rgba(0,0,0,0.15)', md: 'none' },
-              borderRadius: { xs: '16px 16px 0 0', md: 0 },
+              borderRadius: { xs: '10px 10px 0 0', md: 1 },
 
               // Mobile slide animation - slides down to show only handle when collapsed
               transform: {
@@ -1741,7 +1740,6 @@ const TryOnComponent: React.FC = () => {
                       display: 'flex',
                       flexDirection: 'column',
                       overflow: 'hidden',
-                      borderRight: '1px solid',
                       borderColor: 'divider',
                       pr: 2
                     }}

@@ -48,7 +48,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
 
       setUserState(updatedUser)
-      // Note: Only store access token in localStorage, not the entire user object
+
       // User info should always be fetched from the backend or retrieved from the auth context
 
       return updatedUser
@@ -125,6 +125,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               accessToken: accessToken,
               isActive: profileData.isActive !== false
             }
+
             setUserState(userData)
           } else {
             setUserState(null)

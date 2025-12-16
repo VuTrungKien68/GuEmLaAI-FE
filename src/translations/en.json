@@ -1,4 +1,18 @@
 {
+  "sidebar": {
+    "home": "Home",
+    "tryOn": "Try-On",
+    "outfitSuggest": "Outfit Suggest",
+    "wardrobe": "Wardrobe",
+    "calendar": "Calendar",
+    "referral": "Referral",
+    "faq": "FAQ",
+    "dashboard": "Dashboard",
+    "userManagement": "User Management",
+    "publicCollection": "Public Collection",
+    "httpLogging": "HTTP Logging",
+    "globalNotifications": "Global Notifications"
+  },
   "landing": {
     "hero": {
       "title1": "Dress with",
@@ -591,13 +605,18 @@
     },
     "publicItemNotSaved": "This item will not be saved in Outfit",
     "wardrobe": {
+      "search": {
+        "placeholder": "Search items...",
+        "clear": "Clear",
+        "button": "Search"
+      },
+      "favorites": "Favorites",
       "title": "Wardrobe",
       "items": "Items",
       "outfits": "Outfits",
       "publicCollection": "Public Collection",
       "collections": "Collections",
       "boards": "Boards",
-      "search": "Search...",
       "categories": {
         "name": "Category",
         "all": "All",
@@ -645,9 +664,9 @@
           "action": "Create Your First Collection"
         },
         "boards": {
-          "title": "No boards yet",
-          "description": "Create your first board to start organizing your fashion ideas and inspiration",
-          "action": "Create Your First Board"
+          "title": "No History Yet",
+          "description": "Your generated AI try-on images will appear here",
+          "action": "Create Your First Try-On "
         }
       },
       "pagination": {

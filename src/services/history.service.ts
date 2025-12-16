@@ -7,17 +7,27 @@ class HistoryService {
       return []
     }
 
-    const response = await ClientApi.get<HistoryBoardImage[]>(
-      `/Board/history/${userId}/images?urlExpiryMinutes=${urlExpiryMinutes}`
-    )
+    try {
+      const response = await ClientApi.get<HistoryBoardImage[]>(
+        `/Board/history/${userId}/images?urlExpiryMinutes=${urlExpiryMinutes}`
+      )
 
-    return response.getRaw().data || []
+      return response.getRaw().data || []
+    } catch (error) {
+      // Suppress error silently - API may not have history data yet
+      return []
+    }
   }
 
-  async getHistoryBoardImageInfo(boardId: number): Promise<HistoryBoardImageInfo> {
-    const response = await ClientApi.get<HistoryBoardImageInfo>(`/Board/history/${boardId}`)
+  async getHistoryBoardImageInfo(boardId: number): Promise<HistoryBoardImageInfo | null> {
+    try {
+      const response = await ClientApi.get<HistoryBoardImageInfo>(`/Board/history/${boardId}`)
 
-    return response.getRaw().data
+      return response.getRaw().data
+    } catch (error) {
+      // Suppress error silently - board history info may not exist
+      return null
+    }
   }
 }
 

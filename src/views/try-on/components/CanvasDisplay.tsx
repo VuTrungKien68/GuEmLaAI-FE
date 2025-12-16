@@ -233,13 +233,18 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         <Box sx={{ display: 'flex', gap: 1 }}>
           <IconButton
             onClick={onStartOver}
+            disabled={isLoading}
             sx={{
               bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
               backdropFilter: 'blur(8px)',
               border: '1px solid',
               borderColor: 'divider',
               p: 1.25,
-              '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+              '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' },
+              '&.Mui-disabled': {
+                opacity: 0.5,
+                cursor: 'not-allowed'
+              }
             }}
             title={t('tryOn.canvas.startOver')}
           >
@@ -249,13 +254,18 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
           {onOpenHistory && (
             <IconButton
               onClick={onOpenHistory}
+              disabled={isLoading}
               sx={{
                 bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
                 backdropFilter: 'blur(8px)',
                 border: '1px solid',
                 borderColor: 'divider',
                 p: 1.25,
-                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' },
+                '&.Mui-disabled': {
+                  opacity: 0.5,
+                  cursor: 'not-allowed'
+                }
               }}
               title={t('tryOn.canvas.history') || 'History'}
             >
@@ -278,13 +288,18 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
           {onShare && (
             <IconButton
               onClick={onShare}
+              disabled={isLoading}
               sx={{
                 bgcolor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
                 backdropFilter: 'blur(8px)',
                 border: '1px solid',
                 borderColor: 'divider',
                 p: 1.25,
-                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' }
+                '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' },
+                '&.Mui-disabled': {
+                  opacity: 0.5,
+                  cursor: 'not-allowed'
+                }
               }}
               title={t('tryOn.canvas.share') || 'Share'}
             >
@@ -307,6 +322,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
 
           <Button
             onClick={() => handleModelPanelToggle(!isModelPanelOpen)}
+            disabled={isLoading}
             variant={isModelPanelOpen ? 'contained' : 'outlined'}
             sx={{
               bgcolor: isModelPanelOpen ? 'primary.main' : isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.9)',
@@ -322,6 +338,10 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               '&:hover': {
                 bgcolor: isModelPanelOpen ? 'primary.dark' : isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)',
                 borderColor: 'divider'
+              },
+              '&.Mui-disabled': {
+                opacity: 0.5,
+                cursor: 'not-allowed'
               }
             }}
           >
@@ -366,21 +386,27 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                       return (
                         <Box
                           key={model.id}
-                          onClick={() => onModelSelect?.(model)}
+                          onClick={() => {
+                            if (!isLoading) {
+                              onModelSelect?.(model)
+                            }
+                          }}
                           sx={{
                             position: 'relative',
                             aspectRatio: '1',
                             borderRadius: 1,
                             overflow: 'hidden',
-                            cursor: 'pointer',
+                            cursor: isLoading ? 'not-allowed' : 'pointer',
                             border: '2px solid',
                             borderColor: selectedModelId === model.id ? 'primary.main' : 'divider',
                             transition: 'all 0.2s ease',
+                            opacity: isLoading ? 0.6 : 1,
+                            pointerEvents: isLoading ? 'none' : 'auto',
                             '&:hover': {
-                              borderColor: 'primary.light',
-                              transform: 'scale(1.02)',
+                              borderColor: isLoading ? 'divider' : 'primary.light',
+                              transform: isLoading ? 'scale(1)' : 'scale(1.02)',
                               '& .delete-icon': {
-                                opacity: 1
+                                opacity: isLoading ? 0 : 1
                               }
                             }
                           }}
@@ -400,8 +426,11 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                             className='delete-icon'
                             onClick={e => {
                               e.stopPropagation()
-                              onDeleteModel?.(model)
+                              if (!isLoading) {
+                                onDeleteModel?.(model)
+                              }
                             }}
+                            disabled={isLoading}
                             size='small'
                             sx={{
                               position: 'absolute',
@@ -414,6 +443,10 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                               padding: '2px',
                               '&:hover': {
                                 bgcolor: 'error.main'
+                              },
+                              '&.Mui-disabled': {
+                                opacity: 0.3,
+                                cursor: 'not-allowed'
                               }
                             }}
                           >
@@ -466,6 +499,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 {/* + Add Button */}
                 <Button
                   onClick={onAddModelFromPanel}
+                  disabled={isLoading}
                   variant='outlined'
                   fullWidth
                   startIcon={<span style={{ fontSize: '1.25rem' }}>+</span>}
@@ -479,6 +513,12 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                     '&:hover': {
                       bgcolor: 'primary.lighterOpacity',
                       borderStyle: 'dashed'
+                    },
+                    '&.Mui-disabled': {
+                      opacity: 0.5,
+                      cursor: 'not-allowed',
+                      color: 'action.disabled',
+                      borderColor: 'action.disabled'
                     }
                   }}
                 >
@@ -760,7 +800,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 transform: 'scale(0.9)'
               },
               '&.Mui-disabled': {
-                opacity: 0.5
+                opacity: 0.5,
+                cursor: 'not-allowed'
               }
             }}
             aria-label={t('tryOn.canvas.previousPose')}
@@ -801,7 +842,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 transform: 'scale(0.9)'
               },
               '&.Mui-disabled': {
-                opacity: 0.5
+                opacity: 0.5,
+                cursor: 'not-allowed'
               }
             }}
             aria-label={t('tryOn.canvas.nextPose')}

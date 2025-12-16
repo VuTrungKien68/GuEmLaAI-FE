@@ -54,6 +54,7 @@ const ProfileView: React.FC = () => {
   const fetchUserProfile = async () => {
     try {
       const profileData = await userService.getUserProfileFromBackend()
+
       setProfile(profileData)
     } catch (err) {
       console.error('Failed to fetch user profile from backend:', err)
@@ -134,8 +135,8 @@ const ProfileView: React.FC = () => {
 
       {/* Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs 
-          value={activeTab} 
+        <Tabs
+          value={activeTab}
           onChange={(_, value: TabValue) => setActiveTab(value)}
           sx={{
             '& .MuiTab-root': {
@@ -145,14 +146,14 @@ const ProfileView: React.FC = () => {
             }
           }}
         >
-          <Tab 
-            label={t('profile.tabs.statistics')} 
+          <Tab
+            label={t('profile.tabs.statistics')}
             value="statistics"
             icon={<i className='tabler-chart-bar' style={{ marginRight: '8px' }}></i>}
             iconPosition="start"
           />
-          <Tab 
-            label={t('profile.tabs.profileInfo')} 
+          <Tab
+            label={t('profile.tabs.profileInfo')}
             value="profile"
             icon={<i className='tabler-user' style={{ marginRight: '8px' }}></i>}
             iconPosition="start"
@@ -169,8 +170,8 @@ const ProfileView: React.FC = () => {
 
       {/* Profile Tab */}
       {activeTab === 'profile' && (
-        <ProfileInfoView 
-          displayName={displayName} 
+        <ProfileInfoView
+          displayName={displayName}
           profileImageUrl={profileImageUrl || null}
           onProfileUpdate={handleProfileUpdate}
         />

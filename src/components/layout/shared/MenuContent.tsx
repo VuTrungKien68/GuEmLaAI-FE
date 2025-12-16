@@ -11,7 +11,7 @@ interface MenuContentProps {
 }
 
 const MenuContent = ({ items, layout = 'vertical' }: MenuContentProps) => {
-  const { lang } = useTranslation()
+  const { lang, t } = useTranslation()
 
   const MenuComponents = useMemo(
     () => ({
@@ -40,7 +40,7 @@ const MenuContent = ({ items, layout = 'vertical' }: MenuContentProps) => {
         return (
           <SubMenu
             key={key}
-            label={item.label}
+            label={t(item.label)}
             icon={icon}
             suffix={<CustomChip label={item.children.length} size='small' color='error' round='true' />}
           >
@@ -50,11 +50,11 @@ const MenuContent = ({ items, layout = 'vertical' }: MenuContentProps) => {
 
       return (
         <MenuItem key={key} href={`/${lang}/${fullPath}`} icon={icon}>
-          {item.label}
+          {t(item.label)}
         </MenuItem>
       )
     },
-    [MenuComponents, lang, createIcon, getFullPath]
+    [MenuComponents, lang, createIcon, getFullPath, t]
   )
 
   return (

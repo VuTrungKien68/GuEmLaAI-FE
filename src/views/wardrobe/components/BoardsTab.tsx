@@ -74,9 +74,6 @@ const BoardsTab: React.FC<BoardsTabProps> = ({
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
           {t('tryOn.wardrobe.empty.boards.description')}
         </Typography>
-        <Button variant="contained" startIcon={<i className="tabler-plus" />} onClick={onCreateBoard}>
-          {t('tryOn.wardrobe.empty.boards.action')}
-        </Button>
       </Box>
     )
   }

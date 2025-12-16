@@ -19,6 +19,7 @@ interface OutfitStackProps {
   selectedOutfit?: Outfit | null
   onRemovePendingGarment?: (itemId: number) => void
   onRemoveOutfit?: () => void
+  isLoading?: boolean
 }
 
 const OutfitStack: React.FC<OutfitStackProps> = ({
@@ -28,7 +29,8 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
   pendingGarments = [],
   selectedOutfit = null,
   onRemovePendingGarment,
-  onRemoveOutfit
+  onRemoveOutfit,
+  isLoading = false
 }) => {
   const { t } = useTranslation()
 
@@ -179,6 +181,7 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
             {onRemoveOutfit && (
               <IconButton
                 onClick={onRemoveOutfit}
+                disabled={isLoading}
                 size='small'
                 sx={{
                   flexShrink: 0,
@@ -186,6 +189,10 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                   '&:hover': {
                     bgcolor: 'error.lighterOpacity',
                     color: 'error.main'
+                  },
+                  '&.Mui-disabled': {
+                    opacity: 0.5,
+                    cursor: 'not-allowed'
                   }
                 }}
                 aria-label={t('tryOn.outfitStack.removeOutfit')}
@@ -232,7 +239,7 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                 >
                   {outfitHistory.length + index}
                 </Box>
-                
+
                 {/* Image with badge below */}
                 {item.imageUrl && (
                   <Box
@@ -296,6 +303,7 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
               {onRemovePendingGarment && (
                 <IconButton
                   onClick={() => onRemovePendingGarment(item.id)}
+                  disabled={isLoading}
                   size='small'
                   sx={{
                     flexShrink: 0,
@@ -303,6 +311,10 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                     '&:hover': {
                       bgcolor: 'error.lighterOpacity',
                       color: 'error.main'
+                    },
+                    '&.Mui-disabled': {
+                      opacity: 0.5,
+                      cursor: 'not-allowed'
                     }
                   }}
                   aria-label={t('tryOn.outfitStack.removePendingItem')}

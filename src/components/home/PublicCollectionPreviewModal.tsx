@@ -15,6 +15,7 @@ import Divider from '@mui/material/Divider'
 import Skeleton from '@mui/material/Skeleton'
 import Button from '@mui/material/Button'
 import { useTranslation } from '@/@core/hooks/useTranslation'
+import { useAuth } from '@/@core/contexts/AuthContext'
 
 interface PublicOutfitItem {
   id: number
@@ -48,12 +49,20 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
   const router = useRouter()
   const params = useParams()
   const { t } = useTranslation()
-  
+  const { isAuthenticated } = useAuth()
+
   // Use the outfit data passed directly - no need for additional API call since items are already loaded
   const displayOutfit = outfit
   const isLoading = open && !displayOutfit
 
   const handleTryOn = () => {
+    // Check if user is logged in
+    if (!isAuthenticated) {
+      const lang = Array.isArray(params.lang) ? params.lang[0] : params.lang || 'en'
+      router.push(`/${lang}/login`)
+      return
+    }
+
     // Serialize all items to pass via URL params
     if (!displayOutfit?.items || displayOutfit.items.length === 0) {
       return
@@ -66,10 +75,10 @@ const PublicCollectionPreviewModal: React.FC<PublicCollectionPreviewModalProps> 
       color: item.color || '',
       displayOrder: item.displayOrder
     }))
-    
+
     const lang = Array.isArray(params.lang) ? params.lang[0] : params.lang || 'en'
     const itemsParam = encodeURIComponent(JSON.stringify(itemsData))
-    
+
     // Navigate to try-on page with all items data
     router.push(`/${lang}/try-on?publicItems=${itemsParam}`)
   }

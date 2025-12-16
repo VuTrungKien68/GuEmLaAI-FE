@@ -90,9 +90,9 @@ const OutfitsTab: React.FC<OutfitsTabProps> = ({
         <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
           {t('tryOn.wardrobe.empty.outfits.description')}
         </Typography>
-        <Button variant='contained' startIcon={<i className='tabler-plus' />} onClick={onCreateOutfit}>
+        {/* <Button variant='contained' startIcon={<i className='tabler-plus' />} onClick={onCreateOutfit}>
           {t('tryOn.wardrobe.empty.outfits.action')}
-        </Button>
+        </Button> */}
       </Box>
     )
   }

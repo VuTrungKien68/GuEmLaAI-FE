@@ -149,6 +149,7 @@ const TryOnComponent: React.FC = () => {
   const [showPublicCollectionWarning, setShowPublicCollectionWarning] = useState(false)
   const [pendingPublicCollection, setPendingPublicCollection] = useState<any>(null)
   const [showSaveOutfitPublicItemsWarning, setShowSaveOutfitPublicItemsWarning] = useState(false)
+  const [showExitWarning, setShowExitWarning] = useState(false)
 
   // Ref to track if public items have already been auto-loaded (only load once per page)
   const hasAutoLoadedPublicItemsRef = React.useRef(false)
@@ -336,7 +337,7 @@ const TryOnComponent: React.FC = () => {
   const handleAddModel = useCallback(() => {
     console.log('[TryOnComponent] "Add your model picture here" button clicked')
     console.log(' Model gallery - Total images:', modelImages.length)
-    
+
     if (modelImages.length === 0) {
       console.log('📸 Model gallery is EMPTY - opening StartScreen for upload')
       setShowStartScreen(true)
@@ -349,7 +350,7 @@ const TryOnComponent: React.FC = () => {
   const handleAddModelFromPanel = useCallback(() => {
     console.log('➕ [TryOnComponent] "Add" button inside Model Panel clicked')
     console.log('📸 Opening StartScreen for uploading new model')
-    
+
     setShowStartScreen(true)
   }, [])
 
@@ -429,7 +430,7 @@ const TryOnComponent: React.FC = () => {
         setSelectedModelIndex(defaultModel.id)
         setModelImageUrl(defaultModel.imageUrl)
         setModelFileName(defaultModel.fileName || extractFileNameFromUrl(defaultModel.imageUrl))
-        
+
         const poseImage: PoseImage = {
           url: defaultModel.imageUrl,
           fileName: defaultModel.fileName || extractFileNameFromUrl(defaultModel.imageUrl)
@@ -476,7 +477,7 @@ const TryOnComponent: React.FC = () => {
     try {
       const info = await historyService.getHistoryBoardImageInfo(historyId)
 
-      setAssociatedItems(info.itemsTemplate ?? [])
+      setAssociatedItems(info?.itemsTemplate ?? [])
       setCurrentHistoryBoardId(historyId)
       setModelImageUrl(previewUrl)
 
@@ -495,7 +496,7 @@ const TryOnComponent: React.FC = () => {
       }
 
       // Create outfit layers from associated items
-      const itemLayers: OutfitLayer[] = (info.itemsTemplate ?? []).map((item, index) => {
+      const itemLayers: OutfitLayer[] = (info?.itemsTemplate ?? []).map((item, index) => {
         const garmentInfo: TryOnWardrobeItem = {
           id: `item-${item.id}`,
           name: item.name || item.categoryCode,
@@ -504,7 +505,7 @@ const TryOnComponent: React.FC = () => {
 
         return {
           garment: garmentInfo,
-          poseImages: index === (info.itemsTemplate?.length ?? 1) - 1 ? { [POSE_INSTRUCTIONS[0]]: poseImage } : {}
+          poseImages: index === (info?.itemsTemplate?.length ?? 1) - 1 ? { [POSE_INSTRUCTIONS[0]]: poseImage } : {}
         }
       })
 
@@ -519,7 +520,7 @@ const TryOnComponent: React.FC = () => {
 
       setCurrentOutfitIndex(itemLayers.length)
       setCurrentPoseIndex(0)
-      
+
       // Debug: Log items displayed in outfit stack after selecting history image
       console.log(' [fetchAssociatedItems] Selected image from history - Outfit stack updated:')
       console.log('  Total layers:', itemLayers.length + 1)
@@ -534,7 +535,7 @@ const TryOnComponent: React.FC = () => {
           url: layer.garment?.url.substring(0, 100) + '...'
         })
       })
-      
+
       console.log(' modelFileName updated in state:', extractedFileName)
     } catch (err) {
       console.error('Failed to load associated items', err)
@@ -738,7 +739,7 @@ const TryOnComponent: React.FC = () => {
     // Convert public items to WardrobeItem format and add to outfit stack
     collection.items.forEach((publicItem: any) => {
       const colors: string[] = publicItem.color ? [publicItem.color] : []
-      
+
       const wardrobeItem: WardrobeCatalogItem = {
         id: publicItem.id,
         imageUrl: publicItem.imageUrl,
@@ -753,7 +754,7 @@ const TryOnComponent: React.FC = () => {
         itemColors: colors,
         size: ''
       }
-      
+
       handleItemSelect(wardrobeItem)
     })
   }, [handleItemSelect])
@@ -786,17 +787,17 @@ const TryOnComponent: React.FC = () => {
   // Auto-load public items from URL params - only on first redirect to page
   useEffect(() => {
     const publicItemsParam = searchParams?.get('publicItems')
-    
+
     // Only load if: public items param exists, model is loaded, and we haven't already loaded them
     if (publicItemsParam && modelImageUrl && !hasAutoLoadedPublicItemsRef.current) {
       hasAutoLoadedPublicItemsRef.current = true
-      
+
       try {
         const itemsData = JSON.parse(decodeURIComponent(publicItemsParam))
         const itemsArray = Array.isArray(itemsData) ? itemsData : [itemsData]
-        
+
         console.log('[TryOnComponent] Auto-loading', itemsArray.length, 'public items (first time only)')
-        
+
         // Add each item to pending garments
         itemsArray.forEach((itemData: any) => {
           const publicItem: WardrobeCatalogItem = {
@@ -813,7 +814,7 @@ const TryOnComponent: React.FC = () => {
             itemColors: itemData.color ? [itemData.color] : [],
             size: ''
           }
-          
+
           // Call handleItemSelect to add the item
           handleItemSelect(publicItem)
         })
@@ -880,7 +881,7 @@ const TryOnComponent: React.FC = () => {
       const allFileNames = [modelFileName, ...garmentFileNames]
 
       const outfitStackItemFilenames: string[] = []
-      
+
       for (let i = 1; i <= currentOutfitIndex; i++) {
         const layer = outfitHistory[i]
         if (layer?.garment?.url) {
@@ -890,7 +891,7 @@ const TryOnComponent: React.FC = () => {
           }
         }
       }
-      
+
       if (selectedOutfit) {
         const outfitFileName = extractFileNameFromUrl(selectedOutfit.imageUrl || '')
         if (outfitFileName) {
@@ -1008,7 +1009,7 @@ const TryOnComponent: React.FC = () => {
       setPendingGarments([])
       setSelectedOutfit(null)
       setError(null)
-      
+
       // Show success message
       showSuccessToast(
         selectedOutfit
@@ -1091,7 +1092,7 @@ const TryOnComponent: React.FC = () => {
     console.log(' [handleConfirmDelete] Starting delete process')
     console.log('  pendingDeleteModel:', pendingDeleteModel)
     console.log('  modelImageUrl:', modelImageUrl)
-    
+
     if (!pendingDeleteModel?.fileName) {
       console.log('⚠️ [handleConfirmDelete] No fileName found, aborting')
       setShowDeleteWarning(false)
@@ -1120,7 +1121,7 @@ const TryOnComponent: React.FC = () => {
       console.log('  displayedFileName:', displayedFileName)
       console.log('  deletedFileName:', deletedFileName)
       console.log('  Are they equal?', displayedFileName === deletedFileName)
-      
+
       if (displayedFileName && deletedFileName && displayedFileName === deletedFileName) {
         console.log(' Deleted model is currently displayed - clearing canvas display')
         setModelImageUrl(null)
@@ -1272,7 +1273,7 @@ const TryOnComponent: React.FC = () => {
         })
 
         console.log(' Pose variation complete for:', poseInstruction)
-        
+
         // Show success message
         showSuccessToast(t('tryOn.poseGeneratedSuccessfully') || 'Pose generated successfully!')
       } catch (err) {
@@ -1314,7 +1315,7 @@ const TryOnComponent: React.FC = () => {
     // Validation: Check if outfit contains only public items
     const garmentLayers = activeOutfitLayers.slice(1).filter(layer => layer.garment !== null)
     const allItemsArePublic = garmentLayers.length > 0 && garmentLayers.every(layer => layer.garment?.isPublic === true)
-    
+
     if (allItemsArePublic) {
       showErrorToast(t('tryOn.errors.cannotSaveOnlyPublicItems') || 'Cannot save outfit with only public collection items. Please add items from your wardrobe.')
       return
@@ -1322,7 +1323,7 @@ const TryOnComponent: React.FC = () => {
 
     // Check if outfit contains any public items (but not all)
     const hasPublicItems = garmentLayers.some(layer => layer.garment?.isPublic === true)
-    
+
     if (hasPublicItems) {
       setShowSaveOutfitPublicItemsWarning(true)
       return
@@ -1395,6 +1396,31 @@ const TryOnComponent: React.FC = () => {
   const handleCancelSaveWithPublicItems = useCallback(() => {
     setShowSaveOutfitPublicItemsWarning(false)
   }, [])
+
+  // Exit warning handlers
+  const handleConfirmExit = useCallback(() => {
+    setShowExitWarning(false)
+    setIsLoading(false)
+    window.location.href = '/'
+  }, [])
+
+  const handleCancelExit = useCallback(() => {
+    setShowExitWarning(false)
+  }, [])
+
+  // Warn user before leaving page during generation
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isLoading) {
+        e.preventDefault()
+        e.returnValue = ''
+        return ''
+      }
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [isLoading])
 
   return (
     <Box component='main' sx={{ bgcolor: 'background.default', color: 'text.primary', height: '100%' }}>
@@ -1675,6 +1701,7 @@ const TryOnComponent: React.FC = () => {
                       selectedOutfit={selectedOutfit}
                       onRemovePendingGarment={handleRemovePendingGarment}
                       onRemoveOutfit={() => setSelectedOutfit(null)}
+                      isLoading={isLoading}
                     />
                     {/* Mobile Pose Gallery */}
                     {generatedPoseImages.length > 0 && (
@@ -1718,6 +1745,7 @@ const TryOnComponent: React.FC = () => {
                     showUploadButton={true}
                     compactMode={true}
                     selectedItems={pendingGarments}
+                    isLoading={isLoading}
                   />
                 )}
               </Box>
@@ -1794,6 +1822,7 @@ const TryOnComponent: React.FC = () => {
                           selectedOutfit={selectedOutfit}
                           onRemovePendingGarment={handleRemovePendingGarment}
                           onRemoveOutfit={() => setSelectedOutfit(null)}
+                          isLoading={isLoading}
                         />
                       </Box>
                     </Box>
@@ -1874,6 +1903,7 @@ const TryOnComponent: React.FC = () => {
                         showUploadButton={true}
                         compactMode={true}
                         selectedItems={pendingGarments}
+                        isLoading={isLoading}
                       />
                     </Box>
                   </Box>
@@ -2208,6 +2238,27 @@ const TryOnComponent: React.FC = () => {
           </Button>
           <Button onClick={handleConfirmSaveWithPublicItems} variant='contained' color='primary'>
             {t('tryOn.saveOutfitPublicItemsWarning.confirm') || 'Continue Saving'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Exit Warning Modal */}
+      <Dialog open={showExitWarning} onClose={handleCancelExit} maxWidth='xs' fullWidth>
+        <DialogTitle component='div' sx={{ pb: 1 }}>
+          {t('tryOn.exitWarning.title') || 'Image Generation in Progress'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant='body2' color='text.secondary'>
+            {t('tryOn.exitWarning.message') ||
+              'Image generation is currently in progress. Leaving this page will cancel the generation. Are you sure you want to leave?'}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelExit} color='inherit'>
+            {t('common.cancel') || 'Cancel'}
+          </Button>
+          <Button onClick={handleConfirmExit} variant='contained' color='error'>
+            {t('tryOn.exitWarning.confirm') || 'Leave Page'}
           </Button>
         </DialogActions>
       </Dialog>

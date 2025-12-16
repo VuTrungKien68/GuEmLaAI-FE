@@ -51,6 +51,7 @@ interface WardrobeTabsContentProps {
   compactMode?: boolean
   selectedItems?: WardrobeItem[]
   defaultTab?: 0 | 1
+  isLoading?: boolean
 }
 
 export default function WardrobeTabsContent({
@@ -61,7 +62,8 @@ export default function WardrobeTabsContent({
   showUploadButton = false,
   compactMode = false,
   selectedItems = [],
-  defaultTab = 0
+  defaultTab = 0,
+  isLoading = false
 }: WardrobeTabsContentProps) {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<0 | 1>(defaultTab)
@@ -110,7 +112,7 @@ export default function WardrobeTabsContent({
         ...(category && { category }),
         ...(search && { searchQuery: search })
       }
-      
+
       const response = await wardrobeService.getUserItems(Number(userId), page, pageSize, filters)
 
       if (response?.data) {
@@ -224,7 +226,12 @@ export default function WardrobeTabsContent({
               <InputLabel>{t('tryOn.wardrobe.categories.name') || 'Category'}</InputLabel>
               <Select
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => {
+                  const newCategory = e.target.value
+                  setSelectedCategory(newCategory)
+                  setItemsPage(1)
+                  fetchItems(1, newCategory, searchQuery)
+                }}
                 label={t('tryOn.wardrobe.categories.name') || 'Category'}
               >
                 <MenuItem value=''>{t('tryOn.wardrobe.categories.all') || 'All Categories'}</MenuItem>
@@ -286,20 +293,26 @@ export default function WardrobeTabsContent({
                           return (
                             <Box
                               key={item.id}
-                              onClick={() => onItemSelect?.(item)}
+                              onClick={() => {
+                                if (!isLoading) {
+                                  onItemSelect?.(item)
+                                }
+                              }}
                               sx={{
                                 display: 'flex',
                                 gap: 2,
                                 alignItems: 'center',
-                                cursor: 'pointer',
+                                cursor: isLoading ? 'not-allowed' : 'pointer',
                                 border: '1px solid',
                                 borderColor: isSelected ? 'primary.main' : 'divider',
                                 bgcolor: isSelected ? 'primary.lighterOpacity' : 'background.paper',
                                 borderRadius: 2,
                                 p: 1.5,
+                                opacity: isLoading ? 0.6 : 1,
+                                pointerEvents: isLoading ? 'none' : 'auto',
                                 '&:hover': {
-                                  boxShadow: 3,
-                                  borderColor: 'primary.main'
+                                  boxShadow: isLoading ? 'none' : 3,
+                                  borderColor: isLoading ? 'divider' : 'primary.main'
                                 }
                               }}
                             >
@@ -350,17 +363,23 @@ export default function WardrobeTabsContent({
                         {publicOutfits.map(outfit => (
                           <Box
                             key={outfit.id}
-                            onClick={() => onPublicCollectionSelect?.(outfit)}
+                            onClick={() => {
+                              if (!isLoading) {
+                                onPublicCollectionSelect?.(outfit)
+                              }
+                            }}
                             sx={{
                               borderRadius: 2,
                               overflow: 'hidden',
                               bgcolor: 'background.paper',
                               boxShadow: 2,
-                              cursor: 'pointer',
+                              cursor: isLoading ? 'not-allowed' : 'pointer',
                               transition: 'all 0.3s ease-in-out',
+                              opacity: isLoading ? 0.6 : 1,
+                              pointerEvents: isLoading ? 'none' : 'auto',
                               '&:hover': {
-                                boxShadow: 4,
-                                transform: 'scale(1.02)'
+                                boxShadow: isLoading ? 2 : 4,
+                                transform: isLoading ? 'scale(1)' : 'scale(1.02)'
                               }
                             }}
                           >

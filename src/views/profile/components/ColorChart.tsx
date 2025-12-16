@@ -10,11 +10,26 @@ import { useTheme } from '@mui/material/styles'
 import type { ApexOptions } from 'apexcharts'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import type { ColorData } from '@/types/wardrobe.type'
+import itemData from '../../../../public/item.json'
 
 const AppReactApexCharts = dynamic(() => import('@/libs/styles/AppReactApexCharts'), { ssr: false })
 
 interface ColorChartProps {
   data: ColorData[]
+}
+
+// Helper function to get human-readable color name from color code
+const getColorDisplayName = (colorName: string, lang: string = 'en'): string => {
+  // Find matching color in item.json
+  const found = itemData.colors.find((color: any) => color.name.toLowerCase() === colorName.toLowerCase())
+
+  if (found) {
+    // Return Vietnamese name if language is 'vi', otherwise return English name
+    return lang === 'vi' ? (found.name_vn || found.name) : found.name
+  }
+
+  // Fallback to the original name if not found
+  return colorName
 }
 
 const ColorChart: React.FC<ColorChartProps> = ({ data }) => {
@@ -56,6 +71,7 @@ const ColorChart: React.FC<ColorChartProps> = ({ data }) => {
 
   const chartColors = data.map(d => {
     const colorKey = d.color.toLowerCase().replace(/\s+/g, '_')
+
     return colorMap[colorKey] || '#999999'
   })
 
@@ -65,6 +81,7 @@ const ColorChart: React.FC<ColorChartProps> = ({ data }) => {
     const r = (rgb >> 16) & 0xff
     const g = (rgb >> 8) & 0xff
     const b = (rgb >> 0) & 0xff
+
     return (r * 299 + g * 587 + b * 114) / 1000
   }
 
@@ -80,7 +97,7 @@ const ColorChart: React.FC<ColorChartProps> = ({ data }) => {
     },
     colors: chartColors,
     dataLabels: { enabled: false },
-    labels: data.map(d => d.color),
+    labels: data.map(d => getColorDisplayName(d.color, lang)),
     legend: {
       position: 'bottom',
       labels: {
@@ -126,8 +143,9 @@ const ColorChart: React.FC<ColorChartProps> = ({ data }) => {
       custom: ({ seriesIndex }) => {
         const backgroundColor = chartColors[seriesIndex] || '#999999'
         const textColor = getLuminance(backgroundColor) > 155 ? '#000000' : '#FFFFFF'
-        const colorName = data[seriesIndex]?.color || ''
+        const colorName = getColorDisplayName(data[seriesIndex]?.color || '', lang)
         const count = data[seriesIndex]?.count || 0
+
         return `<div style="background-color: ${backgroundColor}; color: ${textColor}; font-family: ${theme.typography.fontFamily}; font-size: 12px; padding: 8px; border-radius: 4px;"><strong>${colorName}</strong><br/>${count} items</div>`
       }
     }

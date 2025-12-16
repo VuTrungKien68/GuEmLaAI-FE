@@ -19,27 +19,27 @@ export interface IMenu extends IBaseMenu {
 
 const Admin: IMenu[] = [
   {
-    label: 'Dashboard',
+    label: 'sidebar.dashboard',
     icon: 'tabler-layout-dashboard',
     routerLink: 'admin'
   },
   {
-    label: 'User Management',
+    label: 'sidebar.userManagement',
     icon: 'tabler-users',
     routerLink: 'admin/user-management'
   },
   {
-    label: 'Public Collection',
+    label: 'sidebar.publicCollection',
     icon: 'tabler-sparkles',
     routerLink: 'admin/public-collection'
   },
   {
-    label: 'HTTP Logging',
+    label: 'sidebar.httpLogging',
     icon: 'tabler-chart-line',
     routerLink: 'admin/http-logging'
   },
   {
-    label: 'Global Notifications',
+    label: 'sidebar.globalNotifications',
     icon: 'tabler-bell',
     routerLink: 'admin/global-notifications'
   }
@@ -47,37 +47,37 @@ const Admin: IMenu[] = [
 
 const User: IMenu[] = [
   {
-    label: 'Home',
+    label: 'sidebar.home',
     icon: 'tabler-play',
     routerLink: 'home'
   },
   {
-    label: 'Try-On',
+    label: 'sidebar.tryOn',
     icon: 'tabler-hanger',
     routerLink: 'try-on'
   },
   {
-    label: 'Outfit Suggest',
+    label: 'sidebar.outfitSuggest',
     icon: 'tabler-sparkles',
     routerLink: 'outfit-suggest'
   },
   {
-    label: 'Wardrobe',
+    label: 'sidebar.wardrobe',
     icon: 'tabler-shirt',
     routerLink: 'wardrobe'
   },
   {
-    label: 'Calendar',
+    label: 'sidebar.calendar',
     icon: 'tabler-calendar',
     routerLink: 'calendar'
   },
   {
-    label: 'Referral',
+    label: 'sidebar.referral',
     icon: 'tabler-gift',
     routerLink: 'referral'
   }
   // {
-  //   label: 'FAQ',
+  //   label: 'sidebar.faq',
   //   icon: 'tabler-question-circle',
   //   routerLink: 'faq'
   // }

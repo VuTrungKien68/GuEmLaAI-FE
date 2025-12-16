@@ -10,11 +10,35 @@ import { useTheme } from '@mui/material/styles'
 import type { ApexOptions } from 'apexcharts'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import type { CategoryData } from '@/types/wardrobe.type'
+import itemData from '../../../../public/item.json'
 
 const AppReactApexCharts = dynamic(() => import('@/libs/styles/AppReactApexCharts'), { ssr: false })
 
 interface CategoryChartProps {
   data: CategoryData[]
+}
+
+// Helper function to get human-readable category name from category code
+const getCategoryDisplayName = (categoryCode: string, lang: string = 'en'): string => {
+  // Check if categoryCode is "Miscellaneous" or other non-code values
+  if (categoryCode === 'Miscellaneous' || categoryCode === 'Unknown') {
+    return categoryCode
+  }
+
+  // Search through item.json categories for matching category_code
+  for (const items of Object.values(itemData.category)) {
+    if (Array.isArray(items)) {
+      const found = items.find((item: any) => item.category_code === categoryCode)
+
+      if (found) {
+        // Return Vietnamese name if language is 'vi', otherwise return English name
+        return lang === 'vi' ? (found.name_vn || found.name) : found.name
+      }
+    }
+  }
+
+  // Fallback to the original code if not found
+  return categoryCode
 }
 
 const CategoryChart: React.FC<CategoryChartProps> = ({ data }) => {
@@ -44,7 +68,7 @@ const CategoryChart: React.FC<CategoryChartProps> = ({ data }) => {
       'var(--mui-palette-info-light)'
     ],
     dataLabels: { enabled: false },
-    labels: data.map(d => d.category),
+    labels: data.map(d => getCategoryDisplayName(d.category, lang)),
     legend: {
       position: 'bottom',
       labels: {

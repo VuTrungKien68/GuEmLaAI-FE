@@ -178,16 +178,40 @@ class WardrobeService {
   }
 
   /**
-   * Get user's outfits with pagination
+   * Get user's outfits with pagination and optional filters
    */
   async getUserOutfits(
     userId: number,
     pageNumber: number = 1,
-    pageSize: number = 12
+    pageSize: number = 12,
+    filters?: {
+      searchQuery?: string
+      isFavorite?: boolean
+      isPublic?: boolean
+    }
   ): Promise<PaginatedResponse<Outfit>> {
-    const response = await ClientApi.get<PaginatedResponse<Outfit>>(
-      `/Outfit/${userId}/outfits?pageNumber=${pageNumber}&pageSize=${pageSize}`
-    )
+    // Build query parameters
+    const queryParams = new URLSearchParams()
+    queryParams.append('pageNumber', pageNumber.toString())
+    queryParams.append('pageSize', pageSize.toString())
+
+    // Add optional filters if provided
+    if (filters) {
+      if (filters.searchQuery) {
+        queryParams.append('searchQuery', filters.searchQuery)
+      }
+      if (filters.isFavorite !== undefined) {
+        queryParams.append('isFavorite', filters.isFavorite.toString())
+      }
+      if (filters.isPublic !== undefined) {
+        queryParams.append('isPublic', filters.isPublic.toString())
+      }
+    }
+
+    const queryString = queryParams.toString()
+    const fullUrl = `/Outfit/${userId}/outfits?${queryString}`
+
+    const response = await ClientApi.get<PaginatedResponse<Outfit>>(fullUrl)
 
     return response.getRaw().data
   }

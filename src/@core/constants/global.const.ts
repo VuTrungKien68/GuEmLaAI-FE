@@ -69,6 +69,7 @@ export const PUBLIC_ROUTES = [
   '/login',
   '/register',
   '/forgot-password',
+  '/reset-password',
   '/home',
   '/auth/session',
   '/api/auth/callback/*',

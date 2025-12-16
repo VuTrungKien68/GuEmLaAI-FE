@@ -142,6 +142,31 @@
       "errorGoogle": "Google sign up failed",
       "errorGoogleNotAvailable": "Google sign up feature is under development"
     },
+    "forgotPassword": {
+      "title": "Forgot password",
+      "subtitle": "Enter your email to receive a reset link",
+      "submit": "Send reset link",
+      "submitting": "Sending...",
+      "success": "If your email exists, the reset email has been sent.",
+      "error": "Unable to process your request. Please try again.",
+      "backToLoginPrefix": "Remembered your password?",
+      "backToLogin": "Back to login"
+    },
+    "resetPassword": {
+      "title": "Reset password",
+      "subtitle": "Set a new password for your account",
+      "newPassword": "New password",
+      "newPasswordPlaceholder": "Enter new password",
+      "confirmPassword": "Confirm new password",
+      "confirmPasswordPlaceholder": "Re-enter new password",
+      "submit": "Reset password",
+      "submitting": "Resetting...",
+      "success": "Password reset successfully",
+      "successRedirect": "Password reset successfully. Redirecting in {seconds}s...",
+      "error": "Unable to reset password. Please try again.",
+      "invalidLink": "Invalid or missing reset link.",
+      "backToLogin": "Return to Login"
+    },
     "validation": {
       "emailRequired": "Please enter email",
       "emailInvalid": "Invalid email format",

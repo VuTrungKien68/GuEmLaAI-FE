@@ -290,12 +290,7 @@ const LoginV1 = () => {
               />
               <div className='flex justify-between items-center gap-x-3 gap-y-1 flex-wrap'>
                 <div></div>
-                <Typography
-                  className='text-end'
-                  color='primary.main'
-                  component={Link}
-                  href={getLocalizedUrl('/pages/auth/forgot-password-v1', locale as Locale)}
-                >
+                <Typography className='text-end' color='primary.main' component={Link} href={getLocalizedUrl('/forgot-password', locale as Locale)}>
                   {t('auth.login.forgotPassword')}
                 </Typography>
               </div>

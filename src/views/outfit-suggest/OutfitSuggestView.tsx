@@ -102,6 +102,43 @@ const OutfitSuggestView = () => {
   const { tasks, handleSend, handleRegenerate, clearTasks } = suggest;
   const displayedTasks = selectedHistoryTask ? [selectedHistoryTask] : tasks;
 
+  const handleDeleteHistoryEntry = useCallback(
+    async (entry: HistoryEntry) => {
+      const targetId = entry.historyId ?? entry.id;
+      const isPersisted = Boolean(entry.createdAt || entry.historyId);
+
+      if (!isPersisted || targetId === undefined || targetId === null) {
+        return;
+      }
+
+      try {
+        await outfitSuggestService.deleteHistory(targetId);
+        setHistoryEntries((prev) => prev.filter((h) => h.id !== Number(targetId)));
+
+        if (selectedHistoryTask?.id === targetId.toString()) {
+          setSelectedHistoryTask(null);
+          clearTasks();
+        }
+      } catch (err: any) {
+        console.error("Failed to delete history entry:", err);
+        showErrorToast(err?.message || "Failed to delete history");
+      }
+    },
+    [selectedHistoryTask, clearTasks]
+  );
+
+  const handleClearHistory = useCallback(async () => {
+    try {
+      await outfitSuggestService.clearHistory();
+      setHistoryEntries([]);
+      setSelectedHistoryTask(null);
+      clearTasks();
+    } catch (err: any) {
+      console.error("Failed to clear history:", err);
+      showErrorToast(err?.message || "Failed to clear history");
+    }
+  }, [clearTasks]);
+
   const ensureToken = useCallback(() => {
     const token = getAccessToken();
     if (!token) {
@@ -431,7 +468,8 @@ const OutfitSuggestView = () => {
             outfitItemCategories: h.outfitItemCategories,
             createdAt: h.createdAt,
           }))}
-          onClear={handleStartNewChat}
+          onClear={handleClearHistory}
+          onDelete={handleDeleteHistoryEntry}
           onSelect={handleSelectHistoryEntry}
           isOpen={isHistoryOpen}
           onToggle={() => setIsHistoryOpen((prev) => !prev)}

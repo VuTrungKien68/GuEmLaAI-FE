@@ -1,6 +1,5 @@
 'use client'
 
-import { showErrorToast, showSuccessToast } from '@/services/toast.service'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Alert from '@mui/material/Alert'
@@ -24,6 +23,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { AnimatePresence, motion } from 'framer-motion'
 import introJs from 'intro.js'
+import { showErrorToast, showSuccessToast } from '@/services/toast.service'
 import type { Outfit, WardrobeItem as WardrobeCatalogItem } from '@/types/wardrobe.type'
 import { workshopService } from '@/services/workshop.service'
 import type { ModelUserResponse } from '@/services/user.types'
@@ -185,8 +185,10 @@ const TryOnComponent: React.FC = () => {
 
     return modelUserData.modelPictureUrls.map((url, index) => {
       const fileName = extractFileNameFromUrl(url)
+
       // Mark as default if filename matches defaultModelPictureUrl
       const isDefault = fileName === modelUserData.defaultModelPictureUrl
+
       return {
         id: index,
         imageUrl: url,
@@ -390,7 +392,8 @@ const TryOnComponent: React.FC = () => {
     [fetchModelUserData]
   )
 
-  const shouldShowTryOnCanvas = true
+  //const shouldShowTryOnCanvas = true
+  
 
   useEffect(() => {
     if (isAuthenticated && isLoadingModelUser) {
@@ -425,16 +428,22 @@ const TryOnComponent: React.FC = () => {
   useEffect(() => {
     if (modelUserData && !modelImageUrl && modelImages.length > 0) {
       const defaultModel = modelImages.find(model => model.isDefault)
+
       if (defaultModel) {
+
         console.log('🎯 [TryOnComponent] Auto-loading default model:', defaultModel)
+
         setSelectedModelIndex(defaultModel.id)
+        
         setModelImageUrl(defaultModel.imageUrl)
+        
         setModelFileName(defaultModel.fileName || extractFileNameFromUrl(defaultModel.imageUrl))
 
         const poseImage: PoseImage = {
           url: defaultModel.imageUrl,
           fileName: defaultModel.fileName || extractFileNameFromUrl(defaultModel.imageUrl)
         }
+
         setOutfitHistory([{ garment: null, poseImages: { [POSE_INSTRUCTIONS[0]]: poseImage } }])
         setCurrentOutfitIndex(0)
         setCurrentPoseIndex(0)
@@ -461,6 +470,7 @@ const TryOnComponent: React.FC = () => {
       setPoseImageFileNames([])
       void fetchAssociatedItems(pendingHistorySelection.id, pendingHistorySelection.url)
     }
+
     setShowHistorySelectionWarning(false)
     setPendingHistorySelection(null)
   }, [pendingHistorySelection])
@@ -693,6 +703,7 @@ const TryOnComponent: React.FC = () => {
         }
 
         const totalIfAdded = outfitHistory.length + prev.length + 1
+
         if (totalIfAdded > MAX_OUTFIT_STACK_LAYERS || prev.length >= MAX_PENDING_GARMENTS) {
           return prev
         }
@@ -884,8 +895,10 @@ const TryOnComponent: React.FC = () => {
 
       for (let i = 1; i <= currentOutfitIndex; i++) {
         const layer = outfitHistory[i]
+
         if (layer?.garment?.url) {
           const fileName = extractFileNameFromUrl(layer.garment.url)
+
           if (fileName) {
             outfitStackItemFilenames.push(fileName)
           }
@@ -894,12 +907,14 @@ const TryOnComponent: React.FC = () => {
 
       if (selectedOutfit) {
         const outfitFileName = extractFileNameFromUrl(selectedOutfit.imageUrl || '')
+
         if (outfitFileName) {
           outfitStackItemFilenames.push(outfitFileName)
         }
       } else {
         pendingGarments.forEach(item => {
           const itemFileName = extractFileNameFromUrl(item.imageUrl || '')
+
           if (itemFileName) {
             outfitStackItemFilenames.push(itemFileName)
           }
@@ -916,10 +931,13 @@ const TryOnComponent: React.FC = () => {
       console.log('  clothingItemIdsPayload:', clothingItemIdsPayload)
       console.log('  outfitStackItemFilenames:', outfitStackItemFilenames)
       console.log('  outfitHistory layers (excluding base):')
+
       for (let i = 1; i <= currentOutfitIndex; i++) {
         const layer = outfitHistory[i]
+
         console.log(`    Layer ${i}: ${layer?.garment?.name || 'Unknown'} - URL: ${layer?.garment?.url?.substring(0, 80)}...`)
       }
+
       if (clothingItemIdsPayload) {
         console.log('  clothingItemIdsPayload.length:', clothingItemIdsPayload.length)
         console.log(
@@ -994,15 +1012,20 @@ const TryOnComponent: React.FC = () => {
       setOutfitHistory(prev => {
         const trimmed = prev.slice(0, currentOutfitIndex + 1)
         const updated = [...trimmed, ...newLayers]
+
+
         // Limit outfit stack to max 8 layers
         if (updated.length > MAX_OUTFIT_STACK_LAYERS) {
           return updated.slice(0, MAX_OUTFIT_STACK_LAYERS)
         }
+
         return updated
       })
 
       setCurrentOutfitIndex(prev => {
         const newIndex = prev + (selectedOutfit ? 1 : pendingGarments.length)
+
+
         // Ensure current index doesn't exceed max layers - 1
         return Math.min(newIndex, MAX_OUTFIT_STACK_LAYERS - 1)
       })
@@ -1111,6 +1134,7 @@ const TryOnComponent: React.FC = () => {
       const extractFilenameFromUrl = (url: string): string => {
         // Extract filename from URL: https://example.com/path/filename.jpg?signature=...
         const match = url.match(/\/([^/?]+\.[^/?]+)(?:\?|$)/)
+
         return match ? match[1] : ''
       }
 
@@ -1340,6 +1364,7 @@ const TryOnComponent: React.FC = () => {
         .slice(1)
         .map(layer => {
           if (!layer.garment) return null
+
           // Only include non-public items
           if (layer.garment.isPublic === true) return null
           const numericId = parseInt(layer.garment.id.split('-').pop() || '', 10)
@@ -1382,6 +1407,7 @@ const TryOnComponent: React.FC = () => {
       setError(null)
     } catch (err) {
       const errorMessage = getFriendlyErrorMessage(err, t('tryOn.errors.saveOutfitFailed') || 'Failed to save outfit')
+
       showErrorToast(errorMessage)
     } finally {
       setIsSavingOutfit(false)
@@ -1775,8 +1801,8 @@ const TryOnComponent: React.FC = () => {
                     {/* Outfit Stack */}
                     <Box
                       sx={{
-                        flex: generatedPoseImages.length > 0 ? 'none' : 1,
-                        maxHeight: generatedPoseImages.length > 0 ? '50%' : '100%',
+                        flex: generatedPoseImages.length > 0 ? 'none' : 2,
+                        maxHeight: generatedPoseImages.length > 0 ? '75%' : '100%',
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden'
@@ -2011,6 +2037,7 @@ const TryOnComponent: React.FC = () => {
                   value={selectedSeasons}
                   onChange={e => {
                     const value = e.target.value as string[]
+
                     setSelectedSeasons(value)
                   }}
                   renderValue={selected => (

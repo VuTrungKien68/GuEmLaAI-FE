@@ -9,6 +9,7 @@ import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import Collapse from '@mui/material/Collapse'
+import Skeleton from '@mui/material/Skeleton'
 import { AnimatePresence, motion } from 'framer-motion'
 import React, { useState, useCallback, useEffect } from 'react'
 import { useTranslation } from '@/@core/hooks/useTranslation'
@@ -83,11 +84,20 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   const isDark = theme.palette.mode === 'dark'
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false)
   const [isModelPanelOpen, setIsModelPanelOpen] = useState(showModelPanel)
+  const [loadedModelImages, setLoadedModelImages] = useState<Set<number>>(new Set())
+  const [isMainImageLoaded, setIsMainImageLoaded] = useState(false)
 
   // Sync external showModelPanel prop with internal state
   useEffect(() => {
     setIsModelPanelOpen(showModelPanel)
   }, [showModelPanel])
+
+  // Reset main image loaded state when URL changes
+  useEffect(() => {
+    if (displayImageUrl) {
+      setIsMainImageLoaded(false)
+    }
+  }, [displayImageUrl])
 
   // Notify parent when panel state changes
   const handleModelPanelToggle = useCallback((newState: boolean) => {
@@ -239,7 +249,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               backdropFilter: 'blur(8px)',
               border: '1px solid',
               borderColor: 'divider',
-              p: 1.25,
+              p: 1.5,
               '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' },
               '&.Mui-disabled': {
                 opacity: 0.5,
@@ -248,7 +258,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
             }}
             title={t('tryOn.canvas.startOver')}
           >
-            <RotateCcwIcon style={{ width: 22, height: 22 }} />
+            <RotateCcwIcon style={{ width: 24, height: 24 }} />
           </IconButton>
 
           {onOpenHistory && (
@@ -260,7 +270,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 backdropFilter: 'blur(8px)',
                 border: '1px solid',
                 borderColor: 'divider',
-                p: 1.25,
+                p: 1.5,
                 '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' },
                 '&.Mui-disabled': {
                   opacity: 0.5,
@@ -270,8 +280,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               title={t('tryOn.canvas.history') || 'History'}
             >
               <svg
-                width='22'
-                height='22'
+                width='24'
+                height='24'
                 viewBox='0 0 24 24'
                 fill='none'
                 stroke='currentColor'
@@ -294,7 +304,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 backdropFilter: 'blur(8px)',
                 border: '1px solid',
                 borderColor: 'divider',
-                p: 1.25,
+                p: 1.5,
                 '&:hover': { bgcolor: isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)' },
                 '&.Mui-disabled': {
                   opacity: 0.5,
@@ -304,8 +314,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               title={t('tryOn.canvas.share') || 'Share'}
             >
               <svg
-                width='22'
-                height='22'
+                width='24'
+                height='24'
                 viewBox='0 0 24 24'
                 fill='none'
                 stroke='currentColor'
@@ -330,11 +340,11 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               borderColor: 'divider',
               color: isModelPanelOpen ? 'white' : 'text.primary',
               fontWeight: 600,
-              fontSize: '0.875rem',
+              fontSize: '0.9375rem',
               textTransform: 'none',
               minWidth: 'auto',
-              px: 2,
-              py: 1,
+              px: 2.5,
+              py: 1.25,
               '&:hover': {
                 bgcolor: isModelPanelOpen ? 'primary.dark' : isDark ? 'rgba(50,50,60,0.9)' : 'rgba(240,240,240,0.95)',
                 borderColor: 'divider'
@@ -411,14 +421,33 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                             }
                           }}
                         >
+                          {!loadedModelImages.has(model.id) && (
+                            <Skeleton
+                              variant='rectangular'
+                              width='100%'
+                              height='100%'
+                              animation='wave'
+                              sx={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                bgcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'
+                              }}
+                            />
+                          )}
                           <Box
                             component='img'
                             src={model.imageUrl}
                             alt={`Model ${model.id}`}
+                            onLoad={() => {
+                              setLoadedModelImages(prev => new Set(prev).add(model.id))
+                            }}
                             sx={{
                               width: '100%',
                               height: '100%',
-                              objectFit: 'cover'
+                              objectFit: 'cover',
+                              opacity: loadedModelImages.has(model.id) ? 1 : 0,
+                              transition: 'opacity 0.3s ease'
                             }}
                           />
                           {/* Delete icon - top left */}
@@ -502,13 +531,14 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                   disabled={isLoading}
                   variant='outlined'
                   fullWidth
-                  startIcon={<span style={{ fontSize: '1.25rem' }}>+</span>}
+                  startIcon={<span style={{ fontSize: '1.5rem' }}>+</span>}
                   sx={{
                     borderRadius: 1,
                     borderStyle: 'dashed',
                     borderColor: 'primary.main',
                     color: 'primary.main',
                     fontWeight: 600,
+                    py: 1.25,
                     mb: 2,
                     '&:hover': {
                       bgcolor: 'primary.lighterOpacity',
@@ -576,21 +606,48 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
       >
         {displayImageUrl ? (
           <Box
-            id='intro-result-image'
-            component='img'
-            key={displayImageUrl}
-            src={displayImageUrl}
-            alt={t('tryOn.canvas.result')}
             sx={{
-              maxHeight: { xs: '100%', md: '85vh' },
-              maxWidth: { xs: '100%', md: '100%' },
-              width: 'auto',
-              height: 'auto',
-              borderRadius: { xs: 0, md: 2 },
-              objectFit: 'contain',
-              transition: 'opacity 0.3s ease'
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '100%',
+              height: '100%'
             }}
-          />
+          >
+            {!isMainImageLoaded && (
+              <Skeleton
+                variant='rectangular'
+                animation='wave'
+                sx={{
+                  position: 'absolute',
+                  aspectRatio: '768 / 1376',
+                  width: { xs: '100%', sm: '80%', md: '70%' },
+                  maxHeight: { xs: '100%', md: '85vh' },
+                  borderRadius: { xs: 0, md: 2 },
+                  bgcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'
+                }}
+              />
+            )}
+            <Box
+              id='intro-result-image'
+              component='img'
+              key={displayImageUrl}
+              src={displayImageUrl}
+              alt={t('tryOn.canvas.result')}
+              onLoad={() => setIsMainImageLoaded(true)}
+              sx={{
+                maxHeight: { xs: '100%', md: '85vh' },
+                maxWidth: { xs: '100%', md: '100%' },
+                width: 'auto',
+                height: 'auto',
+                borderRadius: { xs: 0, md: 2 },
+                objectFit: 'contain',
+                opacity: isMainImageLoaded ? 1 : 0,
+                transition: 'opacity 0.3s ease'
+              }}
+            />
+          </Box>
         ) : (
           <Box
             id='intro-add-model-placeholder'

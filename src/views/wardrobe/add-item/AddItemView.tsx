@@ -794,7 +794,7 @@ const AddItemView: React.FC = () => {
                   disabled={segmentation.isAIProcessing}
                   startIcon={<i className='tabler-sparkles' />}
                 >
-                  AI Gen Ảnh
+                  {t('tryOn.wardrobe.addItem.aiGenerate') || 'AI Generate'}
                 </Button>
 
                 {/* <Button
@@ -872,14 +872,14 @@ const AddItemView: React.FC = () => {
                   onClick={() => setShowSaveModal(true)}
                   startIcon={<i className='tabler-device-floppy' />}
                 >
-                  Save to Wardrobe
+                  {t('tryOn.wardrobe.addItem.saveToWardrobe') || 'Save to Wardrobe'}
                 </Button>
                 <Button
                   variant='outlined'
                   onClick={() => segmentation.setSegmentedOutput(null)}
                   startIcon={<i className='tabler-arrow-left' />}
                 >
-                  Try Again
+                  {t('tryOn.wardrobe.addItem.backToPhoto') || 'Try Again'}
                 </Button>
               </Box>
             </Paper>

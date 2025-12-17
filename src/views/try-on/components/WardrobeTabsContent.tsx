@@ -68,10 +68,12 @@ export default function WardrobeTabsContent({
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<0 | 1>(defaultTab)
   const [searchQuery, setSearchQuery] = useState('')
+  const [publicSearchQuery, setPublicSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('')
   const [items, setItems] = useState<WardrobeItem[]>([])
   const [outfits, setOutfits] = useState<Outfit[]>([])
   const [publicOutfits, setPublicOutfits] = useState<PublicOutfitCard[]>([])
+  const [allPublicOutfits, setAllPublicOutfits] = useState<PublicOutfitCard[]>([])
   const [loading, setLoading] = useState(true)
 
   // Pagination states
@@ -79,6 +81,8 @@ export default function WardrobeTabsContent({
   const [itemsTotalPages, setItemsTotalPages] = useState(1)
   const [outfitsPage, setOutfitsPage] = useState(1)
   const [outfitsTotalPages, setOutfitsTotalPages] = useState(1)
+  const [publicOutfitsPage, setPublicOutfitsPage] = useState(1)
+  const [publicOutfitsTotalPages, setPublicOutfitsTotalPages] = useState(1)
   const pageSize = 6
 
   useEffect(() => {
@@ -151,7 +155,7 @@ export default function WardrobeTabsContent({
 
   const fetchPublicOutfits = async () => {
     try {
-      const response = await ClientApi.get<any>('/PublicCollection/outfits?pageNumber=1&pageSize=50')
+      const response = await ClientApi.get<any>('/PublicCollection/outfits')
       const raw = response.getRaw()
       const payload = raw?.data
 
@@ -161,11 +165,56 @@ export default function WardrobeTabsContent({
           ? payload
           : []
 
-      setPublicOutfits(outfits || [])
+      setAllPublicOutfits(outfits || [])
+      
+      // Apply search filter and pagination
+      applyPublicOutfitsFilter(outfits, '')
     } catch (err) {
       console.error('Error fetching public outfits:', err)
+      setAllPublicOutfits([])
       setPublicOutfits([])
     }
+  }
+
+  const applyPublicOutfitsFilter = (outfits: PublicOutfitCard[], query: string) => {
+    // Filter outfits by search query
+    const filtered = query.trim()
+      ? outfits.filter(outfit => 
+          outfit.name?.toLowerCase().includes(query.toLowerCase()) ||
+          outfit.description?.toLowerCase().includes(query.toLowerCase())
+        )
+      : outfits
+    
+    // Calculate total pages based on filtered results
+    const totalPages = Math.ceil((filtered?.length || 0) / pageSize)
+    setPublicOutfitsTotalPages(totalPages)
+    
+    // Reset to page 1 and display first page of filtered results
+    setPublicOutfitsPage(1)
+    const startIndex = 0
+    const endIndex = pageSize
+    setPublicOutfits(filtered.slice(startIndex, endIndex))
+  }
+
+  const handlePublicOutfitsPageChange = (page: number) => {
+    setPublicOutfitsPage(page)
+    
+    // Apply current search filter
+    const filtered = publicSearchQuery.trim()
+      ? allPublicOutfits.filter(outfit => 
+          outfit.name?.toLowerCase().includes(publicSearchQuery.toLowerCase()) ||
+          outfit.description?.toLowerCase().includes(publicSearchQuery.toLowerCase())
+        )
+      : allPublicOutfits
+    
+    const startIndex = (page - 1) * pageSize
+    const endIndex = startIndex + pageSize
+    setPublicOutfits(filtered.slice(startIndex, endIndex))
+  }
+
+  const handlePublicSearch = (query: string) => {
+    setPublicSearchQuery(query)
+    applyPublicOutfitsFilter(allPublicOutfits, query)
   }
 
   const filteredItems = items  // Items are already filtered by API
@@ -188,7 +237,7 @@ export default function WardrobeTabsContent({
         </Tabs>
       </Box>
 
-      {/* Search & Filter Bar - Only show for Items tab */}
+      {/* Search & Filter Bar - Items tab */}
       {activeTab === 0 && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2, flexShrink: 0 }}>
           {/* Search and Filter Controls */}
@@ -196,7 +245,7 @@ export default function WardrobeTabsContent({
             <TextField
               fullWidth
               size='small'
-              placeholder={t('tryOn.wardrobe.search')}
+              placeholder={t('tryOn.wardrobe.search.placeholder') || 'Search...'}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               InputProps={{
@@ -216,7 +265,7 @@ export default function WardrobeTabsContent({
               sx={{ minWidth: 80 }}
               size='small'
             >
-              {t('tryOn.wardrobe.search')}
+              {t('tryOn.wardrobe.search.button') || 'Search'}
             </Button>
           </Box>
 
@@ -247,6 +296,29 @@ export default function WardrobeTabsContent({
         </Box>
       )}
 
+      {/* Search Bar - Public Collection tab */}
+      {activeTab === 1 && (
+        <Box sx={{ display: 'flex', gap: 1, mb: 2, flexShrink: 0 }}>
+          <TextField
+            fullWidth
+            size='small'
+            placeholder={t('tryOn.wardrobe.search.publicPlaceholder') || 'Search collections...'}
+            value={publicSearchQuery}
+            onChange={e => handlePublicSearch(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position='start'>
+                  <i
+                    className='tabler-search'
+                    style={{ fontSize: '1.25rem', color: 'var(--mui-palette-text-secondary)' }}
+                  ></i>
+                </InputAdornment>
+              )
+            }}
+          />
+        </Box>
+      )}
+
       {/* Pagination - Top */}
       {!loading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2, pb: 1, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
@@ -260,11 +332,11 @@ export default function WardrobeTabsContent({
               boundaryCount={1}
             />
           )}
-          {activeTab === 1 && outfitsTotalPages > 1 && (
+          {activeTab === 1 && publicOutfitsTotalPages > 1 && (
             <Pagination
-              count={outfitsTotalPages}
-              page={outfitsPage}
-              onChange={(_, page) => fetchOutfits(page)}
+              count={publicOutfitsTotalPages}
+              page={publicOutfitsPage}
+              onChange={(_, page) => handlePublicOutfitsPageChange(page)}
               size='small'
               siblingCount={0}
               boundaryCount={1}
@@ -310,9 +382,11 @@ export default function WardrobeTabsContent({
                                 p: 1.5,
                                 opacity: isLoading ? 0.6 : 1,
                                 pointerEvents: isLoading ? 'none' : 'auto',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                                 '&:hover': {
-                                  boxShadow: isLoading ? 'none' : 3,
-                                  borderColor: isLoading ? 'divider' : 'primary.main'
+                                  boxShadow: isLoading ? 'none' : 6,
+                                  borderColor: isLoading ? 'divider' : 'primary.main',
+                                  transform: isLoading ? 'translateY(0)' : 'translateY(-2px)'
                                 }
                               }}
                             >
@@ -374,12 +448,12 @@ export default function WardrobeTabsContent({
                               bgcolor: 'background.paper',
                               boxShadow: 2,
                               cursor: isLoading ? 'not-allowed' : 'pointer',
-                              transition: 'all 0.3s ease-in-out',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                               opacity: isLoading ? 0.6 : 1,
                               pointerEvents: isLoading ? 'none' : 'auto',
                               '&:hover': {
-                                boxShadow: isLoading ? 2 : 4,
-                                transform: isLoading ? 'scale(1)' : 'scale(1.02)'
+                                boxShadow: isLoading ? 2 : 6,
+                                transform: isLoading ? 'translateY(0)' : 'translateY(-2px)'
                               }
                             }}
                           >

@@ -76,11 +76,7 @@ const User: IMenu[] = [
     icon: 'tabler-gift',
     routerLink: 'referral'
   }
-  // {
-  //   label: 'sidebar.faq',
-  //   icon: 'tabler-question-circle',
-  //   routerLink: 'faq'
-  // }
+
 ]
 
 export const MappingMenuByRoles = {

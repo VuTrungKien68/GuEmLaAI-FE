@@ -75,7 +75,6 @@ const iconMap: Record<NotificationType, string> = {
 
 // Helper function to format notification message with translation
 const formatNotificationMessage = (message: string | object, t: any): string => {
-  console.log('[FORMAT] Input message:', message, 'Type:', typeof message)
   
   try {
     let parsed: any
@@ -83,7 +82,7 @@ const formatNotificationMessage = (message: string | object, t: any): string => 
     // Handle both string and object formats
     if (typeof message === 'string') {
       parsed = JSON.parse(message)
-      console.log('[FORMAT] Parsed object:', parsed)
+      //console.log('[FORMAT] Parsed object:', parsed)
     } else if (typeof message === 'object' && message !== null) {
       parsed = message
     } else {
@@ -104,7 +103,7 @@ const formatNotificationMessage = (message: string | object, t: any): string => 
         // Replace all variables in format {variableName}
         Object.entries(parsed.data).forEach(([key, value]) => {
           formatted = formatted.replace(`{${key}}`, String(value))
-          console.log(`[FORMAT] Replaced {${key}} with "${value}" -> "${formatted}"`)
+          //console.log(`[FORMAT] Replaced {${key}} with "${value}" -> "${formatted}"`)
         })
         
         return formatted
@@ -221,17 +220,17 @@ const RealtimeHeaderWidgets = () => {
         })
 
         connection.on('ReceiveItemGenerationCountUpdate', (data: CountUpdatePayload) => {
-          console.log('📦 ReceiveItemGenerationCountUpdate:', data)
+         // console.log('📦 ReceiveItemGenerationCountUpdate:', data)
           setItemCount(data?.count ?? 0)
         })
 
         connection.on('ReceiveDailyLimitCountUpdate', (data: CountDailyLimitUpdatePayload) => {
-          console.log('🔔 receiveDailyLimitCountUpdate received:', data)
-          console.log('📊 New limits:', {
-            tryOn: data?.maxImageGenerated ?? 20,
-            item: data?.maxItemGenerated ?? 10,
-            model: data?.maxModelGenerated ?? 15
-          })
+          // console.log('🔔 receiveDailyLimitCountUpdate received:', data)
+          // console.log('📊 New limits:', {
+          //   tryOn: data?.maxImageGenerated ?? 20,
+          //   item: data?.maxItemGenerated ?? 10,
+          //   model: data?.maxModelGenerated ?? 15
+          // })
           setTryOnLimit(data?.maxImageGenerated ?? 20)
           setItemLimit(data?.maxItemGenerated ?? 10)
           setModelLimit(data?.maxModelGenerated ?? 15)

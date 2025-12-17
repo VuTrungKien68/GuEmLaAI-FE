@@ -266,44 +266,66 @@ class WardrobeService {
    * Update an outfit
    */
   async updateOutfit(outfitId: number, data: UpdateOutfitRequest): Promise<Outfit> {
-    const formData = new FormData()
+    // If there's an image or jsonTemplate, use FormData for file upload
+    if (data.imageFile || data.jsonTemplate) {
+      const formData = new FormData()
 
-    if (data.jsonTemplate) {
-      formData.append('JsonTemplate', data.jsonTemplate)
-    }
-    if (data.imageFile) {
-      formData.append('ImageFile', data.imageFile)
-    }
-    if (data.name !== undefined) {
-      formData.append('Name', data.name || '')
-    }
-    if (data.comment !== undefined) {
-      formData.append('Comment', data.comment || '')
-    }
-    if (data.isPublic !== undefined) {
-      formData.append('IsPublic', String(data.isPublic))
-    }
-    if (data.isFavorite !== undefined) {
-      formData.append('IsFavorite', String(data.isFavorite))
-    }
-    if (data.seasons && data.seasons.length > 0) {
-      data.seasons.forEach((season) => {
-        formData.append('Seasons', season)
-      })
+      if (data.jsonTemplate) {
+        formData.append('JsonTemplate', data.jsonTemplate)
+      }
+      if (data.imageFile) {
+        formData.append('ImageFile', data.imageFile)
+      }
+      if (data.name !== undefined) {
+        formData.append('Name', data.name || '')
+      }
+      if (data.comment !== undefined) {
+        formData.append('Comment', data.comment || '')
+      }
+      if (data.isPublic !== undefined) {
+        formData.append('IsPublic', String(data.isPublic))
+      }
+      if (data.isFavorite !== undefined) {
+        formData.append('IsFavorite', String(data.isFavorite))
+      }
+      if (data.seasons && data.seasons.length > 0) {
+        data.seasons.forEach((season) => {
+          formData.append('Seasons', season)
+        })
+      }
+
+      const response = await ClientApi.uploadPut<Outfit>(`/Outfit/update/${outfitId}`, formData)
+
+      const raw = response.getRaw()
+      if (!raw?.success || !raw.data) {
+        throw new Error(raw?.message || 'Failed to update outfit')
+      }
+
+      return raw.data
     }
 
-    const response = await ClientApi.uploadPut<Outfit>(`/Outfit/update/${outfitId}`, formData)
+    // Otherwise, use JSON for simple updates
+    const response = await ClientApi.put<Outfit>(`/Outfit/update/${outfitId}`, {
+      name: data.name,
+      comment: data.comment,
+      isPublic: data.isPublic,
+      isFavorite: data.isFavorite,
+      seasons: data.seasons
+    })
 
     const raw = response.getRaw()
-    if (!raw?.success || !raw.data) {
+    if (!raw?.success) {
       throw new Error(raw?.message || 'Failed to update outfit')
     }
 
-    if (raw.success) {
-      showSuccessToast('Cập nhật outfit thành công!')
-    }
-
-    return raw.data
+    // If backend doesn't return the updated outfit data, return a partial outfit
+    // The frontend will refetch the complete data
+    return raw.data || ({
+      id: outfitId,
+      name: data.name,
+      isFavorite: data.isFavorite,
+      outfitSeasons: data.seasons
+    } as Outfit)
   }
 
   /**

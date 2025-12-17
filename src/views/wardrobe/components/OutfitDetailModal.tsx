@@ -25,6 +25,7 @@ interface OutfitDetailModalProps {
   outfit: Outfit | null
   loading?: boolean
   onDeleteSuccess?: (outfitId: number) => void
+  onEditClick?: (outfit: Outfit) => void
 }
 
 const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
@@ -32,7 +33,8 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
   onClose,
   outfit,
   loading = false,
-  onDeleteSuccess
+  onDeleteSuccess,
+  onEditClick
 }) => {
   const router = useRouter()
   const theme = useTheme()
@@ -62,8 +64,12 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
   if (!outfit) return null
 
   const handleEdit = () => {
-    onClose()
-    router.push(`/wardrobe/outfit?outfitId=${outfit.id}`)
+    if (onEditClick) {
+      onEditClick(outfit)
+    } else {
+      onClose()
+      router.push(`/wardrobe/outfit?outfitId=${outfit.id}`)
+    }
   }
 
   const handleDelete = async () => {
@@ -395,17 +401,16 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
         >
           {isDeleting ? t('tryOn.wardrobe.modals.outfitDetail.deleting') : t('tryOn.wardrobe.modals.outfitDetail.delete')}
         </Button>
-        <Button onClick={onClose} variant='contained'>
-          {t('tryOn.wardrobe.modals.outfitDetail.close')}
-        </Button>
-        {/* <Button
+        <Button
           onClick={handleEdit}
           variant='outlined'
           startIcon={<i className='tabler-pencil' />}
-          sx={{ display: { xs: 'none', md: 'flex' } }}
         >
-          {t('tryOn.wardrobe.modals.outfitDetail.edit')}
-        </Button> */}
+          {t('tryOn.wardrobe.modals.outfitDetail.edit') || 'Edit'}
+        </Button>
+        <Button onClick={onClose} variant='contained'>
+          {t('tryOn.wardrobe.modals.outfitDetail.close')}
+        </Button>
       </DialogActions>
 
       {/* Delete Confirmation Dialog */}

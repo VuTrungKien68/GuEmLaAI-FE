@@ -582,6 +582,23 @@
     "poseGallery": {
       "title": "Pose Gallery"
     },
+    "webcam": {
+      "takePhoto": "Take Photo",
+      "previewPhoto": "Preview Photo",
+      "enableCamera": "Enable Camera",
+      "retry": "Retry",
+      "retake": "Retake",
+      "usePhoto": "Use This Photo",
+      "pressToStart": "Press \"Enable Camera\" to start",
+      "errors": {
+        "generic": "Cannot access camera. Please try again.",
+        "notAllowed": "Camera access was denied. Please grant permission and try again.",
+        "notFound": "No camera found on your device.",
+        "notReadable": "Camera is being used by another application.",
+        "overconstrained": "Camera does not support the current configuration.",
+        "browserNotSupported": "Browser does not support camera. Please use HTTPS or try a different browser."
+      }
+    },
     "startScreen": {
       "badge": "AI-Powered Try-On",
       "title": "Create Your Model",
@@ -632,9 +649,11 @@
     "wardrobe": {
       "search": {
         "placeholder": "Search items...",
+        "publicPlaceholder": "Search collections...",
         "clear": "Clear",
         "button": "Search"
       },
+      "outfitName": "Outfit Name",
       "favorites": "Favorites",
       "title": "Wardrobe",
       "items": "Items",
@@ -672,6 +691,10 @@
       "noOutfits": "No outfits yet",
       "noCollections": "No collections yet",
       "noBoards": "No boards yet",
+      "editOutfit": "Edit Outfit",
+      "outfitUpdated": "Outfit updated successfully",
+      "addedToFavorites": "Added to favorites",
+      "removedFromFavorites": "Removed from favorites",
       "empty": {
         "items": {
           "title": "No items yet",
@@ -776,6 +799,10 @@
         "fetchCollections": "Failed to load collections list",
         "fetchBoards": "Failed to load boards list",
         "fetchOutfitDetail": "Failed to load outfit details",
+        "updateOutfit": "Failed to update outfit",
+        "nameRequired": "Outfit name is required",
+        "nameTooLong": "Outfit name must not exceed 50 characters",
+        "seasonRequired": "Please select at least one season",
         "createBoard": "An error occurred while creating board",
         "updateBoard": "An error occurred while updating board",
         "deleteBoard": "An error occurred while deleting board",

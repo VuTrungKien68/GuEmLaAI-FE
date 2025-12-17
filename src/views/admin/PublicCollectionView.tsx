@@ -57,7 +57,7 @@ const PublicCollectionView: React.FC = () => {
   const [itemsDialogOpen, setItemsDialogOpen] = useState(false)
   const [selectedOutfitId, setSelectedOutfitId] = useState<number | null>(null)
   const [page, setPage] = useState(1)
-  const itemsPerPage = 6
+  const itemsPerPage = 8
 
   useEffect(() => {
     loadItemData()
@@ -603,111 +603,6 @@ const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSa
       <DialogContent dividers>
         <form onSubmit={handleSubmit} id='outfit-form'>
           <Stack spacing={3}>
-            <Box sx={{ display: 'flex', gap: 3, alignItems: 'stretch', flexWrap: 'wrap' }}>
-              <Box sx={{ flex: 1, minWidth: 220 }}>
-                <Typography variant='subtitle2' sx={{ mb: 1 }}>
-                  Ảnh outfit {isEditing ? '' : '(không bắt buộc)'}
-                </Typography>
-                <Box
-                  sx={{
-                    border: '1px dashed',
-                    borderColor: 'divider',
-                    borderRadius: 2,
-                    p: 2,
-                    textAlign: 'center'
-                  }}
-                >
-                  <input
-                    type='file'
-                    accept='image/*'
-                    id='outfit-image-input'
-                    hidden
-                    onChange={e => handleImageChange(e.target.files?.[0] || null)}
-                  />
-                  <label htmlFor='outfit-image-input'>
-                    <Button variant='outlined' component='span' startIcon={<i className='tabler-upload' />}>
-                      Chọn ảnh
-                    </Button>
-                  </label>
-                  {imagePreview && (
-                    <Box sx={{ mt: 2 }}>
-                      <img
-                        src={imagePreview}
-                        alt='preview'
-                        style={{ width: '100%', maxHeight: 220, objectFit: 'contain', borderRadius: 12 }}
-                      />
-                    </Box>
-                  )}
-                </Box>
-              </Box>
-
-              {isEditing && canTryOn && (
-                <Box sx={{ flex: 1, minWidth: 260 }}>
-                  <Typography variant='subtitle2' sx={{ mb: 1 }}>
-                    AI Try-On (từ items hiện có)
-                  </Typography>
-                  <Box
-                    sx={{
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 2,
-                      p: 2,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 2
-                    }}
-                  >
-                    <Box>
-                      <input
-                        type='file'
-                        accept='image/*'
-                        id='model-image-input'
-                        hidden
-                        onChange={e => handleModelChange(e.target.files?.[0] || null)}
-                      />
-                      <label htmlFor='model-image-input'>
-                        <Button variant='outlined' component='span' startIcon={<i className='tabler-user' />}>
-                          Chọn ảnh model
-                        </Button>
-                      </label>
-                      {modelPreview && (
-                        <Box sx={{ mt: 1 }}>
-                          <img
-                            src={modelPreview}
-                            alt='Model preview'
-                            style={{ width: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 12 }}
-                          />
-                        </Box>
-                      )}
-                    </Box>
-                    <Button
-                      variant='contained'
-                      onClick={handleTryOn}
-                      disabled={tryOnLoading || !modelImageFile}
-                      startIcon={tryOnLoading ? <CircularProgress size={18} color='inherit' /> : <i className='tabler-sparkles' />}
-                    >
-                      {tryOnLoading ? 'Đang tạo...' : 'Tạo ảnh try-on'}
-                    </Button>
-                    {tryOnPreview && (
-                      <Box>
-                        <Typography variant='body2' gutterBottom>
-                          Kết quả
-                        </Typography>
-                        <img
-                          src={tryOnPreview}
-                          alt='Try-on result'
-                          style={{ width: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 12 }}
-                        />
-                        <Button fullWidth variant='outlined' sx={{ mt: 1 }} onClick={useTryOnImage}>
-                          Dùng ảnh này
-                        </Button>
-                      </Box>
-                    )}
-                  </Box>
-                </Box>
-              )}
-            </Box>
-
             <TextField
               label='Tên outfit'
               fullWidth
@@ -839,7 +734,7 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth='lg'>
-      <DialogTitle>Quản lý items</DialogTitle>
+      <DialogTitle>Manage Item</DialogTitle>
       <DialogContent dividers>
         {loading && (
           <Box sx={{ mb: 2 }}>
@@ -870,17 +765,40 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
             {detail.items?.length === 0 ? (
               <Alert severity='info'>Chưa có item nào trong outfit này</Alert>
             ) : (
-              <Grid container spacing={2}>
+              <Grid container spacing={1.5}>
                 {detail.items?.map(item => (
-                  <Grid item xs={12} sm={12} md={6} key={item.id}>
-                    <Card>
-                      <CardMedia component='img' height='180' image={item.imageUrl} alt={item.name} />
-                      <CardContent>
-                        <Typography variant='subtitle1' fontWeight={600}>
+                  <Grid item xs={6} sm={4} md={3} key={item.id}>
+                    <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                      <Box
+                        sx={{
+                          position: 'relative',
+                          width: '100%',
+                          paddingTop: '100%',
+                          bgcolor: 'action.hover',
+                          overflow: 'hidden'
+                        }}
+                      >
+                        <Box
+                          component='img'
+                          src={item.imageUrl}
+                          alt={item.name}
+                          sx={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'contain',
+                            objectPosition: 'center'
+                          }}
+                        />
+                      </Box>
+                      <CardContent sx={{ p: 1.5, pb: 1, flex: 1 }}>
+                        <Typography variant='body2' fontWeight={600} sx={{ mb: 0.5, lineHeight: 1.3 }}>
                           {item.name}
                         </Typography>
                         {item.color && (
-                          <Typography variant='body2' color='text.secondary'>
+                          <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 0.5 }}>
                             Màu: {item.color}
                           </Typography>
                         )}
@@ -888,20 +806,26 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
                           Order: {item.displayOrder}
                         </Typography>
                       </CardContent>
-                      <CardActions>
+                      <CardActions sx={{ p: 1, pt: 0, gap: 0.5 }}>
                         <Button
                           size='small'
-                          startIcon={<i className='tabler-edit' />}
+                          variant='outlined'
+                          sx={{ minWidth: 'auto', px: 1 }}
                           onClick={() => {
                             setEditingItem(item)
                             setItemDialogOpen(true)
                           }}
                         >
-                          Sửa
+                          <i className='tabler-edit' style={{ fontSize: '16px' }} />
                         </Button>
                         <Tooltip title='Xóa item'>
-                          <IconButton color='error' onClick={() => handleDeleteItem(item.id)}>
-                            <i className='tabler-trash' />
+                          <IconButton 
+                            size='small' 
+                            color='error' 
+                            onClick={() => handleDeleteItem(item.id)}
+                            sx={{ p: 0.5 }}
+                          >
+                            <i className='tabler-trash' style={{ fontSize: '16px' }} />
                           </IconButton>
                         </Tooltip>
                       </CardActions>

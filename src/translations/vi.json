@@ -582,6 +582,23 @@
     "poseGallery": {
       "title": "Thư viện Tư thế"
     },
+    "webcam": {
+      "takePhoto": "Chụp ảnh",
+      "previewPhoto": "Xem ảnh",
+      "enableCamera": "Bật camera",
+      "retry": "Thử lại",
+      "retake": "Chụp lại",
+      "usePhoto": "Dùng ảnh này",
+      "pressToStart": "Nhấn \"Bật camera\" để bắt đầu",
+      "errors": {
+        "generic": "Không thể truy cập camera. Vui lòng thử lại.",
+        "notAllowed": "Bạn đã từ chối quyền truy cập camera. Hãy cấp quyền và thử lại.",
+        "notFound": "Không tìm thấy camera trên thiết bị của bạn.",
+        "notReadable": "Camera đang được sử dụng bởi ứng dụng khác.",
+        "overconstrained": "Camera không hỗ trợ cấu hình hiện tại.",
+        "browserNotSupported": "Trình duyệt không hỗ trợ camera. Vui lòng dùng HTTPS hoặc trình duyệt khác."
+      }
+    },
     "startScreen": {
       "badge": "Thử đồ bằng AI",
       "title": "Tạo mẫu của bạn",
@@ -631,10 +648,12 @@
     "publicItemNotSaved": "Món hàng này sẽ không được lưu vào Outfit",
     "wardrobe": {
       "search": {
-        "placeholder": "Search items...",
+        "placeholder": "Tìm kiếm ...",
+        "publicPlaceholder": "Tìm kiếm bộ sưu tập...",
         "clear": "Clear",
-        "button": "Search"
+        "button": "Tìm kiếm"
       },
+      "outfitName": "Tên trang phục",
       "favorites": "Yêu thích",
       "title": "Tủ đồ",
       "items": "Món đồ",
@@ -672,6 +691,10 @@
       "noOutfits": "Khá trống ở đây...",
       "noCollections": "Khá trống ở đây...",
       "noBoards": "Khá trống ở đây...",
+      "editOutfit": "Chỉnh sửa Outfit",
+      "outfitUpdated": "Cập nhật outfit thành công",
+      "addedToFavorites": "Đã thêm vào yêu thích",
+      "removedFromFavorites": "Đã xóa khỏi yêu thích",
       "empty": {
         "items": {
           "title": "Khá trống ở đây...",
@@ -783,6 +806,7 @@
         "updateCollection": "An error occurred while updating collection",
         "deleteCollection": "An error occurred while deleting collection",
         "seasonRequired": "Vui lòng chọn ít nhất một mùa",
+        "nameTooLong": "Tên outfit không được vượt quá 50 ký tự",
         "noOutfitToSave": "Không có kết quả thử trang phục. Vui lòng tạo một bộ trang phục trước.",
         "outfitNameRequired": "Vui lòng nhập tên bộ trang phục",
         "saveOutfitFailed": "Lỗi khi lưu bộ trang phục",

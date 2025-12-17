@@ -331,7 +331,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
             />
 
             {/* Description Input */}
-            <TextField
+            {/* <TextField
               label={t('tryOn.wardrobe.addItem.saveModal.description') || 'Description'}
               required
               fullWidth
@@ -341,7 +341,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
               onChange={e => setDescription(e.target.value)}
               placeholder={t('tryOn.wardrobe.addItem.saveModal.descriptionPlaceholder') || 'Enter item description...'}
               helperText={description ? `${description.length} characters` : ''}
-            />
+            /> */}
 
             {/* Category Selection - show only top-level categories */}
             <FormControl fullWidth required>

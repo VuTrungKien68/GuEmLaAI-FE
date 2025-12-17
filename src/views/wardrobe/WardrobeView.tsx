@@ -38,6 +38,7 @@ import CategoryFilterBar from './components/CategoryFilterBar'
 import CreateBoardModal from './components/CreateBoardModal'
 import EditBoardModal from './components/EditBoardModal'
 import EditItemModal from './components/EditItemModal'
+import EditOutfitModal from './components/EditOutfitModal'
 import OutfitDetailModal from './components/OutfitDetailModal'
 
 type TabValue = 'items' | 'outfits' | 'boards' | 'suggestion'
@@ -58,6 +59,7 @@ const WardrobeView: React.FC = () => {
   const [itemFilters, setItemFilters] = useState<WardrobeFilters>({})
   const [isFavoriteOnly, setIsFavoriteOnly] = useState(false)
   const [outfitSearchQuery, setOutfitSearchQuery] = useState('')
+  const [outfitIsFavoriteOnly, setOutfitIsFavoriteOnly] = useState(false)
 
   // Data states
   const [items, setItems] = useState<WardrobeItem[]>([])
@@ -83,6 +85,7 @@ const WardrobeView: React.FC = () => {
   const [showCreateBoardModal, setShowCreateBoardModal] = useState(false)
   const [showEditBoardModal, setShowEditBoardModal] = useState(false)
   const [showEditItemModal, setShowEditItemModal] = useState(false)
+  const [showEditOutfitModal, setShowEditOutfitModal] = useState(false)
   const [showOutfitModal, setShowOutfitModal] = useState(false)
   const [outfitDetailLoading, setOutfitDetailLoading] = useState(false)
   const [selectedBoard, setSelectedBoard] = useState<Board | null>(null)
@@ -287,6 +290,12 @@ const WardrobeView: React.FC = () => {
     void fetchItems(1, updatedFilters)
   }
 
+  const handleOutfitFavoriteFilterToggle = () => {
+    setOutfitsPage(1)
+    setOutfitIsFavoriteOnly(!outfitIsFavoriteOnly)
+    void fetchOutfits(1)
+  }
+
   // Handle filter reset
   const handleFilterReset = () => {
     const emptyFilters: WardrobeFilters = {}
@@ -316,6 +325,9 @@ const WardrobeView: React.FC = () => {
   const filteredOutfits = outfits.filter(outfit => {
     if (filterType === 'favorite' && !outfit.isFavorite) return false
     if (filterType === 'public' && !outfit.isPublic) return false
+    
+    // Apply favorite filter from button
+    if (outfitIsFavoriteOnly && !outfit.isFavorite) return false
 
     return true
   })
@@ -367,6 +379,12 @@ const WardrobeView: React.FC = () => {
     }
   }
 
+  const handleEditOutfit = (outfit: Outfit) => {
+    setSelectedOutfit(outfit)
+    setShowOutfitModal(false)
+    setShowEditOutfitModal(true)
+  }
+
   const handleToggleFavorite = async (itemId: number) => {
     try {
       const item = items.find(i => i.id === itemId)
@@ -387,6 +405,27 @@ const WardrobeView: React.FC = () => {
       await fetchItems(itemsPage)
     } catch (error) {
       console.error('Error toggling favorite:', error)
+      showErrorToast(t('tryOn.wardrobe.errors.toggleFavorite') || 'Failed to toggle favorite')
+    }
+  }
+
+  const handleToggleOutfitFavorite = async (outfitId: number) => {
+    try {
+      const outfit = outfits.find(o => o.id === outfitId)
+
+      if (!outfit) return
+
+      // Toggle favorite status
+      await wardrobeService.updateOutfit(outfitId, {
+        name: outfit.name || '',
+        isFavorite: !outfit.isFavorite,
+        seasons: outfit.outfitSeasons
+      })
+
+      // Refresh outfits list
+      await fetchOutfits(outfitsPage)
+    } catch (error) {
+      console.error('Error toggling outfit favorite:', error)
       showErrorToast(t('tryOn.wardrobe.errors.toggleFavorite') || 'Failed to toggle favorite')
     }
   }
@@ -488,7 +527,7 @@ const WardrobeView: React.FC = () => {
       {activeTab === 'outfits' && (
         <>
           {/* Search and Action Bar */}
-          <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
+          <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
             <TextField
               placeholder={t('tryOn.wardrobe.search.placeholder') || 'Search outfits...'}
               size="small"
@@ -499,7 +538,7 @@ const WardrobeView: React.FC = () => {
                   handleOutfitSearch(outfitSearchQuery)
                 }
               }}
-              sx={{ flex: 1 }}
+              sx={{ flex: 1, minWidth: '200px' }}
             />
             <Button
               variant="contained"
@@ -509,12 +548,21 @@ const WardrobeView: React.FC = () => {
             >
               {t('tryOn.wardrobe.search.button') || 'Search'}
             </Button>
-            <Button
+            {/* <Button
               variant="outlined"
               onClick={() => handleOutfitSearch('')}
               sx={{ whiteSpace: 'nowrap' }}
             >
               {t('tryOn.wardrobe.search.clear') || 'Clear'}
+            </Button> */}
+            <Button
+              variant={outfitIsFavoriteOnly ? 'contained' : 'outlined'}
+              color={outfitIsFavoriteOnly ? 'error' : 'inherit'}
+              startIcon={<i className={outfitIsFavoriteOnly ? 'tabler-heart-filled' : 'tabler-heart'} />}
+              onClick={handleOutfitFavoriteFilterToggle}
+              sx={{ whiteSpace: 'nowrap' }}
+            >
+              {t('tryOn.wardrobe.favorites') || 'Favorites'}
             </Button>
           </Box>
 
@@ -525,6 +573,7 @@ const WardrobeView: React.FC = () => {
             totalPages={outfitsTotalPages}
             onPageChange={fetchOutfits}
             onOutfitClick={handleOutfitCardClick}
+            onToggleFavorite={handleToggleOutfitFavorite}
             onCreateOutfit={handleCreateOutfit}
           />
         </>
@@ -584,18 +633,36 @@ const WardrobeView: React.FC = () => {
       )}
 
       {selectedOutfit && (
-        <OutfitDetailModal
-          open={showOutfitModal}
-          loading={outfitDetailLoading}
-          onClose={() => {
-            setShowOutfitModal(false)
-            setSelectedOutfit(null)
-          }}
-          outfit={selectedOutfit}
-          onDeleteSuccess={async () => {
-            await fetchOutfits(outfitsPage)
-          }}
-        />
+        <>
+          <OutfitDetailModal
+            open={showOutfitModal}
+            loading={outfitDetailLoading}
+            onClose={() => {
+              setShowOutfitModal(false)
+              setSelectedOutfit(null)
+            }}
+            outfit={selectedOutfit}
+            onDeleteSuccess={async () => {
+              await fetchOutfits(outfitsPage)
+            }}
+            onEditClick={handleEditOutfit}
+          />
+          <EditOutfitModal
+            outfit={selectedOutfit}
+            open={showEditOutfitModal}
+            onClose={() => {
+              setShowEditOutfitModal(false)
+            }}
+            onUpdate={async () => {
+              await fetchOutfits(outfitsPage)
+              // Refresh outfit detail if we want to go back to detail modal
+              if (selectedOutfit) {
+                const detail = await wardrobeService.getOutfit(selectedOutfit.id)
+                setSelectedOutfit(detail)
+              }
+            }}
+          />
+        </>
       )}
     </Box>
   )

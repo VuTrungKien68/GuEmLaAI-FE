@@ -83,6 +83,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const [isSaving, setIsSaving] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showImagePreview, setShowImagePreview] = useState(false)
 
   // Load item data
   useEffect(() => {
@@ -303,26 +304,69 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
           }}
         >
           <Box
-            component="img"
-            src={item.imageUrl || '/placeholder.png'}
-            alt={item.categoryName}
-            onError={(e) => {
-              const target = e.target as HTMLImageElement
-              if (target.src && !target.src.includes('/placeholder.png')) {
-                target.src = '/placeholder.png'
-              }
-            }}
-            sx={{
-              width: 80,
-              height: 80,
-              objectFit: 'cover',
-              borderRadius: 1,
-              bgcolor: (theme) =>
-                theme.palette.mode === 'dark'
-                  ? 'rgba(255, 255, 255, 0.05)'
-                  : 'rgba(0, 0, 0, 0.02)'
-            }}
-          />
+            sx={{ position: 'relative', cursor: 'zoom-in' }}
+            onMouseEnter={() => setShowImagePreview(true)}
+            onMouseLeave={() => setShowImagePreview(false)}
+          >
+            <Box
+              component="img"
+              src={item.imageUrl || '/placeholder.png'}
+              alt={item.categoryName}
+              onError={(e) => {
+                const target = e.target as HTMLImageElement
+                if (target.src && !target.src.includes('/placeholder.png')) {
+                  target.src = '/placeholder.png'
+                }
+              }}
+              sx={{
+                width: 100,
+                height: 100,
+                objectFit: 'cover',
+                borderRadius: 1,
+                bgcolor: (theme) =>
+                  theme.palette.mode === 'dark'
+                    ? 'rgba(255, 255, 255, 0.05)'
+                    : 'rgba(0, 0, 0, 0.02)'
+              }}
+            />
+            {/* Enlarged Preview on Hover */}
+            {showImagePreview && (
+              <Box
+                sx={{
+                  position: 'fixed',
+                  left: '50%',
+                  top: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: 9999,
+                  pointerEvents: 'none',
+                  boxShadow: 24,
+                  borderRadius: 2,
+                  overflow: 'hidden',
+                  bgcolor: 'background.paper',
+                  border: 2,
+                  borderColor: 'primary.main'
+                }}
+              >
+                <Box
+                  component="img"
+                  src={item.imageUrl || '/placeholder.png'}
+                  alt={item.categoryName}
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement
+                    if (target.src && !target.src.includes('/placeholder.png')) {
+                      target.src = '/placeholder.png'
+                    }
+                  }}
+                  sx={{
+                    maxWidth: '500px',
+                    maxHeight: '500px',
+                    objectFit: 'contain',
+                    display: 'block'
+                  }}
+                />
+              </Box>
+            )}
+          </Box>
           <Box sx={{ flex: 1 }}>
             <Typography
               variant="subtitle1"
@@ -594,11 +638,16 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                       onDelete={() => removeColor(color)}
                       deleteIcon={<i className="tabler-x" style={{ fontSize: 16 }} />}
                       sx={{
-                        bgcolor: getColorHex(itemData, color),
-                        color: 'white',
+                        border: 2,
+                        borderColor: getColorHex(itemData, color),
+                        bgcolor: 'transparent',
+                        color: theme.palette.text.primary,
                         fontWeight: 600,
                         '& .MuiChip-deleteIcon': {
-                          color: 'white'
+                          color: theme.palette.text.secondary,
+                          '&:hover': {
+                            color: theme.palette.text.primary
+                          }
                         }
                       }}
                     />

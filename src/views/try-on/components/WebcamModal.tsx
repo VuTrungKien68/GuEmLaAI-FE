@@ -11,6 +11,7 @@ import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import CircularProgress from '@mui/material/CircularProgress'
 import { Camera, X } from 'lucide-react'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 
 interface WebcamModalProps {
   open: boolean
@@ -19,26 +20,27 @@ interface WebcamModalProps {
   isMobile: boolean
 }
 
-const getErrorMessage = (error: DOMException & { message?: string }) => {
-  if (!error) return 'Không thể truy cập camera. Vui lòng thử lại.'
+const getErrorMessage = (error: DOMException & { message?: string }, t: (key: string) => string) => {
+  if (!error) return t('tryOn.webcam.errors.generic')
 
   if (error.name === 'NotAllowedError') {
-    return 'Bạn đã từ chối quyền truy cập camera. Hãy cấp quyền và thử lại.'
+    return t('tryOn.webcam.errors.notAllowed')
   }
   if (error.name === 'NotFoundError') {
-    return 'Không tìm thấy camera trên thiết bị của bạn.'
+    return t('tryOn.webcam.errors.notFound')
   }
   if (error.name === 'NotReadableError') {
-    return 'Camera đang được sử dụng bởi ứng dụng khác.'
+    return t('tryOn.webcam.errors.notReadable')
   }
   if (error.name === 'OverconstrainedError') {
-    return 'Camera không hỗ trợ cấu hình hiện tại.'
+    return t('tryOn.webcam.errors.overconstrained')
   }
 
-  return error.message || 'Không thể truy cập camera. Vui lòng thử lại.'
+  return error.message || t('tryOn.webcam.errors.generic')
 }
 
-export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalProps) => {
+export const WebcamModal = ({ open, onClose, onCapture, isMobile: isMobileProp }: WebcamModalProps) => {
+  const { t } = useTranslation()
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null)
@@ -46,6 +48,31 @@ export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalP
   const [error, setError] = useState<string | null>(null)
   const [capturedImage, setCapturedImage] = useState<string | null>(null)
   const [cameraFacing, setCameraFacing] = useState<'user' | 'environment'>('user')
+  const [isMobileDetected, setIsMobileDetected] = useState(false)
+
+  // Detect if user is on mobile device (internal detection, doesn't rely on prop)
+  useEffect(() => {
+    const checkMobile = () => {
+      const userAgent = navigator.userAgent.toLowerCase()
+      const mobileKeywords = [
+        'android',
+        'webos',
+        'iphone',
+        'ipad',
+        'ipod',
+        'blackberry',
+        'windows phone'
+      ]
+      return (
+        mobileKeywords.some((keyword) => userAgent.includes(keyword)) ||
+        window.innerWidth < 768
+      )
+    }
+    setIsMobileDetected(checkMobile())
+  }, [])
+
+  // Use either prop or detected mobile status
+  const isMobile = isMobileProp || isMobileDetected
 
   const stopStream = useCallback(() => {
     if (mediaStream) {
@@ -57,7 +84,7 @@ export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalP
   const enableStream = useCallback(
     async (facing: 'user' | 'environment' = cameraFacing) => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Trình duyệt không hỗ trợ camera. Vui lòng dùng HTTPS hoặc trình duyệt khác.')
+        setError(t('tryOn.webcam.errors.browserNotSupported'))
         return
       }
 
@@ -79,12 +106,12 @@ export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalP
         setMediaStream(stream)
         setCameraFacing(facing)
       } catch (err) {
-        setError(getErrorMessage(err as DOMException & { message?: string }))
+        setError(getErrorMessage(err as DOMException & { message?: string }, t))
       } finally {
         setIsLoading(false)
       }
     },
-    [cameraFacing, stopStream]
+    [cameraFacing, stopStream, t]
   )
 
   const handleCapture = () => {
@@ -166,7 +193,7 @@ export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalP
   return (
     <Dialog open={open} onClose={cleanupAndClose} maxWidth='md' fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant='h6'>{capturedImage ? 'Xem ảnh' : 'Chụp ảnh'}</Typography>
+        <Typography variant='h6'>{capturedImage ? t('tryOn.webcam.previewPhoto') : t('tryOn.webcam.takePhoto')}</Typography>
         <IconButton onClick={cleanupAndClose}>
           <X size={18} />
         </IconButton>
@@ -178,7 +205,7 @@ export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalP
               {error}
             </Typography>
             <Button sx={{ mt: 1 }} onClick={() => enableStream()} variant='contained' size='small'>
-              Thử lại
+              {t('tryOn.webcam.retry')}
             </Button>
           </Box>
         )}
@@ -197,12 +224,76 @@ export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalP
             }}
           >
             {hasStream ? (
-              <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%' }} />
+              <>
+                <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%' }} />
+
+                {/* Control buttons overlay */}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 16,
+                    left: 0,
+                    right: 0,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    gap: 2,
+                    px: 2
+                  }}
+                >
+                  {isMobile && (
+                    <Button
+                      variant='contained'
+                      onClick={() => enableStream(cameraFacing === 'user' ? 'environment' : 'user')}
+                      disabled={isLoading}
+                      sx={{
+                        minWidth: 48,
+                        width: 48,
+                        height: 48,
+                        borderRadius: '50%',
+                        bgcolor: 'rgba(0, 0, 0, 0.5)',
+                        '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.7)' }
+                      }}
+                    >
+                      <i className='tabler-refresh' />
+                    </Button>
+                  )}
+
+                  <Button
+                    variant='contained'
+                    onClick={handleCapture}
+                    disabled={isLoading}
+                    sx={{
+                      minWidth: 64,
+                      width: 64,
+                      height: 64,
+                      borderRadius: '50%',
+                      bgcolor: 'primary.main'
+                    }}
+                  >
+                    <Camera size={32} />
+                  </Button>
+
+                  <Button
+                    variant='contained'
+                    onClick={cleanupAndClose}
+                    sx={{
+                      minWidth: 48,
+                      width: 48,
+                      height: 48,
+                      borderRadius: '50%',
+                      bgcolor: 'rgba(0, 0, 0, 0.5)',
+                      '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.7)' }
+                    }}
+                  >
+                    <X size={20} />
+                  </Button>
+                </Box>
+              </>
             ) : (
               <Box sx={{ textAlign: 'center', color: 'grey.300' }}>
                 <Camera size={48} />
                 <Typography variant='body1' sx={{ mt: 2 }}>
-                  Nhấn "Bật camera" để bắt đầu
+                  {t('tryOn.webcam.pressToStart')}
                 </Typography>
               </Box>
             )}
@@ -234,29 +325,19 @@ export const WebcamModal = ({ open, onClose, onCapture, isMobile }: WebcamModalP
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        {!capturedImage && (
-          <>
-            <Button variant='outlined' onClick={() => enableStream()} disabled={isLoading || hasStream}>
-              Bật camera
-            </Button>
-            {isMobile && hasStream && (
-              <Button variant='outlined' onClick={() => enableStream(cameraFacing === 'user' ? 'environment' : 'user')}>
-                Đổi camera
-              </Button>
-            )}
-            <Button variant='contained' onClick={handleCapture} disabled={!hasStream || isLoading}>
-              Chụp ảnh
-            </Button>
-          </>
+        {!capturedImage && !hasStream && (
+          <Button variant='contained' onClick={() => enableStream()} disabled={isLoading}>
+            {t('tryOn.webcam.enableCamera')}
+          </Button>
         )}
 
         {capturedImage && (
           <>
             <Button variant='outlined' onClick={() => setCapturedImage(null)}>
-              Chụp lại
+              {t('tryOn.webcam.retake')}
             </Button>
             <Button variant='contained' onClick={handleUsePhoto}>
-              Dùng ảnh này
+              {t('tryOn.webcam.usePhoto')}
             </Button>
           </>
         )}

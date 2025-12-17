@@ -32,6 +32,8 @@ import { referralService } from '@/services/referral.service'
 import { showErrorToast, showSuccessToast } from '@/services/toast.service'
 import type { ReferralInfo } from '@/types/referral.type'
 import QRCodeModal from './components/QRCodeModal'
+import introJs from 'intro.js'
+import 'intro.js/introjs.css'
 
 // Verification thresholds
 const REQUIRED_ITEMS = 3
@@ -214,6 +216,7 @@ const ReferralView: React.FC = () => {
             {t('referral.title')}
           </Typography>
           <Button
+            id="intro-submit-code-button"
             variant="outlined"
             color="primary"
             onClick={handleOpenSubmitCodeModal}
@@ -270,6 +273,7 @@ const ReferralView: React.FC = () => {
         {/* Referral Link Card */}
         {!isVerified ? (
           <Card
+            id="intro-verification-requirements"
             sx={{
               mb: { xs: 4, sm: 6 },
               bgcolor: 'primary.main',
@@ -454,6 +458,7 @@ const ReferralView: React.FC = () => {
         ) : (
           // Verified UI - Show referral link
           <Card
+            id="intro-referral-link"
             sx={{
               mb: { xs: 4, sm: 6 },
               bgcolor: 'primary.main',
@@ -539,6 +544,7 @@ const ReferralView: React.FC = () => {
 
               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
                 <Button
+                  id="intro-share-button"
                   onClick={handleShareLink}
                   disabled={isLoadingReferral}
                   variant="contained"
@@ -553,6 +559,7 @@ const ReferralView: React.FC = () => {
                   {t('referral.share')}
                 </Button>
                 <Button
+                  id="intro-qr-button"
                   onClick={() => setShowQRModal(true)}
                   disabled={isLoadingReferral}
                   variant="contained"
@@ -572,7 +579,7 @@ const ReferralView: React.FC = () => {
         )}
 
         {/* User Stats Card */}
-        <Card sx={{ mb: { xs: 4, sm: 6 } }}>
+        <Card id="intro-activity-stats" sx={{ mb: { xs: 4, sm: 6 } }}>
           <CardContent sx={{ p: { xs: 3, sm: 4, md: 6 } }}>
             <Typography variant="h5" sx={{ mb: 4, fontWeight: 'bold' }}>
               {t('referral.activity.title')}
@@ -753,7 +760,7 @@ const ReferralView: React.FC = () => {
         </Card>
 
         {/* Stats Cards */}
-        <Grid container spacing={2} sx={{ mb: { xs: 4, sm: 6 } }}>
+        <Grid id="intro-stats-cards" container spacing={2} sx={{ mb: { xs: 4, sm: 6 } }}>
           {/* Total Referrals */}
           <Grid item xs={12} sm={6} md={2.4}>
             <Card sx={{ border: 1, borderColor: 'primary.main' }}>
@@ -916,7 +923,7 @@ const ReferralView: React.FC = () => {
         </Grid>
 
         {/* Referral History / Rewards Section */}
-        <Card>
+        <Card id="intro-referral-history">
           <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
             <Tabs
               value={activeTab}
@@ -1198,6 +1205,97 @@ const ReferralView: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Help Button - Floating */}
+      <Button
+        onClick={() => {
+          const intro = introJs()
+
+          const steps: Array<{ element: string; intro: string; position: 'left' | 'right' | 'top' | 'bottom' }> = [
+            {
+              element: '#intro-submit-code-button',
+              intro: t('referral.intro.step1') || 'Have a referral code from a friend? Click here to submit it and earn bonus credits!',
+              position: 'bottom'
+            },
+            {
+              element: isVerified ? '#intro-referral-link' : '#intro-verification-requirements',
+              intro: isVerified 
+                ? (t('referral.intro.step2Verified') || 'This is your unique referral link. Share it with friends to earn rewards!')
+                : (t('referral.intro.step2Unverified') || 'Complete these requirements to unlock your referral link and start earning rewards!'),
+              position: 'top'
+            },
+            {
+              element: '#intro-activity-stats',
+              intro: t('referral.intro.step3') || 'Track your progress on platform activities. Completing these helps verify your account.',
+              position: 'top'
+            },
+            {
+              element: '#intro-stats-cards',
+              intro: t('referral.intro.step4') || 'View your referral statistics and see how many rewards you\'ve earned.',
+              position: 'top'
+            },
+            {
+              element: '#intro-referral-history',
+              intro: t('referral.intro.step5') || 'Check who signed up using your referral link and track their verification status.',
+              position: 'top'
+            }
+          ]
+
+          // Add share and QR buttons steps only if user is verified
+          if (isVerified) {
+            steps.splice(2, 0, {
+              element: '#intro-share-button',
+              intro: t('referral.intro.stepShare') || 'Share your referral link via social media or messaging apps.',
+              position: 'left'
+            })
+            steps.splice(3, 0, {
+              element: '#intro-qr-button',
+              intro: t('referral.intro.stepQR') || 'Generate a QR code for your referral link for easy sharing.',
+              position: 'left'
+            })
+          }
+
+          intro.setOptions({
+            steps,
+            showProgress: true,
+            showBullets: true,
+            exitOnOverlayClick: false,
+            exitOnEsc: true,
+            scrollToElement: true,
+            scrollPadding: 30,
+            nextLabel: t('common.next') || 'Next',
+            prevLabel: t('common.prev') || 'Previous',
+            skipLabel: t('common.skip') || 'Skip',
+            doneLabel: t('common.done') || 'Done'
+          })
+
+          intro.start()
+        }}
+        sx={{
+          position: 'fixed',
+          bottom: { xs: 80, md: 24 },
+          right: { xs: 16, md: 24 },
+          width: 48,
+          height: 48,
+          minWidth: 48,
+          borderRadius: '50%',
+          bgcolor: 'primary.main',
+          color: 'white',
+          boxShadow: 4,
+          zIndex: 1000,
+          '&:hover': {
+            bgcolor: 'primary.dark',
+            boxShadow: 6,
+            transform: 'scale(1.1)'
+          },
+          transition: 'all 0.3s ease'
+        }}
+        aria-label={t('common.help') || 'Help'}
+      >
+        <Typography variant='h6' sx={{ fontWeight: 700 }}>
+          ?
+        </Typography>
+      </Button>
     </Box>
   )
 }

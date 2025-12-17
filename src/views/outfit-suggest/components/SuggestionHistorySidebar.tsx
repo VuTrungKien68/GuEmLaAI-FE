@@ -174,11 +174,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   );
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
-  const [contextMenu, setContextMenu] = useState<{
-    mouseX: number;
-    mouseY: number;
-    entry: HistoryEntry;
-  } | null>(null);
+  const [deleteEntry, setDeleteEntry] = useState<HistoryEntry | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   useEffect(() => {
@@ -196,25 +192,18 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
     return entries.slice(start, start + PAGE_SIZE);
   }, [entries, currentPage]);
 
-  const handleContextMenu = (event: React.MouseEvent, entry: HistoryEntry) => {
+  const handleDeleteClick = (event: React.MouseEvent, entry: HistoryEntry) => {
+    event.stopPropagation();
     const isPersistedEntry = Boolean(entry.createdAt || entry.historyId);
     if (!onDelete || !isPersistedEntry) return;
-
-    event.preventDefault();
-    setContextMenu({
-      mouseX: event.clientX + 2,
-      mouseY: event.clientY - 6,
-      entry,
-    });
+    setDeleteEntry(entry);
   };
 
-  const handleCloseMenu = () => setContextMenu(null);
-
-  const handleDelete = () => {
-    if (contextMenu?.entry) {
-      onDelete?.(contextMenu.entry);
+  const handleConfirmDelete = () => {
+    if (deleteEntry) {
+      onDelete?.(deleteEntry);
     }
-    handleCloseMenu();
+    setDeleteEntry(null);
   };
 
   const handleConfirmClear = () => {
@@ -334,9 +323,8 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                   <HistoryCard
                     elevation={2}
                     onClick={() => onSelect?.(entry)}
-                    onContextMenu={(event) => handleContextMenu(event, entry)}
                   >
-                    <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 2 }, p: { xs: 1.5, sm: 2 } }}>
+                    <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 2 }, p: { xs: 1.5, sm: 2 }, position: "relative" }}>
                       {/* Preview Image */}
                       <Box
                         sx={{
@@ -382,7 +370,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                       </Box>
 
                       {/* Content */}
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ flex: 1, minWidth: 0, pr: 4 }}>
                         <Typography
                           variant="body2"
                           fontWeight={600}
@@ -408,6 +396,34 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                           </Box>
                         )}
                       </Box>
+
+                      {/* Delete Button */}
+                      {onDelete && (entry.createdAt || entry.historyId) && (
+                        <IconButton
+                          size="medium"
+                          onClick={(event) => handleDeleteClick(event, entry)}
+                          sx={{
+                            position: "absolute",
+                            top: 12,
+                            right: 12,
+                            bgcolor: "background.paper",
+                            opacity: 0.0,
+                            transition: "all 0.2s ease",
+                            boxShadow: 2,
+                            "&:hover": {
+                              bgcolor: "error.main",
+                              color: "error.contrastText",
+                              opacity: 1,
+                              transform: "scale(1.1)",
+                            },
+                            ".MuiPaper-root:hover &": {
+                              opacity: 1,
+                            },
+                          }}
+                        >
+                          <i className="tabler-trash" style={{ fontSize: "1.25rem" }} />
+                        </IconButton>
+                      )}
                     </Box>
                   </HistoryCard>
                 </motion.div>
@@ -471,27 +487,44 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
 
   return (
     <>
-      <Menu
-        open={Boolean(contextMenu)}
-        onClose={handleCloseMenu}
-        anchorReference="anchorPosition"
-        anchorPosition={
-          contextMenu
-            ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
-            : undefined
-        }
+      <Dialog
+        open={Boolean(deleteEntry)}
+        onClose={() => setDeleteEntry(null)}
         PaperProps={{
           sx: {
-            bgcolor: "#42466A",   // or a custom color like "#111827"
-            color: "text.primary",
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: 6,
+            borderRadius: 3,
+            bgcolor: "background.paper",
+            p: { xs: 1, sm: 1.5 },
+            minWidth: { xs: 260, sm: 320 },
           },
         }}
       >
-        <MenuItem onClick={handleDelete}>Delete</MenuItem>
-      </Menu>
+        <DialogTitle sx={{ fontWeight: 700, fontSize: { xs: "1rem", sm: "1.05rem" } }}>
+          Delete suggestion?
+        </DialogTitle>
+        <DialogContent sx={{ color: "text.secondary", fontSize: { xs: "0.9rem", sm: "0.95rem" } }}>
+          This will permanently remove this suggestion from your history.
+        </DialogContent>
+        <DialogActions sx={{ gap: 1.25, px: { xs: 2, sm: 2.5 }, pb: { xs: 1.5, sm: 2 } }}>
+          <Button
+            onClick={() => setDeleteEntry(null)}
+            variant="outlined"
+            size="small"
+            sx={{ borderRadius: 999, px: 2.5 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmDelete}
+            variant="contained"
+            color="error"
+            size="small"
+            sx={{ borderRadius: 999, px: 2.5, fontWeight: 700 }}
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog
         open={isConfirmOpen}

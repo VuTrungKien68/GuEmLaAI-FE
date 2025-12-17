@@ -7,13 +7,10 @@ import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Pagination from '@mui/material/Pagination'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import CardMedia from '@mui/material/CardMedia'
-import Chip from '@mui/material/Chip'
 import { useTheme } from '@mui/material/styles'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import type { Outfit } from '@/types/wardrobe.type'
+import OutfitCard from './OutfitCard'
 
 interface OutfitsTabProps {
   outfits: Outfit[]
@@ -22,10 +19,9 @@ interface OutfitsTabProps {
   totalPages: number
   onPageChange: (page: number) => void
   onOutfitClick: (outfit: Outfit) => void
+  onToggleFavorite?: (outfitId: number) => void
   onCreateOutfit: () => void
 }
-
-const PLACEHOLDER_IMAGE = '/placeholder.png'
 
 const OutfitsTab: React.FC<OutfitsTabProps> = ({
   outfits,
@@ -34,6 +30,7 @@ const OutfitsTab: React.FC<OutfitsTabProps> = ({
   totalPages,
   onPageChange,
   onOutfitClick,
+  onToggleFavorite,
   onCreateOutfit
 }) => {
   const theme = useTheme()
@@ -102,58 +99,12 @@ const OutfitsTab: React.FC<OutfitsTabProps> = ({
       <Grid container spacing={3}>
         {outfits.map(outfit => (
           <Grid item xs={6} sm={4} md={3} lg={2} key={outfit.id}>
-            <Card
-              sx={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                '&:hover': {
-                  transform: 'translateY(-4px)',
-                  boxShadow: 6
-                }
-              }}
+            <OutfitCard
+              outfit={outfit}
               onClick={() => onOutfitClick(outfit)}
-            >
-              <Box sx={{ position: 'relative', borderTopLeftRadius: 8, borderTopRightRadius: 8, overflow: 'hidden' }}>
-                <CardMedia
-                  component='img'
-                  src={outfit.imageUrl || PLACEHOLDER_IMAGE}
-                  alt={outfit.name || `Outfit #${outfit.id}`}
-                  sx={{
-                    width: '100%',
-                    aspectRatio: '1/1',
-                    objectFit: 'cover'
-                  }}
-                  onError={event => {
-                    if (!event.currentTarget.src.includes(PLACEHOLDER_IMAGE)) {
-                      event.currentTarget.src = PLACEHOLDER_IMAGE
-                    }
-                  }}
-                />
-              </Box>
-              <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                <Typography variant='subtitle1' noWrap>
-                  {outfit.name || `Outfit #${outfit.id}`}
-                </Typography>
-                {/* {outfit.comment && (
-                  <Typography variant='body2' color='text.secondary' noWrap>
-                    {outfit.comment}
-                  </Typography>
-                )} */}
-                <Typography variant='caption' color='text.secondary'>
-                  {formatDate(outfit.createdAt) || t('common.today')}
-                </Typography>
-                {outfit.outfitSeasons && outfit.outfitSeasons.length > 0 && (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                    {outfit.outfitSeasons.map(season => (
-                      <Chip key={`${outfit.id}-${season}`} label={season} size='small' variant='outlined' />
-                    ))}
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
+              onToggleFavorite={onToggleFavorite}
+              formatDate={formatDate}
+            />
           </Grid>
         ))}
       </Grid>

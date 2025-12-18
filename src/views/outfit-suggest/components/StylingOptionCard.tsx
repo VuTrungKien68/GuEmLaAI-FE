@@ -26,6 +26,7 @@ const OptionCard = styled(Paper)(({ theme }) => ({
 
 const ImageContainer = styled(Box)(({ theme }) => ({
   position: "relative",
+  aspectRatio: "3 / 4",
   backgroundColor: theme.palette.grey[100],
   overflow: "hidden",
   display: "flex",

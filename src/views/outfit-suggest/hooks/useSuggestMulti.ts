@@ -82,13 +82,13 @@ interface TryOnSuggestedResponse {
   fileName?: string;
 }
 
-const getBackendUrl = () => {
-  const base = process.env.NEXT_PUBLIC_API_URL || "";
+const getModelBackendUrl = () => {
+  const base = process.env.NEXT_PUBLIC_BACKEND_MODEL_URL || "";
   return base.endsWith("/") ? base.slice(0, -1) : base;
 };
 
-const getModelBackendUrl = () => {
-  const base = process.env.NEXT_PUBLIC_BACKEND_MODEL_URL || "";
+const getApiUrl = () => {
+  const base = process.env.NEXT_PUBLIC_API_URL || "";
   return base.endsWith("/") ? base.slice(0, -1) : base;
 };
 
@@ -107,7 +107,7 @@ const fetchWardrobeSnapshot = async (
     headers["If-None-Match"] = `W/"${cached.version}"`;
   }
 
-  const wardrobeUrl = `${getBackendUrl()}/User/item-descriptions/${userId}/raw`;
+  const wardrobeUrl = `${getApiUrl()}/User/item-descriptions/${userId}/raw`;
   const response = await fetch(wardrobeUrl, { method: "GET", headers });
 
   if (response.status === 304 && cached) {
@@ -256,31 +256,36 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
 
       // Get model filename (not base64!)
       const modelFileName = await fetchModelFileName();
+      
+      // Get presigned URL for the model image to display in comparison
+      const modelPresignedUrl = await outfitSuggestService.getPresignedUrl(modelFileName, 'items');
+      
+      // Update task with the model URL
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id ? { ...t, modelImageUrl: modelPresignedUrl } : t
+        )
+      );
 
-      // Call suggest-outfit TWICE with different prompts to get varied item suggestions
-      const suggestionPrompts = [
-        query, // First call: original query
-        `${query} (alternative style, different combination)`, // Second call: ask for variation
-      ];
+      // Call suggest-outfit ONCE - the endpoint returns 2 outfit sets in selected_ids
+      const res = await ClientApi.post<SuggestionResponse>(
+        `${getModelBackendUrl()}/suggest-outfit`,
+        {
+          query,
+          wardrobe: wardrobeSnapshot.wardrobe,
+          wardrobe_version: wardrobeSnapshot.version,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const raw = res.getRaw();
+      if (!raw?.success || !raw.data) {
+        throw new Error(raw?.message || "Failed to get outfit suggestions");
+      }
 
-      const suggestionPromises = suggestionPrompts.map(async (prompt, idx) => {
-        const res = await ClientApi.post<SuggestionResponse>(
-          `${getModelBackendUrl()}/suggest-outfit`,
-          {
-            query: prompt,
-            wardrobe: wardrobeSnapshot.wardrobe,
-            wardrobe_version: wardrobeSnapshot.version,
-          },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        const raw = res.getRaw();
-        if (!raw?.success || !raw.data) {
-          throw new Error(raw?.message || `Failed to get suggestion ${idx + 1}`);
-        }
-        return raw.data.selected_ids?.[0] || []; // Get first outfit set from each call
-      });
-
-      const [outfitSet1, outfitSet2] = await Promise.all(suggestionPromises);
+      // The endpoint returns selected_ids as [[outfit1_ids], [outfit2_ids]]
+      const selectedIds = raw.data.selected_ids || [];
+      const outfitSet1 = selectedIds[0] || [];
+      const outfitSet2 = selectedIds[1] || [];
 
       if (!outfitSet1.length && !outfitSet2.length) {
         setTasks((prev) =>

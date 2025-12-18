@@ -76,11 +76,6 @@ const OutfitSuggestView = () => {
       
       const hydratedHistory = await Promise.all(
         (history ?? []).map(async (entry) => {
-          // Hydrate generatedImages (legacy field)
-          const generatedImages = await Promise.all(
-            (entry.generatedImages ?? []).map(async (img) => (await resolveImageUrl(img)) || null)
-          );
-
           // Hydrate options with pre-signed URLs
           const hydratedOptions = await Promise.all(
             (entry.options ?? []).map(async (opt) => ({
@@ -91,9 +86,13 @@ const OutfitSuggestView = () => {
             }))
           );
 
+          // Derive generatedImages from hydrated options
+          const generatedImages = hydratedOptions
+            .map(opt => opt.generatedImageUrl)
+            .filter(Boolean) as string[];
+
           const previewSource = entry.previewImageUrl 
             ?? hydratedOptions?.[0]?.generatedImageUrl 
-            ?? entry.generatedImages?.[0] 
             ?? null;
           const previewImageUrl = previewSource ? await resolveImageUrl(previewSource) : null;
           
@@ -188,33 +187,17 @@ const OutfitSuggestView = () => {
         try {
           const itemRes = await ClientApi.get<{ 
             imageUrl?: string; 
-            comment?: string; // Item name stored in 'comment' field
-            name?: string; 
-            itemName?: string; 
-            title?: string;
+            comment?: string;
             categoryName?: string;
-            CategoryName?: string;
-            category_code?: string;
-            categoryCode?: string;
-          }>(
-            `/Item/${id}`
-          );
+          }>(`/Item/${id}`);
           const raw = itemRes.getRaw()?.data ?? {};
-          const imageUrl =
-            raw.imageUrl ?? "";
-          // Priority: comment > name > itemName > title
-          const rawName = raw.comment || raw.name || raw.itemName || raw.title || undefined;
-          const name = typeof rawName === "string" ? rawName.trim() : rawName;
-          const category =
-            raw.categoryName ||
-            raw.CategoryName ||
-            raw.category_code ||
-            raw.categoryCode ||
-            null;
-          const normalizedCategory = typeof category === "string" && category.trim() ? category.trim() : null;
-          cache.set(id, { imageUrl: imageUrl || "", name, category: normalizedCategory });
+          cache.set(id, { 
+            imageUrl: raw.imageUrl || "", 
+            name: raw.comment?.trim() || undefined, 
+            category: raw.categoryName?.trim() || null 
+          });
         } catch (err) {
-          console.error("Failed to fetch item image for id", id, err);
+          console.error("Failed to fetch item data for id", id, err);
           cache.set(id, { imageUrl: "", name: undefined, category: null });
         }
       })

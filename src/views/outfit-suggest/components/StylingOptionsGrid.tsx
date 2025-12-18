@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
@@ -198,6 +197,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
         onClose={handleCloseDetail}
         maxWidth="lg"
         fullWidth
+        key={`dialog-${selectedOption?.index}-${modelImageUrl}`}
       >
         {selectedOption && (
           <>
@@ -282,6 +282,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                       >
                         <Box
                           component="img"
+                          key={`model-img-${modelImageUrl}`}
                           src={modelImageUrl}
                           alt="Original Model"
                           sx={{

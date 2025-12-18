@@ -36,7 +36,6 @@ export interface OutfitSuggestionHistory {
   previewImageUrl?: string | null
   modelImageUrl?: string | null
   createdAt: string
-  // New Options array
   options: StylingOptionResponse[]
   optionsJson?: string
   outfitItemNames?: string[][]
@@ -178,9 +177,6 @@ export const outfitSuggestService = {
     return history.map(item => ({
       ...item,
       options: safeParseOptions(item.options, item.optionsJson),
-      wardrobeItemIds: safeParseArray<number>(item.wardrobeItemIds),
-      outfitItemSets: safeParseArray<number[]>(item.outfitItemSets),
-      generatedImages: safeParseArray<string>(item.generatedImages),
       outfitItemNames: safeParseArray<string[]>(item.outfitItemNames),
       outfitItemCategories: safeParseArray<string[]>(item.outfitItemCategories)
     }))

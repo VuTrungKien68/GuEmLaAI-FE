@@ -543,33 +543,12 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
           {tasks.map((task) => (
             <Box key={task.id} sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 3 }}>
               {/* New Styling Options Grid */}
-              {task.options && task.options.length > 0 ? (
                 <StylingOptionsGrid
                   task={task}
                   onRegenerate={() => handleRegenerate(task.id)}
                   modelImageUrl={modelImageUrl}
                 />
-              ) : (
-                /* Fallback for tasks without options (legacy or error state) */
-                task.error && (
-                  <Paper
-                    elevation={0}
-                    sx={{
-                      bgcolor: "error.lighter",
-                      border: "1px solid",
-                      borderColor: "error.light",
-                      borderRadius: 3,
-                      p: 2,
-                      textAlign: "center",
-                    }}
-                  >
-                    <Typography variant="body2" color="error.main" fontWeight={500}>
-                      {task.error}
-                    </Typography>
-                  </Paper>
-                )
-              )}
-              
+                
               {/* Global task error */}
               {task.error && task.options?.length > 0 && (
                 <Paper

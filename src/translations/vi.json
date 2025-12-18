@@ -260,54 +260,213 @@
     }
   },
   "admin": {
-    "dashboard": {
-      "title": "Admin Dashboard",
-      "welcomeBack": "Welcome back, {name}",
-      "refresh": "Refresh",
-      "checkingAuth": "Checking authentication...",
-      "redirecting": "Redirecting...",
-      "loading": "Loading admin dashboard...",
-      "accessError": "Access Error",
-      "stats": {
-        "totalUsers": "Total Users",
-        "totalItems": "Total Items",
-        "totalOutfits": "Total Outfits"
+    "globalNotifications": {
+      "title": "Quản lý Thông báo Toàn cầu",
+      "createButton": "Tạo Thông báo",
+      "table": {
+        "content": "Nội dung",
+        "type": "Loại",
+        "status": "Trạng thái",
+        "created": "Ngày tạo",
+        "actions": "Thao tác"
       },
-      "analytics": {
-        "title": "Website Analytics",
-        "totalVisits": "Total Visits",
-        "uniqueVisitors": "Unique Visitors",
-        "todayVisits": "Today's Visits",
-        "userTypes": "User Types",
-        "registered": "Registered",
-        "anonymous": "Anonymous",
-        "visitsOverTime": "Visits Over Time",
-        "noVisitData": "No visit data available for this period"
+      "status": {
+        "active": "Đang hoạt động",
+        "inactive": "Không hoạt động"
       },
-      "users": {
-        "title": "All Users",
-        "subtitle": "Manage user accounts and roles",
-        "id": "ID",
-        "name": "Name",
-        "email": "Email",
-        "role": "Role",
-        "created": "Created",
-        "actions": "Actions",
-        "editRole": "Edit Role",
-        "admin": "Admin",
-        "user": "User"
+      "empty": "Chưa có thông báo nào",
+      "modal": {
+        "title": "Tạo Thông báo Toàn cầu",
+        "englishLabel": "Nội dung tiếng Anh",
+        "englishPlaceholder": "Nhập nội dung thông báo tiếng Anh...",
+        "vietnameseLabel": "Nội dung tiếng Việt",
+        "vietnamesePlaceholder": "Nhập nội dung thông báo tiếng Việt...",
+        "typeLabel": "Loại",
+        "cancel": "Hủy",
+        "create": "Tạo",
+        "maxCharacters": "Tối đa 200 ký tự",
+        "exceedsLimit": "Vượt quá {count} ký tự"
       },
-      "roleModal": {
-        "title": "Update User Role",
-        "userRole": "User (Role 3)",
-        "adminRole": "Admin (Role 1)",
-        "warning": "Changing user role will affect their access permissions",
-        "cancel": "Cancel",
-        "updateSuccess": "User role updated successfully",
-        "updateError": "Failed to update user role"
+      "messages": {
+        "requireContent": "Ít nhất một trong hai nội dung tiếng Anh hoặc tiếng Việt là bắt buộc",
+        "exceedsLimit": "Thông báo vượt quá giới hạn {max} ký tự",
+        "createSuccess": "Tạo thông báo toàn cầu thành công",
+        "activatedSuccess": "Kích hoạt thông báo thành công",
+        "deactivatedSuccess": "Vô hiệu hóa thông báo thành công",
+        "deleteConfirm": "Bạn có chắc chắn muốn xóa thông báo này?",
+        "deleteSuccess": "Xóa thông báo thành công"
       },
       "errors": {
-        "loadDashboard": "Không thể tải dữ liệu dashboard",
+        "accessDenied": "Bạn không có quyền truy cập trang này"
+      }
+    },
+    "httpLogging": {
+      "title": "Nhật ký Yêu cầu HTTP",
+      "subtitle": "Giám sát và phân tích các mẫu yêu cầu HTTP",
+      "filters": {
+        "title": "Bộ lọc",
+        "userId": "ID Người dùng",
+        "path": "Đường dẫn",
+        "pathPlaceholder": "/api/...",
+        "statusCode": "Mã trạng thái",
+        "applyFilters": "Áp dụng Bộ lọc",
+        "loading": "Đang tải..."
+      },
+      "charts": {
+        "responseTimeOverview": "Xu hướng Thời gian Phản hồi Trung bình - Tổng quan (7 ngày qua)",
+        "responseTimeByEndpoint": "Thời gian Phản hồi theo Endpoint (7 ngày qua)",
+        "selectEndpoint": "Chọn Endpoint",
+        "selectEndpointPlaceholder": "Chọn một endpoint để xem chi tiết",
+        "totalRequests": "Tổng số yêu cầu: {count}",
+        "selectEndpointPrompt": "Vui lòng chọn một endpoint từ menu thả xuống bên trên",
+        "statusDistribution": "Phân bố Mã Trạng thái",
+        "topEndpoints": "Các Endpoint Được Gọi Nhiều Nhất",
+        "noData": "Không có dữ liệu"
+      },
+      "errors": {
+        "accessDenied": "Truy cập bị từ chối. Yêu cầu quyền Admin.",
+        "loadFailed": "Không thể tải nhật ký yêu cầu HTTP"
+      }
+    },
+    "publicCollection": {
+      "title": "Bộ sưu tập Công khai (Admin)",
+      "subtitle": "Quản lý các outfit public hiển thị homepage",
+      "refresh": "Làm mới",
+      "createOutfit": "Tạo outfit",
+      "stats": {
+        "totalOutfits": "Tổng outfit",
+        "active": "Đang hiển thị",
+        "inactive": "Đang ẩn"
+      },
+      "search": {
+        "placeholder": "Tìm kiếm outfit theo tên hoặc mô tả...",
+        "status": "Trạng thái",
+        "all": "Tất cả",
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "loading": "Đang tải danh sách outfit...",
+      "empty": {
+        "noResults": "Không tìm thấy outfit phù hợp",
+        "noOutfits": "Chưa có outfit public nào",
+        "tryDifferentFilter": "Thử đổi bộ lọc hoặc từ khóa tìm kiếm",
+        "createFirst": "Hãy tạo outfit đầu tiên cho trang chủ",
+        "clearFilters": "Xóa bộ lọc"
+      },
+      "card": {
+        "items": "Đồ mặc",
+        "order": "Thứ tự",
+        "active": "Đang hiện thị",
+        "inactive": "Đã ẩn",
+        "itemsButton": "Đồ mặc",
+        "editButton": "Chỉnh sửa",
+        "deleteTooltip": "Xóa outfit"
+      },
+      "deleteConfirm": "Bạn có chắc muốn xóa outfit này?",
+      "outfitDialog": {
+        "createTitle": "Tạo outfit public",
+        "editTitle": "Chỉnh sửa outfit",
+        "nameLabel": "Tên outfit",
+        "descriptionLabel": "Mô tả",
+        "displayOrderLabel": "Thứ tự hiển thị",
+        "seasonsLabel": "Mùa",
+        "activeLabel": "Hiển thị trên homepage",
+        "cancel": "Hủy",
+        "create": "Tạo outfit",
+        "update": "Cập nhật",
+        "nameRequired": "Vui lòng nhập tên outfit",
+        "confirmNoImage": "Tạo outfit không có ảnh? Bạn có thể cập nhật sau."
+      },
+      "itemsDialog": {
+        "title": "Quản lí đồ mặc",
+        "addItem": "Thêm đồ",
+        "maxItemsReached": "Tối đa 4 item",
+        "empty": "Chưa có item nào trong outfit này",
+        "color": "Màu",
+        "order": "Thứ tự",
+        "deleteTooltip": "Xóa item",
+        "close": "Đóng",
+        "deleteConfirm": "Xóa item này?"
+      },
+      "itemDialog": {
+        "createTitle": "Thêm item",
+        "editTitle": "Chỉnh sửa item",
+        "imageLabel": "Ảnh item",
+        "chooseImage": "Chọn ảnh",
+        "nameLabel": "Tên item",
+        "buyLinkLabel": "Link mua",
+        "colorLabel": "Màu",
+        "displayOrderLabel": "Thứ tự hiển thị",
+        "noColor": "Không chọn",
+        "aiRemoveBackground": "AI remove background",
+        "processing": "Đang xử lý...",
+        "cancel": "Hủy",
+        "save": "Lưu",
+        "add": "Thêm",
+        "selectImageFirst": "Chọn ảnh trước",
+        "noUserInfo": "Không có thông tin user",
+        "backgroundRemoved": "Đã xóa nền thành công",
+        "nameRequired": "Vui lòng nhập tên item",
+        "imageRequired": "Vui lòng chọn ảnh item"
+      },
+      "errors": {
+        "loadFailed": "Không thể tải outfit",
+        "deleteFailed": "Không thể xóa outfit",
+        "saveFailed": "Không thể lưu outfit",
+        "loadItemsFailed": "Không thể tải item",
+        "deleteItemFailed": "Không thể xóa item",
+        "saveItemFailed": "Không thể lưu item",
+        "removeBackgroundFailed": "Không thể xóa nền"
+      }
+    },
+    "dashboard": {
+      "title": "Bảng Điều Khiển Quản Trị",
+      "welcomeBack": "Chào mừng trở lại, {name}",
+      "refresh": "Làm Mới",
+      "checkingAuth": "Đang kiểm tra xác thực...",
+      "redirecting": "Đang chuyển hướng...",
+      "loading": "Đang tải bảng điều khiển...",
+      "accessError": "Lỗi Truy Cập",
+      "stats": {
+        "totalUsers": "Tổng Người Dùng",
+        "totalItems": "Tổng Vật Phẩm",
+        "totalOutfits": "Tổng Trang Phục"
+      },
+      "analytics": {
+        "title": "Phân Tích",
+        "totalVisits": "Tổng Lượt Truy Cập",
+        "uniqueVisitors": "Người Truy Cập Duy Nhất",
+        "todayVisits": "Lượt Truy Cập Hôm Nay",
+        "userTypes": "Loại Người Dùng",
+        "registered": "Đã Đăng Ký",
+        "anonymous": "Ẩn Danh",
+        "visitsOverTime": "Lượt Truy Cập Theo Thời Gian",
+        "noVisitData": "Không có dữ liệu lượt truy cập"
+      },
+      "users": {
+        "title": "Tất Cả Người Dùng",
+        "subtitle": "Quản lý tài khoản người dùng và vai trò",
+        "id": "ID",
+        "name": "Tên",
+        "email": "Email",
+        "role": "Vai trò",
+        "created": "Ngày tạo",
+        "actions": "Thao tác",
+        "editRole": "Chỉnh Sửa Vai trò",
+        "admin": "Quản trị viên",
+        "user": "Người dùng"
+      },
+      "roleModal": {
+        "title": "Cập Nhật Vai trò Người dùng",
+        "userRole": "Người dùng (Vai trò 3)",
+        "adminRole": "Quản trị viên (Vai trò 1)",
+        "warning": "Thay đổi vai trò người dùng sẽ ảnh hưởng đến quyền truy cập của họ",
+        "cancel": "Hủy",
+        "updateSuccess": "Cập nhật vai trò người dùng thành công",
+        "updateError": "Không thể cập nhật vai trò người dùng"
+      },
+      "errors": {
+        "loadDashboard": "Không thể tải dữ liệu bảng điều khiển",
         "loadChart": "Không thể tải dữ liệu biểu đồ"
       }
     },

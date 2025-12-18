@@ -9,6 +9,7 @@ import Badge from '@mui/material/Badge'
 import Tooltip from '@mui/material/Tooltip'
 import * as signalR from '@microsoft/signalr'
 import { useAuth } from '@/@core/contexts/AuthContext'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 import { notificationService } from '@/services/notification.service'
 import type { GlobalNotification } from '@/types/notification.type'
 import { NotificationType } from '@/types/notification.type'
@@ -31,8 +32,37 @@ const toWsUrl = (httpUrl?: string | null) => {
   }
 }
 
+// Helper function to extract language-specific content
+const extractNotificationContent = (content: string, lang: string): string => {
+  try {
+    const trimmed = content.trim()
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      const parsed = JSON.parse(content)
+      
+      // Check if it has data.en/data.vn structure
+      if (parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object') {
+        if (parsed.data.en || parsed.data.vn) {
+          const isVietnamese = lang === 'vi' || lang === 'vn'
+          return isVietnamese ? (parsed.data.vn || parsed.data.en || '') : (parsed.data.en || parsed.data.vn || '')
+        }
+      }
+      
+      // Check if it has en/vn at root level
+      if (parsed && typeof parsed === 'object' && (parsed.en || parsed.vn)) {
+        const isVietnamese = lang === 'vi' || lang === 'vn'
+        return isVietnamese ? (parsed.vn || parsed.en || '') : (parsed.en || parsed.vn || '')
+      }
+    }
+  } catch (error) {
+    // If parsing fails, return original content
+  }
+  
+  return content
+}
+
 const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 }) => {
   const { isAuthenticated, user } = useAuth()
+  const { lang } = useTranslation()
   const [notifications, setNotifications] = useState<GlobalNotification[]>([])
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -196,38 +226,41 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
           minWidth: 0
         }}
       >
-        {visibleNotifications.map(notification => (
-          <Tooltip key={notification.id} title={notification.content}>
-            <Chip
-              label={notification.content}
-              size='small'
-              color={getChipColor(notification.type)}
-              variant='filled'
-              sx={{
-                fontSize: '0.75rem',
-                height: 24,
-                minWidth: 60,
-                flex: '0 1 auto',
-                '& .MuiChip-label': {
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
-                },
-                animation: 'slideIn 0.3s ease-in-out',
-                '@keyframes slideIn': {
-                  from: {
-                    opacity: 0,
-                    transform: 'scale(0.8)'
+        {visibleNotifications.map(notification => {
+          const displayContent = extractNotificationContent(notification.content, lang)
+          return (
+            <Tooltip key={notification.id} title={displayContent}>
+              <Chip
+                label={displayContent}
+                size='small'
+                color={getChipColor(notification.type)}
+                variant='filled'
+                sx={{
+                  fontSize: '0.75rem',
+                  height: 24,
+                  minWidth: 60,
+                  flex: '0 1 auto',
+                  '& .MuiChip-label': {
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
                   },
-                  to: {
-                    opacity: 1,
-                    transform: 'scale(1)'
+                  animation: 'slideIn 0.3s ease-in-out',
+                  '@keyframes slideIn': {
+                    from: {
+                      opacity: 0,
+                      transform: 'scale(0.8)'
+                    },
+                    to: {
+                      opacity: 1,
+                      transform: 'scale(1)'
+                    }
                   }
-                }
-              }}
-            />
-          </Tooltip>
-        ))}
+                }}
+              />
+            </Tooltip>
+          )
+        })}
         {hiddenCount > 0 && (
           <>
             <Tooltip title={`${hiddenCount} more notification${hiddenCount !== 1 ? 's' : ''}`}>
@@ -294,25 +327,28 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
           {notifications.length === 0 ? (
             <Box sx={{ p: 1, color: 'text.secondary' }}>No notifications</Box>
           ) : (
-            notifications.map(notification => (
-              <Tooltip key={notification.id} title={notification.content}>
-                <Chip
-                  label={notification.content}
-                  size='small'
-                  color={getChipColor(notification.type)}
-                  variant='filled'
-                  sx={{
-                    fontSize: '0.75rem',
-                    maxWidth: 350,
-                    '& .MuiChip-label': {
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }
-                  }}
-                />
-              </Tooltip>
-            ))
+            notifications.map(notification => {
+              const displayContent = extractNotificationContent(notification.content, lang)
+              return (
+                <Tooltip key={notification.id} title={displayContent}>
+                  <Chip
+                    label={displayContent}
+                    size='small'
+                    color={getChipColor(notification.type)}
+                    variant='filled'
+                    sx={{
+                      fontSize: '0.75rem',
+                      maxWidth: 350,
+                      '& .MuiChip-label': {
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }
+                    }}
+                  />
+                </Tooltip>
+              )
+            })
           )}
         </Box>
       </Popover>

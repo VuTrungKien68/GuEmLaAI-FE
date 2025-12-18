@@ -487,15 +487,18 @@ class WardrobeService {
     const response = await ClientApi.upload<WardrobeItem>('/Item/create', formData)
 
     const raw = response.getRaw()
-    if (!raw?.success || !raw.data) {
+    
+    // For this endpoint, backend returns Ok() with no body or minimal response
+    // If we got here without an exception, the HTTP request succeeded
+    // Check if there's an explicit success: false (error case)
+    if (raw && raw.success === false) {
       throw new Error(raw?.message || 'Failed to create item')
     }
 
-    if (raw.success) {
-      showSuccessToast('Tạo item thành công!')
-    }
+    // Don't show toast here - let the calling component handle success message with proper localization
 
-    return raw.data
+    // Return data if exists, otherwise return a basic response
+    return raw?.data || ({} as WardrobeItem)
   }
 
   /**
@@ -547,15 +550,18 @@ class WardrobeService {
     )
 
     const raw = response.getRaw()
-    if (!raw?.success || !raw.data) {
+    
+    // For this endpoint, backend returns Ok() with no body or minimal response
+    // If we got here without an exception, the HTTP request succeeded
+    // Check if there's an explicit success: false (error case)
+    if (raw && raw.success === false) {
       throw new Error(raw?.message || 'Failed to update item')
     }
 
-    if (raw.success) {
-      showSuccessToast('Cập nhật item thành công!')
-    }
+    // Don't show toast here - let the calling component handle success message with proper localization
 
-    return raw.data
+    // Return data if exists, otherwise return a basic response
+    return raw?.data || ({} as WardrobeItem)
   }
 
   /**
@@ -565,9 +571,6 @@ class WardrobeService {
     const response = await ClientApi.delete(`/Item/${itemId}`)
 
     const raw = response.getRaw()
-    if (raw?.success) {
-      showSuccessToast('Xóa item thành công!')
-    }
   }
 
   /**
@@ -630,9 +633,7 @@ class WardrobeService {
     )
 
     const raw = response.getRaw()
-    if (raw?.success) {
-      showSuccessToast('Cập nhật collection thành công!')
-    }
+
 
     return raw.data
   }

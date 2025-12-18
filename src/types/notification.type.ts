@@ -30,7 +30,8 @@ export interface GlobalNotification {
 }
 
 export interface SendGlobalNotificationRequest {
-  content: string
+  en?: string
+  vn?: string
   type?: NotificationType
 }
 

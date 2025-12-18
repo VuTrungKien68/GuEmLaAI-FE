@@ -47,9 +47,22 @@ const GlobalNotificationView: React.FC = () => {
 
   // Form state
   const [formData, setFormData] = useState<SendGlobalNotificationRequest>({
-    content: '',
+    en: '',
+    vn: '',
     type: NotificationType.SYSTEM
   })
+
+  // Character count validation
+  const MAX_CHARACTERS = 100
+
+  const countCharacters = (text: string): number => {
+    return text.length
+  }
+
+  const enCharCount = countCharacters(formData.en || '')
+  const vnCharCount = countCharacters(formData.vn || '')
+  const enExceedsLimit = enCharCount > MAX_CHARACTERS
+  const vnExceedsLimit = vnCharCount > MAX_CHARACTERS
 
   useEffect(() => {
     if (user?.accessToken && isAdmin) {
@@ -78,19 +91,24 @@ const GlobalNotificationView: React.FC = () => {
   const handleCreateNotification = async () => {
     if (!user?.accessToken) return
 
-    if (!formData.content.trim()) {
-      showErrorToast('Content is required')
+    if (!formData.en?.trim() && !formData.vn?.trim()) {
+      showErrorToast(t('admin.globalNotifications.messages.requireContent'))
+      return
+    }
+
+    if (enExceedsLimit || vnExceedsLimit) {
+      showErrorToast(t('admin.globalNotifications.messages.exceedsLimit', { max: MAX_CHARACTERS }))
       return
     }
 
     setCreateLoading(true)
 
     try {
-      const newNotification = await notificationService.sendGlobalNotification(formData)
-      setNotifications([newNotification, ...notifications])
-      setFormData({ content: '', type: NotificationType.SYSTEM })
+      await notificationService.sendGlobalNotification(formData)
+      setFormData({ en: '', vn: '', type: NotificationType.SYSTEM })
       setShowCreateModal(false)
-      showSuccessToast('Global notification created successfully')
+      showSuccessToast(t('admin.globalNotifications.messages.createSuccess'))
+      await loadNotifications()
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to create notification'
       showErrorToast(errorMessage)
@@ -110,7 +128,7 @@ const GlobalNotificationView: React.FC = () => {
           n.id === id ? { ...n, isRead: newStatus } : n
         )
       )
-      showSuccessToast(`Notification ${newStatus ? 'deactivated' : 'activated'}`)
+      showSuccessToast(newStatus ? t('admin.globalNotifications.messages.deactivatedSuccess') : t('admin.globalNotifications.messages.activatedSuccess'))
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to update notification'
       showErrorToast(errorMessage)
@@ -120,14 +138,14 @@ const GlobalNotificationView: React.FC = () => {
   const handleDeleteNotification = async (id: number) => {
     if (!user?.accessToken) return
 
-    if (!window.confirm('Are you sure you want to delete this notification?')) {
+    if (!window.confirm(t('admin.globalNotifications.messages.deleteConfirm'))) {
       return
     }
 
     try {
       await notificationService.deleteGlobalNotification(id)
       setNotifications(notifications.filter(n => n.id !== id))
-      showSuccessToast('Notification deleted successfully')
+      showSuccessToast(t('admin.globalNotifications.messages.deleteSuccess'))
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to delete notification'
       showErrorToast(errorMessage)
@@ -144,10 +162,22 @@ const GlobalNotificationView: React.FC = () => {
     })
   }
 
+  const parseNotificationContent = (content: string) => {
+    try {
+      const parsed = JSON.parse(content)
+      return {
+        en: parsed.en || parsed.data?.en || '',
+        vn: parsed.vn || parsed.data?.vn || ''
+      }
+    } catch {
+      return { en: content, vn: '' }
+    }
+  }
+
   if (!isAdmin) {
     return (
       <Box sx={{ p: 3 }}>
-        <Alert severity="error">You don't have permission to access this page</Alert>
+        <Alert severity="error">{t('admin.globalNotifications.errors.accessDenied')}</Alert>
       </Box>
     )
   }
@@ -156,14 +186,14 @@ const GlobalNotificationView: React.FC = () => {
     <Box sx={{ p: 3 }}>
       <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Global Notifications Management
+          {t('admin.globalNotifications.title')}
         </Typography>
         <Button
           variant="contained"
           color="primary"
           onClick={() => setShowCreateModal(true)}
         >
-          Create Notification
+          {t('admin.globalNotifications.createButton')}
         </Button>
       </Box>
 
@@ -181,27 +211,69 @@ const GlobalNotificationView: React.FC = () => {
             </Box>
           ) : notifications.length === 0 ? (
             <Typography color="textSecondary" sx={{ textAlign: 'center', p: 3 }}>
-              No notifications yet
+              {t('admin.globalNotifications.empty')}
             </Typography>
           ) : (
             <TableContainer>
               <Table>
                 <TableHead>
                   <TableRow sx={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)' }}>
-                    <TableCell>Content</TableCell>
-                    <TableCell>Type</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell>Created</TableCell>
-                    <TableCell align="right">Actions</TableCell>
+                    <TableCell>{t('admin.globalNotifications.table.content')}</TableCell>
+                    <TableCell>{t('admin.globalNotifications.table.type')}</TableCell>
+                    <TableCell>{t('admin.globalNotifications.table.status')}</TableCell>
+                    <TableCell>{t('admin.globalNotifications.table.created')}</TableCell>
+                    <TableCell align="right">{t('admin.globalNotifications.table.actions')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {notifications.map(notification => (
                     <TableRow key={notification.id}>
                       <TableCell>
-                        <Typography variant="body2" sx={{ maxWidth: 300, wordBreak: 'break-word' }}>
-                          {notification.content}
-                        </Typography>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          {(() => {
+                            const content = parseNotificationContent(notification.content)
+                            return (
+                              <>
+                                {content.en && (
+                                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                    <Chip
+                                      label="EN"
+                                      size="small"
+                                      sx={{
+                                        backgroundColor: 'primary.main',
+                                        color: 'white',
+                                        fontWeight: 600,
+                                        minWidth: '40px',
+                                        height: '22px'
+                                      }}
+                                    />
+                                    <Typography variant="body2" sx={{ maxWidth: 280, wordBreak: 'break-word', flex: 1 }}>
+                                      {content.en}
+                                    </Typography>
+                                  </Box>
+                                )}
+                                {content.vn && (
+                                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                    <Chip
+                                      label="VN"
+                                      size="small"
+                                      sx={{
+                                        backgroundColor: 'warning.main',
+                                        color: theme.palette.mode === 'dark' ? 'black' : 'white',
+                                        fontWeight: 600,
+                                        minWidth: '40px',
+                                        height: '22px'
+                                      }}
+                                    />
+                                    <Typography variant="body2" sx={{ maxWidth: 280, wordBreak: 'break-word', flex: 1 }}>
+                                      {content.vn}
+                                    </Typography>
+                                  </Box>
+                                )}
+                              </>
+                            )
+                          })()}
+                        </Box>
                       </TableCell>
                       <TableCell>
                         <Chip
@@ -213,7 +285,7 @@ const GlobalNotificationView: React.FC = () => {
                       </TableCell>
                       <TableCell>
                         <Chip
-                          label={notification.isRead ? 'Inactive' : 'Active'}
+                          label={notification.isRead ? t('admin.globalNotifications.status.inactive') : t('admin.globalNotifications.status.active')}
                           size="small"
                           color={notification.isRead ? 'default' : 'success'}
                           variant={notification.isRead ? 'outlined' : 'filled'}
@@ -247,21 +319,49 @@ const GlobalNotificationView: React.FC = () => {
 
       {/* Create Notification Dialog */}
       <Dialog open={showCreateModal} onClose={() => setShowCreateModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Create Global Notification</DialogTitle>
+        <DialogTitle>{t('admin.globalNotifications.modal.title')}</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <TextField
-              label="Content"
+              label={t('admin.globalNotifications.modal.englishLabel')}
               multiline
               rows={4}
               fullWidth
-              value={formData.content}
-              onChange={e => setFormData({ ...formData, content: e.target.value })}
-              placeholder="Enter notification content..."
+              value={formData.en}
+              onChange={e => setFormData({ ...formData, en: e.target.value })}
+              placeholder={t('admin.globalNotifications.modal.englishPlaceholder')}
               variant="outlined"
+              error={enExceedsLimit}
+              helperText={
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{enExceedsLimit ? t('admin.globalNotifications.modal.exceedsLimit', { count: enCharCount - MAX_CHARACTERS }) : t('admin.globalNotifications.modal.maxCharacters')}</span>
+                  <span style={{ color: enExceedsLimit ? theme.palette.error.main : 'inherit' }}>
+                    {enCharCount}/{MAX_CHARACTERS}
+                  </span>
+                </Box>
+              }
+            />
+            <TextField
+              label={t('admin.globalNotifications.modal.vietnameseLabel')}
+              multiline
+              rows={4}
+              fullWidth
+              value={formData.vn}
+              onChange={e => setFormData({ ...formData, vn: e.target.value })}
+              placeholder={t('admin.globalNotifications.modal.vietnamesePlaceholder')}
+              variant="outlined"
+              error={vnExceedsLimit}
+              helperText={
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{vnExceedsLimit ? t('admin.globalNotifications.modal.exceedsLimit', { count: vnCharCount - MAX_CHARACTERS }) : t('admin.globalNotifications.modal.maxCharacters')}</span>
+                  <span style={{ color: vnExceedsLimit ? theme.palette.error.main : 'inherit' }}>
+                    {vnCharCount}/{MAX_CHARACTERS}
+                  </span>
+                </Box>
+              }
             />
             <FormControl fullWidth>
-              <InputLabel>Type</InputLabel>
+              <InputLabel>{t('admin.globalNotifications.modal.typeLabel')}</InputLabel>
               <Select
                 value={formData.type || NotificationType.SYSTEM}
                 onChange={e => setFormData({ ...formData, type: e.target.value as NotificationType })}
@@ -279,13 +379,13 @@ const GlobalNotificationView: React.FC = () => {
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowCreateModal(false)}>Cancel</Button>
+          <Button onClick={() => setShowCreateModal(false)}>{t('admin.globalNotifications.modal.cancel')}</Button>
           <Button
             onClick={handleCreateNotification}
             variant="contained"
-            disabled={createLoading || !formData.content.trim()}
+            disabled={createLoading || (!formData.en?.trim() && !formData.vn?.trim()) || enExceedsLimit || vnExceedsLimit}
           >
-            {createLoading ? <CircularProgress size={24} /> : 'Create'}
+            {createLoading ? <CircularProgress size={24} /> : t('admin.globalNotifications.modal.create')}
           </Button>
         </DialogActions>
       </Dialog>

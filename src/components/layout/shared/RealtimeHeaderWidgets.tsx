@@ -74,22 +74,56 @@ const iconMap: Record<NotificationType, string> = {
 }
 
 // Helper function to format notification message with translation
-const formatNotificationMessage = (message: string | object, t: any): string => {
+const formatNotificationMessage = (message: string | object, t: any, lang: string): string => {
   
   try {
     let parsed: any
     
     // Handle both string and object formats
     if (typeof message === 'string') {
-      parsed = JSON.parse(message)
-      //console.log('[FORMAT] Parsed object:', parsed)
+      // Check if string looks like JSON (starts with { or [)
+      const trimmed = message.trim()
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          parsed = JSON.parse(message)
+          // console.log('[FORMAT] Parsed message:', parsed)
+        } catch {
+          // Not valid JSON, return as-is
+          // console.log('[FORMAT] Not valid JSON, returning plain string:', message)
+          return message
+        }
+      } else {
+        // Plain string, return as-is
+        // console.log('[FORMAT] Plain string, returning as-is:', message)
+        return message
+      }
     } else if (typeof message === 'object' && message !== null) {
       parsed = message
+      // console.log('[FORMAT] Direct object:', parsed)
     } else {
       return String(message)
     }
     
-    // Check if it has the expected notification structure
+    // Check if it has data.en/data.vn structure (GLOBAL NOTIFICATIONS)
+    if (parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object') {
+      // console.log('[FORMAT] Checking data object:', parsed.data)
+      if (parsed.data.en || parsed.data.vn) {
+        const isVietnamese = lang === 'vi' || lang === 'vn'
+        const result = isVietnamese ? (parsed.data.vn || parsed.data.en || '') : (parsed.data.en || parsed.data.vn || '')
+        // console.log('[FORMAT] Global notification - lang:', lang, 'returning:', result)
+        return result
+      }
+    }
+    
+    // Check if it's a global notification with en/vn attributes at root level
+    if (parsed && typeof parsed === 'object' && (parsed.en || parsed.vn)) {
+      const isVietnamese = lang === 'vi' || lang === 'vn'
+      const result = isVietnamese ? (parsed.vn || parsed.en || '') : (parsed.en || parsed.vn || '')
+      // console.log('[FORMAT] Root level en/vn - lang:', lang, 'returning:', result)
+      return result
+    }
+    
+    // Check if it has the expected notification structure (TEMPLATE-BASED)
     if (parsed && typeof parsed === 'object' && parsed.type && parsed.data) {
       // Get translation key for the notification type
       const translationKey = `notifications.${parsed.type}`
@@ -103,17 +137,15 @@ const formatNotificationMessage = (message: string | object, t: any): string => 
         // Replace all variables in format {variableName}
         Object.entries(parsed.data).forEach(([key, value]) => {
           formatted = formatted.replace(`{${key}}`, String(value))
-          //console.log(`[FORMAT] Replaced {${key}} with "${value}" -> "${formatted}"`)
         })
         
         return formatted
       } else {
         console.warn(`[FORMAT] Translation not found for type: ${parsed.type}, template:`, template)
       }
-    } else {
     }
   } catch (error) {
-    // If JSON parsing fails, return original message
+    console.error('[FORMAT] Parse error:', error)
   }
   
   // Fallback: return original message if not JSON or translation not found
@@ -123,7 +155,7 @@ const formatNotificationMessage = (message: string | object, t: any): string => 
 
 const RealtimeHeaderWidgets = () => {
   const { isAuthenticated, user } = useAuth()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
   const [tryOnCount, setTryOnCount] = useState(0)
   const [modelCount, setModelCount] = useState(0)
   const [itemCount, setItemCount] = useState(0)
@@ -199,6 +231,9 @@ const RealtimeHeaderWidgets = () => {
         connection.onreconnected(() => setConnected(true))
 
         connection.on('ReceiveNotification', (payload: any) => {
+          console.log('[SignalR] ReceiveNotification payload:', payload)
+          console.log('[SignalR] payload.content:', payload?.content)
+          
           const newNotif: NotificationItem = {
             id: Date.now(),
             title: payload?.type || 'Notification',
@@ -292,6 +327,9 @@ const RealtimeHeaderWidgets = () => {
       const mapped: NotificationItem[] = list.map((item: any) => {
         const id = item.id ?? item.notificationId ?? Date.now()
         const type = (item.type || 'info').toLowerCase()
+
+        console.log('[API] Notification item:', item)
+        console.log('[API] item.content:', item.content)
 
         return {
           id,
@@ -526,7 +564,12 @@ const RealtimeHeaderWidgets = () => {
                     secondary={
                       <Box component='div'>
                         <Typography component='div' variant='body2' color='text.secondary'>
-                          {formatNotificationMessage(item.message, t)}
+                          {(() => {
+                            // console.log('[RENDER] item.message before format:', item.message)
+                            const formatted = formatNotificationMessage(item.message, t, lang)
+                            // console.log('[RENDER] formatted result:', formatted)
+                            return formatted
+                          })()}
                         </Typography>
                         <Typography component='div' variant='caption' color='text.disabled'>
                           {item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Vừa xong'}

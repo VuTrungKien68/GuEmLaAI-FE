@@ -260,6 +260,165 @@
     }
   },
   "admin": {
+    "globalNotifications": {
+      "title": "Global Notifications Management",
+      "createButton": "Create Notification",
+      "table": {
+        "content": "Content",
+        "type": "Type",
+        "status": "Status",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "empty": "No notifications yet",
+      "modal": {
+        "title": "Create Global Notification",
+        "englishLabel": "English Content",
+        "englishPlaceholder": "Enter English notification content...",
+        "vietnameseLabel": "Vietnamese Content (Nội dung tiếng Việt)",
+        "vietnamesePlaceholder": "Nhập nội dung thông báo tiếng Việt...",
+        "typeLabel": "Type",
+        "cancel": "Cancel",
+        "create": "Create",
+        "maxCharacters": "Max 200 characters",
+        "exceedsLimit": "Exceeds limit by {count} characters"
+      },
+      "messages": {
+        "requireContent": "At least one of English or Vietnamese content is required",
+        "exceedsLimit": "Message exceeds {max} characters limit",
+        "createSuccess": "Global notification created successfully",
+        "activatedSuccess": "Notification activated",
+        "deactivatedSuccess": "Notification deactivated",
+        "deleteConfirm": "Are you sure you want to delete this notification?",
+        "deleteSuccess": "Notification deleted successfully"
+      },
+      "errors": {
+        "accessDenied": "You don't have permission to access this page"
+      }
+    },
+    "httpLogging": {
+      "title": "HTTP Request Logging",
+      "subtitle": "Monitor and analyze HTTP request patterns",
+      "filters": {
+        "title": "Filters",
+        "userId": "User ID",
+        "path": "Path",
+        "pathPlaceholder": "/api/...",
+        "statusCode": "Status Code",
+        "applyFilters": "Apply Filters",
+        "loading": "Loading..."
+      },
+      "charts": {
+        "responseTimeOverview": "Average Response Time Trend - Overview (Last 7 Days)",
+        "responseTimeByEndpoint": "Response Time by Endpoint (Last 7 Days)",
+        "selectEndpoint": "Select Endpoint",
+        "selectEndpointPlaceholder": "Choose an endpoint to view details",
+        "totalRequests": "Total requests: {count}",
+        "selectEndpointPrompt": "Please select an endpoint from the dropdown above",
+        "statusDistribution": "Response Status Distribution",
+        "topEndpoints": "Top Endpoints Called",
+        "noData": "No data available"
+      },
+      "errors": {
+        "accessDenied": "Access denied. Admin privileges required.",
+        "loadFailed": "Failed to fetch HTTP request logs"
+      }
+    },
+    "publicCollection": {
+      "title": "Public Collection (Admin)",
+      "subtitle": "Manage public outfits displayed on homepage",
+      "refresh": "Refresh",
+      "createOutfit": "Create Outfit",
+      "stats": {
+        "totalOutfits": "Total Outfits",
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "search": {
+        "placeholder": "Search outfits by name or description...",
+        "status": "Status",
+        "all": "All",
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "loading": "Loading outfit list...",
+      "empty": {
+        "noResults": "No matching outfits found",
+        "noOutfits": "No public outfits yet",
+        "tryDifferentFilter": "Try changing filters or search keywords",
+        "createFirst": "Create the first outfit for homepage",
+        "clearFilters": "Clear Filters"
+      },
+      "card": {
+        "items": "Items",
+        "order": "Order",
+        "active": "Active",
+        "inactive": "Inactive",
+        "itemsButton": "Items",
+        "editButton": "Edit",
+        "deleteTooltip": "Delete outfit"
+      },
+      "deleteConfirm": "Are you sure you want to delete this outfit?",
+      "outfitDialog": {
+        "createTitle": "Create Public Outfit",
+        "editTitle": "Edit Outfit",
+        "nameLabel": "Outfit Name",
+        "descriptionLabel": "Description",
+        "displayOrderLabel": "Display Order",
+        "seasonsLabel": "Seasons",
+        "activeLabel": "Display on homepage",
+        "cancel": "Cancel",
+        "create": "Create Outfit",
+        "update": "Update",
+        "nameRequired": "Please enter outfit name",
+        "confirmNoImage": "Create outfit without image? You can update it later."
+      },
+      "itemsDialog": {
+        "title": "Manage Items",
+        "addItem": "Add Item",
+        "maxItemsReached": "Maximum 4 items allowed",
+        "empty": "No items in this outfit yet",
+        "color": "Color",
+        "order": "Order",
+        "deleteTooltip": "Delete item",
+        "close": "Close",
+        "deleteConfirm": "Delete this item?"
+      },
+      "itemDialog": {
+        "createTitle": "Add Item",
+        "editTitle": "Edit Item",
+        "imageLabel": "Item Image",
+        "chooseImage": "Choose Image",
+        "nameLabel": "Item Name",
+        "buyLinkLabel": "Buy Link",
+        "colorLabel": "Color",
+        "displayOrderLabel": "Display Order",
+        "noColor": "None",
+        "aiRemoveBackground": "AI remove background",
+        "processing": "Processing...",
+        "cancel": "Cancel",
+        "save": "Save",
+        "add": "Add",
+        "selectImageFirst": "Select an image first",
+        "noUserInfo": "No user information",
+        "backgroundRemoved": "Background removed successfully",
+        "nameRequired": "Please enter item name",
+        "imageRequired": "Please select item image"
+      },
+      "errors": {
+        "loadFailed": "Failed to load outfits",
+        "deleteFailed": "Failed to delete outfit",
+        "saveFailed": "Failed to save outfit",
+        "loadItemsFailed": "Failed to load items",
+        "deleteItemFailed": "Failed to delete item",
+        "saveItemFailed": "Failed to save item",
+        "removeBackgroundFailed": "Failed to remove background"
+      }
+    },
     "dashboard": {
       "title": "Admin Dashboard",
       "welcomeBack": "Welcome back, {name}",
@@ -274,7 +433,7 @@
         "totalOutfits": "Total Outfits"
       },
       "analytics": {
-        "title": "Website Analytics",
+        "title": "Analytics",
         "totalVisits": "Total Visits",
         "uniqueVisitors": "Unique Visitors",
         "todayVisits": "Today's Visits",
@@ -282,7 +441,7 @@
         "registered": "Registered",
         "anonymous": "Anonymous",
         "visitsOverTime": "Visits Over Time",
-        "noVisitData": "No visit data available for this period"
+        "noVisitData": "No visit data available"
       },
       "users": {
         "title": "All Users",

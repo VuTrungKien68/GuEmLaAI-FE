@@ -231,7 +231,7 @@ const HttpRequestLoggingView: React.FC = () => {
   if (!isAdmin) {
     return (
       <Box sx={{ p: 4, textAlign: 'center' }}>
-        <Alert severity='error'>{t('admin.errors.accessDenied') || 'Access denied. Admin privileges required.'}</Alert>
+        <Alert severity='error'>{t('admin.httpLogging.errors.accessDenied')}</Alert>
       </Box>
     )
   }
@@ -484,10 +484,10 @@ const HttpRequestLoggingView: React.FC = () => {
             </Box>
             <Box>
               <Typography variant='h4' fontWeight={700}>
-                HTTP Request Logging
+                {t('admin.httpLogging.title')}
               </Typography>
               <Typography sx={{ color: 'rgba(255,255,255,0.9)' }}>
-                Monitor and analyze HTTP request patterns
+                {t('admin.httpLogging.subtitle')}
               </Typography>
             </Box>
           </Box>
@@ -506,14 +506,14 @@ const HttpRequestLoggingView: React.FC = () => {
         <Card sx={{ mb: 4 }}>
           <CardContent>
             <Typography variant='h6' fontWeight={600} sx={{ mb: 3 }}>
-              Filters
+              {t('admin.httpLogging.filters.title')}
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='User ID'
+                  label={t('admin.httpLogging.filters.userId')}
                   type='number'
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
@@ -523,17 +523,17 @@ const HttpRequestLoggingView: React.FC = () => {
                 <TextField
                   fullWidth
                   size='small'
-                  label='Path'
+                  label={t('admin.httpLogging.filters.path')}
                   value={path}
                   onChange={(e) => setPath(e.target.value)}
-                  placeholder='/api/...'
+                  placeholder={t('admin.httpLogging.filters.pathPlaceholder')}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Status Code'
+                  label={t('admin.httpLogging.filters.statusCode')}
                   type='number'
                   value={statusCode}
                   onChange={(e) => setStatusCode(e.target.value)}
@@ -547,7 +547,7 @@ const HttpRequestLoggingView: React.FC = () => {
                   disabled={loading}
                   startIcon={loading ? <CircularProgress size={20} /> : <i className='tabler-search' />}
                 >
-                  {loading ? 'Loading...' : 'Apply Filters'}
+                  {loading ? t('admin.httpLogging.filters.loading') : t('admin.httpLogging.filters.applyFilters')}
                 </Button>
               </Grid>
             </Grid>
@@ -561,7 +561,7 @@ const HttpRequestLoggingView: React.FC = () => {
             <Card>
               <CardContent>
                 <Typography variant='h6' fontWeight={600} sx={{ mb: 3 }}>
-                  Average Response Time Trend - Overview (Last 7 Days)
+                  {t('admin.httpLogging.charts.responseTimeOverview')}
                 </Typography>
                 {loading ? (
                   <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -585,13 +585,13 @@ const HttpRequestLoggingView: React.FC = () => {
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, mb: 3 }}>
                   <FormControl sx={{ minWidth: 300 }}>
-                    <InputLabel>Select Endpoint</InputLabel>
+                    <InputLabel>{t('admin.httpLogging.charts.selectEndpoint')}</InputLabel>
                     <Select
                       value={selectedEndpoint}
                       onChange={(e) => setSelectedEndpoint(e.target.value)}
-                      label='Select Endpoint'
+                      label={t('admin.httpLogging.charts.selectEndpoint')}
                     >
-                      <MenuItem value=''>All Endpoints</MenuItem>
+                      <MenuItem value=''>{t('admin.httpLogging.charts.selectEndpointPlaceholder')}</MenuItem>
                       {stats?.byPath &&
                         Object.keys(stats.byPath).map((endpoint) => (
                           <MenuItem key={endpoint} value={endpoint}>
@@ -602,7 +602,7 @@ const HttpRequestLoggingView: React.FC = () => {
                   </FormControl>
                   {selectedEndpoint && (
                     <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-                      Total requests: {stats?.byPath?.[selectedEndpoint] || 0}
+                      {t('admin.httpLogging.charts.totalRequests', { count: stats?.byPath?.[selectedEndpoint] || 0 })}
                     </Typography>
                   )}
                 </Box>
@@ -631,7 +631,7 @@ const HttpRequestLoggingView: React.FC = () => {
                 ) : (
                   <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
                     <Typography sx={{ color: 'text.secondary' }}>
-                      {selectedEndpoint ? 'No data available for this endpoint' : 'Select an endpoint to view its response time'}
+                      {selectedEndpoint ? t('admin.httpLogging.charts.noData') : t('admin.httpLogging.charts.selectEndpointPrompt')}
                     </Typography>
                   </Box>
                 )}
@@ -644,7 +644,7 @@ const HttpRequestLoggingView: React.FC = () => {
             <Card>
               <CardContent>
                 <Typography variant='h6' fontWeight={600} sx={{ mb: 3 }}>
-                  Response Status Distribution
+                  {t('admin.httpLogging.charts.statusDistribution')}
                 </Typography>
                 {loading ? (
                   <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -666,8 +666,8 @@ const HttpRequestLoggingView: React.FC = () => {
           <Grid item xs={12} md={6}>
             <Card>
               <CardContent>
-                <Typography variant='h6' fontWeight={600} sx={{ mb: 3 }}>
-                  Top Endpoints Called
+               <Typography variant='h6' fontWeight={600} sx={{ mb: 3 }}>
+                  {t('admin.httpLogging.charts.topEndpoints')}
                 </Typography>
                 {loading ? (
                   <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>

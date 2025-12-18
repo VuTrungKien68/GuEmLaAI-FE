@@ -123,7 +123,7 @@ const PublicCollectionView: React.FC = () => {
   )
 
   const handleDelete = async (outfitId: number) => {
-    const confirmed = window.confirm('Bạn có chắc muốn xóa outfit này?')
+    const confirmed = window.confirm(t('admin.publicCollection.deleteConfirm'))
     if (!confirmed) return
 
     try {
@@ -181,10 +181,10 @@ const PublicCollectionView: React.FC = () => {
               </Box>
               <Box>
                 <Typography variant='h4' fontWeight={700}>
-                  Public Collection (Admin)
+                  {t('admin.publicCollection.title')}
                 </Typography>
                 <Typography sx={{ color: 'rgba(255,255,255,0.85)' }}>
-                  Quản lý các outfit public hiển thị homepage
+                  {t('admin.publicCollection.subtitle')}
                 </Typography>
               </Box>
             </Box>
@@ -196,7 +196,7 @@ const PublicCollectionView: React.FC = () => {
                 onClick={loadOutfits}
                 sx={{ borderColor: 'rgba(255,255,255,0.4)', color: 'white' }}
               >
-                Làm mới
+                {t('admin.publicCollection.refresh')}
               </Button>
               <Button
                 variant='contained'
@@ -207,7 +207,7 @@ const PublicCollectionView: React.FC = () => {
                   setOutfitDialogOpen(true)
                 }}
               >
-                Tạo outfit
+                {t('admin.publicCollection.createOutfit')}
               </Button>
             </Box>
           </Box>
@@ -222,7 +222,7 @@ const PublicCollectionView: React.FC = () => {
             <Card>
               <CardContent>
                 <Typography variant='body2' color='text.secondary'>
-                  Tổng outfit
+                  {t('admin.publicCollection.stats.totalOutfits')}
                 </Typography>
                 <Typography variant='h4' fontWeight={700}>
                   {stats.total}
@@ -234,7 +234,7 @@ const PublicCollectionView: React.FC = () => {
             <Card>
               <CardContent>
                 <Typography variant='body2' color='text.secondary'>
-                  Đang hiển thị
+                  {t('admin.publicCollection.stats.active')}
                 </Typography>
                 <Typography variant='h4' fontWeight={700} color='success.main'>
                   {stats.active}
@@ -246,7 +246,7 @@ const PublicCollectionView: React.FC = () => {
             <Card>
               <CardContent>
                 <Typography variant='body2' color='text.secondary'>
-                  Đang ẩn
+                  {t('admin.publicCollection.stats.inactive')}
                 </Typography>
                 <Typography variant='h4' fontWeight={700} color='error.main'>
                   {stats.inactive}
@@ -267,7 +267,7 @@ const PublicCollectionView: React.FC = () => {
         >
           <TextField
             fullWidth
-            placeholder='Tìm kiếm outfit theo tên hoặc mô tả...'
+            placeholder={t('admin.publicCollection.search.placeholder')}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value)
@@ -304,7 +304,7 @@ const PublicCollectionView: React.FC = () => {
           <TextField
             select
             size='small'
-            label='Trạng thái'
+            label={t('admin.publicCollection.search.status')}
             value={statusFilter}
             onChange={e => {
               setStatusFilter(e.target.value as typeof statusFilter)
@@ -317,9 +317,9 @@ const PublicCollectionView: React.FC = () => {
               }
             }}
           >
-            <MenuItem value='all'>Tất cả</MenuItem>
-            <MenuItem value='active'>Active</MenuItem>
-            <MenuItem value='inactive'>Inactive</MenuItem>
+            <MenuItem value='all'>{t('admin.publicCollection.search.all')}</MenuItem>
+            <MenuItem value='active'>{t('admin.publicCollection.search.active')}</MenuItem>
+            <MenuItem value='inactive'>{t('admin.publicCollection.search.inactive')}</MenuItem>
           </TextField>
         </Box>
 
@@ -327,7 +327,7 @@ const PublicCollectionView: React.FC = () => {
           <Box sx={{ textAlign: 'center', py: 12 }}>
             <CircularProgress />
             <Typography sx={{ mt: 2 }} color='text.secondary'>
-              Đang tải danh sách outfit...
+              {t('admin.publicCollection.loading')}
             </Typography>
           </Box>
         ) : error ? (
@@ -337,12 +337,12 @@ const PublicCollectionView: React.FC = () => {
         ) : filteredOutfits.length === 0 ? (
           <Card sx={{ p: 4, textAlign: 'center' }}>
             <Typography variant='h6' gutterBottom>
-              {searchQuery || statusFilter !== 'all' ? 'Không tìm thấy outfit phù hợp' : 'Chưa có outfit public nào'}
+              {searchQuery || statusFilter !== 'all' ? t('admin.publicCollection.empty.noResults') : t('admin.publicCollection.empty.noOutfits')}
             </Typography>
             <Typography color='text.secondary' sx={{ mb: 2 }}>
               {searchQuery || statusFilter !== 'all'
-                ? 'Thử đổi bộ lọc hoặc từ khóa tìm kiếm'
-                : 'Hãy tạo outfit đầu tiên cho trang chủ'}
+                ? t('admin.publicCollection.empty.tryDifferentFilter')
+                : t('admin.publicCollection.empty.createFirst')}
             </Typography>
             {searchQuery || statusFilter !== 'all' ? (
               <Button
@@ -354,11 +354,11 @@ const PublicCollectionView: React.FC = () => {
                   setPage(1)
                 }}
               >
-                Xóa bộ lọc
+                {t('admin.publicCollection.empty.clearFilters')}
               </Button>
             ) : (
               <Button variant='contained' startIcon={<i className='tabler-plus' />} onClick={() => setOutfitDialogOpen(true)}>
-                Tạo outfit
+                {t('admin.publicCollection.createOutfit')}
               </Button>
             )}
           </Card>
@@ -451,7 +451,7 @@ const PublicCollectionView: React.FC = () => {
                       <Chip
                         size='small'
                         color={outfit.isActive ? 'success' : 'default'}
-                        label={outfit.isActive ? 'Active' : 'Inactive'}
+                        label={outfit.isActive ? t('admin.publicCollection.card.active') : t('admin.publicCollection.card.inactive')}
                       />
                     </Box>
                     {outfit.description && (
@@ -463,7 +463,7 @@ const PublicCollectionView: React.FC = () => {
                       <Chip
                         size='small'
                         variant='outlined'
-                        label={`Order: ${outfit.displayOrder ?? 0}`}
+                        label={`${t('admin.publicCollection.card.order')}: ${outfit.displayOrder ?? 0}`}
                         icon={<i className='tabler-list-numbers' />}
                       />
                       {outfit.seasons?.slice(0, 2).map(season => (
@@ -474,7 +474,7 @@ const PublicCollectionView: React.FC = () => {
                       )}
                     </Stack>
                     <Typography variant='body2' color='text.secondary'>
-                      Items: {outfit.items?.length ?? 0}
+                      {t('admin.publicCollection.card.items')}: {outfit.items?.length ?? 0}
                     </Typography>
                   </CardContent>
                   <CardActions sx={{ px: 2, pb: 2, gap: 1 }}>
@@ -488,7 +488,7 @@ const PublicCollectionView: React.FC = () => {
                         setItemsDialogOpen(true)
                       }}
                     >
-                      Items
+                      {t('admin.publicCollection.card.itemsButton')}
                     </Button>
                     <Button
                       size='small'
@@ -499,9 +499,9 @@ const PublicCollectionView: React.FC = () => {
                         setOutfitDialogOpen(true)
                       }}
                     >
-                      Edit
+                      {t('admin.publicCollection.card.editButton')}
                     </Button>
-                    <Tooltip title='Delete outfit'>
+                    <Tooltip title={t('admin.publicCollection.card.deleteTooltip')}>
                       <IconButton color='error' onClick={() => handleDelete(outfit.id)}>
                         <i className='tabler-trash' />
                       </IconButton>
@@ -563,6 +563,7 @@ interface OutfitFormDialogProps {
 
 const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSaved, outfit, seasonOptions }) => {
   const isEditing = Boolean(outfit)
+  const { t } = useTranslation()
   const [form, setForm] = useState<UpsertPublicOutfitPayload>({
     name: '',
     description: '',
@@ -635,12 +636,12 @@ const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSa
     e.preventDefault()
 
     if (!form.name.trim()) {
-      showErrorToast('Vui lòng nhập tên outfit')
+      showErrorToast(t('admin.publicCollection.outfitDialog.nameRequired'))
       return
     }
 
     if (!isEditing && !form.imageFile) {
-      const confirmCreate = window.confirm('Tạo outfit không có ảnh? Bạn có thể cập nhật sau.')
+      const confirmCreate = window.confirm(t('admin.publicCollection.outfitDialog.confirmNoImage'))
       if (!confirmCreate) return
     }
 
@@ -706,19 +707,19 @@ const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSa
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='md' fullWidth>
-      <DialogTitle>{isEditing ? 'Chỉnh sửa outfit' : 'Tạo outfit public'}</DialogTitle>
+      <DialogTitle>{isEditing ? t('admin.publicCollection.outfitDialog.editTitle') : t('admin.publicCollection.outfitDialog.createTitle')}</DialogTitle>
       <DialogContent dividers>
         <form onSubmit={handleSubmit} id='outfit-form'>
           <Stack spacing={3}>
             <TextField
-              label='Tên outfit'
+              label={t('admin.publicCollection.outfitDialog.nameLabel')}
               fullWidth
               required
               value={form.name}
               onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
             />
             <TextField
-              label='Mô tả'
+              label={t('admin.publicCollection.outfitDialog.descriptionLabel')}
               fullWidth
               multiline
               minRows={2}
@@ -730,7 +731,7 @@ const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSa
               <Grid item xs={12} sm={6}>
                 <TextField
                   type='number'
-                  label='Thứ tự hiển thị'
+                  label={t('admin.publicCollection.outfitDialog.displayOrderLabel')}
                   fullWidth
                   value={form.displayOrder}
                   onChange={e => setForm(prev => ({ ...prev, displayOrder: Number(e.target.value) || 0 }))}
@@ -747,7 +748,7 @@ const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSa
                 <TextField
                   select
                   SelectProps={{ multiple: true }}
-                  label='Mùa'
+                  label={t('admin.publicCollection.outfitDialog.seasonsLabel')}
                   fullWidth
                   value={form.seasons}
                   onChange={e =>
@@ -774,17 +775,17 @@ const OutfitFormDialog: React.FC<OutfitFormDialogProps> = ({ open, onClose, onSa
                   color='primary'
                 />
               }
-              label='Hiển thị trên homepage'
+              label={t('admin.publicCollection.outfitDialog.activeLabel')}
             />
           </Stack>
         </form>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={saving}>
-          Hủy
+          {t('admin.publicCollection.outfitDialog.cancel')}
         </Button>
         <Button form='outfit-form' type='submit' variant='contained' disabled={saving}>
-          {saving ? <CircularProgress size={20} color='inherit' /> : isEditing ? 'Cập nhật' : 'Tạo outfit'}
+          {saving ? <CircularProgress size={20} color='inherit' /> : isEditing ? t('admin.publicCollection.outfitDialog.update') : t('admin.publicCollection.outfitDialog.create')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -799,6 +800,7 @@ interface ItemsManagerDialogProps {
 }
 
 const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId, onClose, onUpdated }) => {
+  const { t } = useTranslation()
   const [detail, setDetail] = useState<PublicOutfitDetail | null>(null)
   const [loading, setLoading] = useState(false)
   const [itemDialogOpen, setItemDialogOpen] = useState(false)
@@ -827,7 +829,7 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
   }, [open, outfitId])
 
   const handleDeleteItem = async (itemId: number) => {
-    const confirmed = window.confirm('Xóa item này?')
+    const confirmed = window.confirm(t('admin.publicCollection.itemsDialog.deleteConfirm'))
     if (!confirmed) return
     try {
       await publicCollectionService.deleteItem(itemId)
@@ -841,7 +843,7 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth='lg'>
-      <DialogTitle>Manage Item</DialogTitle>
+      <DialogTitle>{t('admin.publicCollection.itemsDialog.title')}</DialogTitle>
       <DialogContent dividers>
         {loading && (
           <Box sx={{ mb: 2 }}>
@@ -852,7 +854,7 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
           <Stack spacing={2}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
               <Typography variant='h6'>{detail.name}</Typography>
-              <Tooltip title={detail.items && detail.items.length >= 4 ? 'Maximum 4 items allowed' : ''}>
+              <Tooltip title={detail.items && detail.items.length >= 4 ? t('admin.publicCollection.itemsDialog.maxItemsReached') : ''}>
                 <span>
                   <Button
                     variant='contained'
@@ -863,14 +865,14 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
                       setItemDialogOpen(true)
                     }}
                   >
-                    Thêm item
+                    {t('admin.publicCollection.itemsDialog.addItem')}
                   </Button>
                 </span>
               </Tooltip>
             </Box>
 
             {detail.items?.length === 0 ? (
-              <Alert severity='info'>Chưa có item nào trong outfit này</Alert>
+              <Alert severity='info'>{t('admin.publicCollection.itemsDialog.empty')}</Alert>
             ) : (
               <Grid container spacing={1.5}>
                 {detail.items?.map(item => (
@@ -906,11 +908,11 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
                         </Typography>
                         {item.color && (
                           <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 0.5 }}>
-                            Màu: {item.color}
+                            {t('admin.publicCollection.itemsDialog.color')}: {item.color}
                           </Typography>
                         )}
                         <Typography variant='caption' color='text.secondary'>
-                          Order: {item.displayOrder}
+                          {t('admin.publicCollection.itemsDialog.order')}: {item.displayOrder}
                         </Typography>
                       </CardContent>
                       <CardActions sx={{ p: 1, pt: 0, gap: 0.5 }}>
@@ -925,7 +927,7 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
                         >
                           <i className='tabler-edit' style={{ fontSize: '16px' }} />
                         </Button>
-                        <Tooltip title='Xóa item'>
+                        <Tooltip title={t('admin.publicCollection.itemsDialog.deleteTooltip')}>
                           <IconButton 
                             size='small' 
                             color='error' 
@@ -947,7 +949,7 @@ const ItemsManagerDialog: React.FC<ItemsManagerDialogProps> = ({ open, outfitId,
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Đóng</Button>
+        <Button onClick={onClose}>{t('admin.publicCollection.itemsDialog.close')}</Button>
       </DialogActions>
 
       {detail && (
@@ -982,6 +984,7 @@ interface ItemFormDialogProps {
 const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId, item, onSaved }) => {
   const isEditing = Boolean(item)
   const { user } = useAdminAuth()
+  const { t } = useTranslation()
   const [form, setForm] = useState<UpsertPublicOutfitItemPayload>({
     name: '',
     buyLink: '',
@@ -1026,11 +1029,11 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
 
   const handleSegment = async () => {
     if (!form.imageFile) {
-      showErrorToast('Chọn ảnh trước')
+      showErrorToast(t('admin.publicCollection.itemDialog.selectImageFirst'))
       return
     }
     if (!user?.id) {
-      showErrorToast('Không có thông tin user')
+      showErrorToast(t('admin.publicCollection.itemDialog.noUserInfo'))
       return
     }
 
@@ -1041,9 +1044,9 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
       const blob = await fetch(dataUrl).then(r => r.blob())
       const newFile = new File([blob], 'segmented.png', { type: 'image/png' })
       handleImageChange(newFile)
-      showSuccessToast('Đã xóa nền thành công')
+      showSuccessToast(t('admin.publicCollection.itemDialog.backgroundRemoved'))
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Không thể xóa nền'
+      const message = err instanceof Error ? err.message : t('admin.publicCollection.errors.removeBackgroundFailed')
       showErrorToast(message)
     } finally {
       setSegmenting(false)
@@ -1053,11 +1056,11 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name.trim()) {
-      showErrorToast('Vui lòng nhập tên item')
+      showErrorToast(t('admin.publicCollection.itemDialog.nameRequired'))
       return
     }
     if (!isEditing && !form.imageFile) {
-      showErrorToast('Vui lòng chọn ảnh item')
+      showErrorToast(t('admin.publicCollection.itemDialog.imageRequired'))
       return
     }
 
@@ -1079,13 +1082,13 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth='sm'>
-      <DialogTitle>{isEditing ? 'Chỉnh sửa item' : 'Thêm item'}</DialogTitle>
+      <DialogTitle>{isEditing ? t('admin.publicCollection.itemDialog.editTitle') : t('admin.publicCollection.itemDialog.createTitle')}</DialogTitle>
       <DialogContent dividers>
         <form id='item-form' onSubmit={handleSubmit}>
           <Stack spacing={3}>
             <Box>
               <Typography variant='subtitle2' sx={{ mb: 1 }}>
-                Ảnh item *
+                {t('admin.publicCollection.itemDialog.imageLabel')} *
               </Typography>
               <Box
                 sx={{
@@ -1105,7 +1108,7 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
                 />
                 <label htmlFor='item-image-input'>
                   <Button variant='outlined' component='span' startIcon={<i className='tabler-upload' />}>
-                    Chọn ảnh
+                    {t('admin.publicCollection.itemDialog.chooseImage')}
                   </Button>
                 </label>
                 {imagePreview && (
@@ -1129,32 +1132,32 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
                     segmenting ? <CircularProgress size={16} color='inherit' /> : <i className='tabler-wand' />
                   }
                 >
-                  {segmenting ? 'Đang xử lý...' : 'AI remove background'}
+                  {segmenting ? t('admin.publicCollection.itemDialog.processing') : t('admin.publicCollection.itemDialog.aiRemoveBackground')}
                 </Button>
               )}
             </Box>
 
             <TextField
-              label='Tên item'
+              label={t('admin.publicCollection.itemDialog.nameLabel')}
               fullWidth
               required
               value={form.name}
               onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
             />
             <TextField
-              label='Link mua'
+              label={t('admin.publicCollection.itemDialog.buyLinkLabel')}
               fullWidth
               value={form.buyLink}
               onChange={e => setForm(prev => ({ ...prev, buyLink: e.target.value }))}
             />
             <TextField
               select
-              label='Màu'
+              label={t('admin.publicCollection.itemDialog.colorLabel')}
               fullWidth
               value={form.color}
               onChange={e => setForm(prev => ({ ...prev, color: e.target.value }))}
             >
-              <MenuItem value=''>Không chọn</MenuItem>
+              <MenuItem value=''>{t('admin.publicCollection.itemDialog.noColor')}</MenuItem>
               {colors.map(color => (
                 <MenuItem key={color} value={color}>
                   {color}
@@ -1163,7 +1166,7 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
             </TextField>
             <TextField
               type='number'
-              label='Thứ tự hiển thị'
+              label={t('admin.publicCollection.itemDialog.displayOrderLabel')}
               fullWidth
               value={form.displayOrder}
               onChange={e => setForm(prev => ({ ...prev, displayOrder: Number(e.target.value) || 0 }))}
@@ -1173,10 +1176,10 @@ const ItemFormDialog: React.FC<ItemFormDialogProps> = ({ open, onClose, outfitId
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={saving}>
-          Hủy
+          {t('admin.publicCollection.itemDialog.cancel')}
         </Button>
         <Button type='submit' form='item-form' variant='contained' disabled={saving}>
-          {saving ? <CircularProgress size={20} color='inherit' /> : isEditing ? 'Lưu' : 'Thêm'}
+          {saving ? <CircularProgress size={20} color='inherit' /> : isEditing ? t('admin.publicCollection.itemDialog.save') : t('admin.publicCollection.itemDialog.add')}
         </Button>
       </DialogActions>
     </Dialog>

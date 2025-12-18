@@ -347,6 +347,7 @@ const OutfitSuggestView = () => {
         isLoading: false,
         statusLabel: entry.status || "Done",
         thinkingDots: "",
+        showResults: true,
         options,
         activeOptionIndex: 0,
         modelImageUrl: entry.modelImageUrl || null,

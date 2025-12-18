@@ -327,6 +327,18 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
         return;
       }
 
+      // We have outfits; allow UI to render the grid immediately (options are still loading)
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                showResults: true,
+              }
+            : t
+        )
+      );
+
       // Fetch item data for all unique items from both suggestions
       const allItemIds = [...new Set([...outfitSet1, ...outfitSet2])];
       const itemDataMap = new Map<number, { imageUrl: string; name: string; category: string }>();

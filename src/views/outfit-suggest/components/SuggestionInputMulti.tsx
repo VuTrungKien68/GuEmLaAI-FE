@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { TryOnResults } from "./TryOnResults";
+import StylingOptionsGrid from "./StylingOptionsGrid";
 import { useSuggestMulti } from "../hooks/useSuggestMulti";
 import type { SuggestTask } from "../hooks/useSuggestMulti";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
@@ -38,6 +38,7 @@ interface SuggestionInputMultiProps {
   onToggleHistory?: () => void;
   isHistoryOpen?: boolean;
   modelUrls?: string[];
+  modelImageUrl?: string | null;
   isLoadingModels?: boolean;
   onModelSelect?: (url: string) => void;
   defaultModelName?: string | null;
@@ -54,41 +55,13 @@ const GradientPaper = styled(Paper)(({ theme }) => ({
   },
 }));
 
-const ChatBubble = ({ text }: { text: string }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.3, ease: "easeOut" }}
-  >
-    <Box display="flex" justifyContent="flex-end" width="100%">
-      <Paper
-        elevation={3}
-        sx={{
-          maxWidth: { xs: "90%", sm: "80%", md: "70%" },
-          px: 3,
-          py: 2,
-          borderRadius: 4,
-          background: (theme) =>
-            `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-          color: "primary.contrastText",
-          boxShadow: (theme) => `0 8px 24px ${theme.palette.primary.main}40`,
-        }}
-      >
-        <Typography variant="body1" sx={{ whiteSpace: "pre-line", lineHeight: 1.6 }}>
-          {text}
-        </Typography>
-      </Paper>
-    </Box>
-  </motion.div>
-);
-
 export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const hook = useSuggestMulti();
   const tasks = props.tasks ?? hook.tasks;
   const handleSend = props.handleSend ?? hook.handleSend;
   const handleRegenerate = props.handleRegenerate ?? hook.handleRegenerate;
   const clearTasks = props.clearTasks ?? hook.clearTasks;
-  const { onToggleHistory, isHistoryOpen, modelUrls = [], isLoadingModels = false, onModelSelect, defaultModelName } = props;
+  const { onToggleHistory, isHistoryOpen, modelUrls = [], isLoadingModels = false, onModelSelect, defaultModelName, modelImageUrl } = props;
   const [input, setInput] = React.useState("");
   const [isModelPanelOpen, setIsModelPanelOpen] = React.useState(false);
   const [confirmDialog, setConfirmDialog] = React.useState<{ open: boolean; url: string; fileName: string } | null>(null);
@@ -190,9 +163,13 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: showInputForm ? "center" : "flex-start",
-        minHeight: { xs: "calc(100vh - 64px)", md: "80vh" },
+        minHeight: showInputForm ? { xs: "calc(100vh - 64px)", md: "80vh" } : "auto",
+        height: showInputForm ? "auto" : "100%",
         position: "relative",
         p: { xs: 2, sm: 3, md: 4 },
+        pb: { xs: 12, sm: 14, md: 16 }, // Extra bottom padding for cards
+        overflowY: showInputForm ? "visible" : "auto",
+        overflowX: "hidden",
         background: (theme) =>
           theme.palette.mode === "dark"
             ? `radial-gradient(circle at 20% 50%, ${theme.palette.primary.dark}15 0%, transparent 50%),
@@ -375,7 +352,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
           position: "relative",
           zIndex: 10,
           width: "100%",
-          maxWidth: { xs: "100%", sm: "720px", md: "900px" },
+          maxWidth: hasTasks ? { xs: "100%", lg: "1400px" } : { xs: "100%", sm: "720px", md: "900px" },
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -577,22 +554,19 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
           </motion.div>
         )}
 
-        {/* Results List */}
-        <Box sx={{ width: "100%", display: "flex", flexDirection: "column", gap: { xs: 6, md: 8 }, mt: 4 }}>
+        {/* Results List - New 3-Column Grid Layout */}
+        <Box sx={{ width: "100%", maxWidth: "100vw", display: "flex", flexDirection: "column", gap: { xs: 6, md: 8 }, mt: 4, pb: 6 }}>
           {tasks.map((task) => (
             <Box key={task.id} sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 3 }}>
-              <ChatBubble text={task.query} />
-              <TryOnResults
-                isLoading={task.isLoading}
-                thinkingDots={task.thinkingDots}
-                statusLabel={task.statusLabel}
-                generatedImage={task.generatedImage}
-                outfitDetails={task.outfitDetails}
-                outfitItemIds={task.outfitItemIds}
-                outfitItemCategories={task.outfitItemCategories}
-                handleRegenerate={() => handleRegenerate(task.id)}
-              />
-              {task.error && (
+              {/* New Styling Options Grid */}
+                <StylingOptionsGrid
+                  task={task}
+                  onRegenerate={() => handleRegenerate(task.id)}
+                  modelImageUrl={modelImageUrl}
+                />
+                
+              {/* Global task error */}
+              {task.error && task.options?.length > 0 && (
                 <Paper
                   elevation={0}
                   sx={{

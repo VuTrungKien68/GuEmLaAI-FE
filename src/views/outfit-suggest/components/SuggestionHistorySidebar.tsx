@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import type { SuggestTask } from "../hooks/useSuggestMulti";
+import type { StylingOptionResponse } from "@/services/outfit-suggest.service";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -35,6 +36,9 @@ export interface HistoryEntry {
   outfitItemIds?: number[][];
   outfitItemCategories?: (string | null)[][];
   outfitItemNames?: string[][];
+  modelImageUrl?: string | null;
+  // New: Backend-provided options with titles/descriptions
+  options?: StylingOptionResponse[];
 }
 
 interface SuggestionHistorySidebarProps {
@@ -127,29 +131,42 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   isOpen = true,
   onToggle,
 }) => {
-  const { t } = useTranslation();
-
-  // Only surface completed tasks with results; hide in-progress placeholders
+  // Only surface completed tasks with results
   const taskEntries: HistoryEntry[] = useMemo(() => {
-    const completed = tasks.filter(
-      (task) => !task.isLoading && !task.error && task.generatedImage && task.generatedImage.length
-    );
+    const completed = tasks.filter((task) => {
+      if (task.isLoading || task.error) return false;
+      // Check if any option has a generated image
+      return task.options.some((opt) => opt.generatedImage);
+    });
 
     // Newest task first
-    return [...completed].reverse().map((task) => ({
-      id: task.id,
-      historyId: task.historyId,
-      sourceTaskId: task.id,
-      title: task.query || "Untitled",
-      status: "Done",
-      preview: task.generatedImage?.[0] ?? null,
-      queryText: task.query,
-      generatedImages: task.generatedImage ?? [],
-      outfitDetails: task.outfitDetails,
-      outfitItemIds: task.outfitItemIds,
-      outfitItemCategories: task.outfitItemCategories,
-      createdAt: undefined,
-    }));
+    return [...completed].reverse().map((task) => {
+      // Extract images and item data from options
+      const generatedImages = task.options
+        .map((opt) => opt.generatedImage)
+        .filter(Boolean) as string[];
+      const outfitItemIds = task.options.map((opt) => opt.selectedItemIds);
+      const outfitDetails = task.options.map((opt) =>
+        opt.outfitItems.map((item) => item.imageUrl)
+      );
+      const outfitItemCategories = task.options.map((opt) =>
+        opt.outfitItems.map((item) => item.category)
+      );
+
+      return {
+        id: task.id,
+        sourceTaskId: task.id,
+        title: task.query || "Untitled",
+        status: "Done",
+        preview: generatedImages[0] ?? null,
+        queryText: task.query,
+        generatedImages,
+        outfitDetails,
+        outfitItemIds,
+        outfitItemCategories,
+        createdAt: undefined,
+      };
+    });
   }, [tasks]);
 
   const sortedHistoryEntries = useMemo(() => {
@@ -164,7 +181,8 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
     const historyIds = new Set(sortedHistoryEntries.map((h) => h.id?.toString()).filter(Boolean));
 
     return taskEntries.filter((entry) => {
-      if (entry.historyId && historyIds.has(entry.historyId.toString())) {
+      // Remove if already in history
+      if (entry.id && historyIds.has(entry.id.toString())) {
         return false;
       }
       return true;

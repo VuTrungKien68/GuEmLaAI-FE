@@ -9,7 +9,7 @@ import { userService } from "@/services/user.service";
 import type { ModelUserResponse } from "@/services/user.types";
 import { fileToDataUrl, toDataUrl } from "@/views/try-on/utils/imageUtils";
 import { useSuggestMulti } from "./hooks/useSuggestMulti";
-import type { SuggestTask } from "./hooks/useSuggestMulti";
+import type { SuggestTask, StylingOption } from "./hooks/useSuggestMulti";
 import { SuggestionHistorySidebar } from "./components/SuggestionHistorySidebar";
 import type { HistoryEntry } from "./components/SuggestionHistorySidebar";
 import { outfitSuggestService, type OutfitSuggestionHistory } from "@/services/outfit-suggest.service";
@@ -76,16 +76,37 @@ const OutfitSuggestView = () => {
       
       const hydratedHistory = await Promise.all(
         (history ?? []).map(async (entry) => {
-          const generatedImages = await Promise.all(
-            (entry.generatedImages ?? []).map(async (img) => (await resolveImageUrl(img)) || null)
+          // Hydrate options with pre-signed URLs
+          const hydratedOptions = await Promise.all(
+            (entry.options ?? []).map(async (opt) => ({
+              ...opt,
+              generatedImageUrl: opt.generatedImageUrl 
+                ? (await resolveImageUrl(opt.generatedImageUrl)) || null 
+                : null
+            }))
           );
-          const previewSource = entry.previewImageUrl ?? entry.generatedImages?.[0] ?? null;
+
+          // Derive generatedImages from hydrated options
+          const generatedImages = hydratedOptions
+            .map(opt => opt.generatedImageUrl)
+            .filter(Boolean) as string[];
+
+          const previewSource = entry.previewImageUrl 
+            ?? hydratedOptions?.[0]?.generatedImageUrl 
+            ?? null;
           const previewImageUrl = previewSource ? await resolveImageUrl(previewSource) : null;
+          
+          // Hydrate model image URL
+          const modelImageUrl = entry.modelImageUrl 
+            ? await resolveImageUrl(entry.modelImageUrl) 
+            : null;
 
           return {
             ...entry,
+            options: hydratedOptions,
             generatedImages: generatedImages.filter(Boolean) as string[],
             previewImageUrl,
+            modelImageUrl,
           };
         })
       );
@@ -203,31 +224,17 @@ const OutfitSuggestView = () => {
         try {
           const itemRes = await ClientApi.get<{ 
             imageUrl?: string; 
-            name?: string; 
-            itemName?: string; 
-            title?: string;
+            comment?: string;
             categoryName?: string;
-            CategoryName?: string;
-            category_code?: string;
-            categoryCode?: string;
-          }>(
-            `/Item/${id}`
-          );
+          }>(`/Item/${id}`);
           const raw = itemRes.getRaw()?.data ?? {};
-          const imageUrl =
-            raw.imageUrl ?? "";
-          const rawName = raw.name || undefined;
-          const name = typeof rawName === "string" ? rawName.trim() : rawName;
-          const category =
-            raw.categoryName ||
-            raw.CategoryName ||
-            raw.category_code ||
-            raw.categoryCode ||
-            null;
-          const normalizedCategory = typeof category === "string" && category.trim() ? category.trim() : null;
-          cache.set(id, { imageUrl: imageUrl || "", name, category: normalizedCategory });
+          cache.set(id, { 
+            imageUrl: raw.imageUrl || "", 
+            name: raw.comment?.trim() || undefined, 
+            category: raw.categoryName?.trim() || null 
+          });
         } catch (err) {
-          console.error("Failed to fetch item image for id", id, err);
+          console.error("Failed to fetch item data for id", id, err);
           cache.set(id, { imageUrl: "", name: undefined, category: null });
         }
       })
@@ -253,46 +260,99 @@ const OutfitSuggestView = () => {
           ? [entry.preview]
           : [];
 
+      // Fetch item data (names, categories, images) from backend
+      // Build itemIds array from entry.options or entry.outfitItemIds
+      const itemIdsFromOptions = entry.options?.map(opt => opt.itemIds || []) || [];
+      const itemIdsToFetch = itemIdsFromOptions.length > 0 ? itemIdsFromOptions : entry.outfitItemIds;
+      const { images: itemImages, names: fetchedNames, categories: fetchedCategories } = await fetchOutfitItemData(itemIdsToFetch);
+
+      // Convert history format to options format
+      // Priority: Use backend-provided Options, fallback to legacy fields
+      const createOptionsFromHistory = (
+        entry: HistoryEntry,
+        images: string[],
+        itemIds?: number[][],
+        itemNames?: string[][],
+        itemCategories?: (string | null)[][],
+        itemImageUrls?: string[][]
+      ): StylingOption[] => {
+        // Use backend-provided options if available
+        if (entry.options && entry.options.length > 0) {
+          return entry.options.map((opt, idx) => ({
+            id: `history-option-${idx}`,
+            title: opt.title || `Style Option ${idx + 1}`,
+            description: opt.description || (opt.isFromWardrobe ? "From your wardrobe" : "Creative alternative"),
+            isFromWardrobe: opt.isFromWardrobe ?? true,
+            selectedItemIds: opt.itemIds || [],
+            outfitItems: (opt.itemIds || []).map((id, i) => ({
+              id,
+              name: itemNames?.[idx]?.[i] || `Item ${i + 1}`,
+              category: itemCategories?.[idx]?.[i] || "Unknown",
+              imageUrl: itemImageUrls?.[idx]?.[i] || entry.outfitDetails?.[idx]?.[i] || "",
+            })),
+            generatedImage: opt.generatedImageUrl || images[idx] || null,
+            isLoading: false,
+            error: null,
+          }));
+        }
+
+        // Fallback: Build options from legacy fields
+        return images.slice(0, 3).map((img, idx) => ({
+          id: `history-option-${idx}`,
+          title: idx === 2 ? "Creative Alternative" : `Style Option ${idx + 1}`,
+          description: idx === 2 
+            ? "A creative interpretation beyond your wardrobe" 
+            : `Outfit combination ${idx + 1} from your wardrobe`,
+          isFromWardrobe: idx !== 2,
+          selectedItemIds: itemIds?.[idx] || [],
+          outfitItems: (itemIds?.[idx] || []).map((id, i) => ({
+            id,
+            name: itemNames?.[idx]?.[i] || `Item ${i + 1}`,
+            category: itemCategories?.[idx]?.[i] || "Unknown",
+            imageUrl: itemImageUrls?.[idx]?.[i] || entry.outfitDetails?.[idx]?.[i] || "",
+          })),
+          generatedImage: img,
+          isLoading: false,
+          error: null,
+        }));
+      };
+
+      const options = createOptionsFromHistory(
+        entry,
+        hydratedImages,
+        itemIdsToFetch,
+        fetchedNames,
+        fetchedCategories,
+        itemImages
+      );
+
+      // Ensure we always have 3 options
+      while (options.length < 3) {
+        options.push({
+          id: `history-option-${options.length}`,
+          title: `Style Option ${options.length + 1}`,
+          description: "No image generated",
+          isFromWardrobe: options.length !== 2,
+          selectedItemIds: [],
+          outfitItems: [],
+          generatedImage: null,
+          isLoading: false,
+          error: null,
+        });
+      }
+
       setSelectedHistoryTask({
         id: entry.id.toString(),
         query: entry.queryText || entry.title || "Untitled",
         isLoading: false,
-        hasSent: true,
         statusLabel: entry.status || "Done",
         thinkingDots: "",
-        generatedImage: hydratedImages.length ? hydratedImages : null,
-        outfitDetails: entry.outfitDetails,
-        outfitItemIds: entry.outfitItemIds,
-        outfitItemNames: entry.outfitItemNames,
-        outfitItemCategories: entry.outfitItemCategories,
+        options,
+        activeOptionIndex: 0,
+        modelImageUrl: entry.modelImageUrl || null,
         error: null,
       });
       clearTasks();
-
-      const hasIds = entry.outfitItemIds && entry.outfitItemIds.length > 0;
-      const hasNames = entry.outfitItemNames && entry.outfitItemNames.flat().some(Boolean);
-      const hasCategories = entry.outfitItemCategories && entry.outfitItemCategories.flat().some(Boolean);
-      const needsHydration = hasIds && (!entry.outfitDetails || !hasNames || !hasCategories);
-
-      if (needsHydration) {
-        const resolved = await fetchOutfitItemData(entry.outfitItemIds);
-        setSelectedHistoryTask((prev) =>
-          prev && prev.id === entry.id.toString()
-            ? {
-              ...prev,
-              outfitDetails: prev.outfitDetails?.length ? prev.outfitDetails : resolved.images,
-              outfitItemNames:
-                prev.outfitItemNames && prev.outfitItemNames.flat().some(Boolean)
-                  ? prev.outfitItemNames
-                  : resolved.names,
-              outfitItemCategories:
-                prev.outfitItemCategories && prev.outfitItemCategories.flat().some(Boolean)
-                  ? prev.outfitItemCategories
-                  : resolved.categories,
-            }
-            : prev
-        );
-      }
     },
     [clearTasks, fetchOutfitItemData]
   );
@@ -410,6 +470,7 @@ const OutfitSuggestView = () => {
         onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
         isHistoryOpen={isHistoryOpen}
         modelUrls={userModels?.modelUrls ?? []}
+        modelImageUrl={modelImageUrl}
         isLoadingModels={isLoadingUserModels}
         defaultModelName={userModels?.defaultModelName ?? null}
         onModelSelect={async (url) => {
@@ -448,9 +509,9 @@ const OutfitSuggestView = () => {
   ]);
 
   return (
-    <div className="relative flex h-full">
-      <div className="flex flex-col flex-1">
-        <div className="flex flex-1">{content}</div>
+    <div className="relative flex min-h-full" style={{ minHeight: "calc(100vh - 64px)" }}>
+      <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="flex flex-1 flex-col">{content}</div>
       </div>
 
       <div className="relative">
@@ -461,12 +522,14 @@ const OutfitSuggestView = () => {
             title: h.queryText,
             queryText: h.queryText,
             status: "Done",
-            preview: h.previewImageUrl ?? h.generatedImages?.[0] ?? null,
-            generatedImages: h.generatedImages,
-            outfitItemIds: h.outfitItemSets,
+            preview: h.previewImageUrl ?? h.options?.[0]?.generatedImageUrl ?? null,
+            generatedImages: h.options?.map(opt => opt.generatedImageUrl).filter(Boolean) as string[],
+            outfitItemIds: h.options?.map(opt => opt.itemIds) ?? [],
             outfitItemNames: h.outfitItemNames,
             outfitItemCategories: h.outfitItemCategories,
+            modelImageUrl: h.modelImageUrl,
             createdAt: h.createdAt,
+            options: h.options, // Pass backend-provided options
           }))}
           onClear={handleClearHistory}
           onDelete={handleDeleteHistoryEntry}

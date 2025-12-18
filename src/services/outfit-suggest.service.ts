@@ -1,15 +1,28 @@
 import { ClientApi } from './client-api.service'
 
+// New Options-based interface
+export interface StylingOptionRequest {
+  title: string
+  description: string
+  isFromWardrobe: boolean
+  itemIds: number[]
+  generatedImageUrl?: string | null
+}
+
+export interface StylingOptionResponse {
+  title: string
+  description: string
+  isFromWardrobe: boolean
+  itemIds: number[]
+  generatedImageUrl?: string | null
+}
+
 export interface SaveSuggestionHistoryRequest {
   queryText: string
   wardrobeVersion?: string | null
-  wardrobeItemIds: number[]
-  outfitItemSets: number[][]
-  generatedImages: string[]
-  previewImageUrl?: string | null
   modelImageUrl?: string | null
-  outfitItemNames?: string[][]
-  outfitItemCategories?: (string | null)[][]
+  previewImageUrl?: string | null
+  options: StylingOptionRequest[]
 }
 
 export interface SaveSuggestionHistoryResponse {
@@ -20,14 +33,13 @@ export interface OutfitSuggestionHistory {
   id: number
   queryText: string
   wardrobeVersion?: string | null
-  wardrobeItemIds: number[]
-  outfitItemSets: number[][]
-  generatedImages: string[]
   previewImageUrl?: string | null
   modelImageUrl?: string | null
+  createdAt: string
+  options: StylingOptionResponse[]
+  optionsJson?: string
   outfitItemNames?: string[][]
   outfitItemCategories?: (string | null)[][]
-  createdAt: string
 }
 
 export interface UserModels {
@@ -143,11 +155,28 @@ export const outfitSuggestService = {
       return []
     }
 
+    const safeParseOptions = (options: unknown, optionsJson?: string): StylingOptionResponse[] => {
+      // First try the parsed Options array
+      if (Array.isArray(options) && options.length > 0) {
+        return options as StylingOptionResponse[]
+      }
+      // Then try parsing optionsJson
+      if (optionsJson && typeof optionsJson === 'string') {
+        try {
+          const parsed = JSON.parse(optionsJson)
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed as StylingOptionResponse[]
+          }
+        } catch {
+          // Fall through to empty array
+        }
+      }
+      return []
+    }
+
     return history.map(item => ({
       ...item,
-      wardrobeItemIds: safeParseArray<number>(item.wardrobeItemIds),
-      outfitItemSets: safeParseArray<number[]>(item.outfitItemSets),
-      generatedImages: safeParseArray<string>(item.generatedImages),
+      options: safeParseOptions(item.options, item.optionsJson),
       outfitItemNames: safeParseArray<string[]>(item.outfitItemNames),
       outfitItemCategories: safeParseArray<string[]>(item.outfitItemCategories)
     }))

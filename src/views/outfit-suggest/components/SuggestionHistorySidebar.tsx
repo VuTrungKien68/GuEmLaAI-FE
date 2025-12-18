@@ -181,10 +181,19 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
 
   const dedupedTaskEntries = useMemo(() => {
     const historyIds = new Set(sortedHistoryEntries.map((h) => h.id?.toString()).filter(Boolean));
+    const historyPreviews = new Set(
+      sortedHistoryEntries
+        .map((h) => h.preview)
+        .filter((p): p is string => Boolean(p))
+    );
 
     return taskEntries.filter((entry) => {
       // Remove if already in history
       if (entry.id && historyIds.has(entry.id.toString())) {
+        return false;
+      }
+      // Also hide live task if its preview already exists in saved history to avoid duplicate "placeholder"
+      if (entry.preview && historyPreviews.has(entry.preview)) {
         return false;
       }
       return true;

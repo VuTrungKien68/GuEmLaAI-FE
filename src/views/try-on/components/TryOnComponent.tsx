@@ -2304,27 +2304,32 @@ const TryOnComponent: React.FC = () => {
           const steps: Array<{ element: string; intro: string; position: 'left' | 'right' | 'top' | 'bottom' }> = [
             {
               element: '#intro-wardrobe-sidebar',
-              intro: 'Chọn trang phục để thử đồ (tối đa 4 món để hiển thị đẹp nhất)',
+              intro: t('tryOn.intro.stepWardrobe') || 'Chọn trang phục để thử đồ (tối đa 4 món để hiển thị đẹp nhất)',
               position: 'left'
             },
             {
               element: '#intro-generate-button',
-              intro: 'Bấm nút này để thử đồ lên mẫu (có thể sẽ mất một vài giây)',
+              intro: t('tryOn.intro.stepGenerate') || 'Bấm nút này để thử đồ lên mẫu (có thể sẽ mất một vài giây)',
               position: 'top'
             },
             {
+              element: '#intro-model-gallery-button',
+              intro: t('tryOn.intro.stepModelGallery') || 'Bấm vào đây để mở thư viện mẫu của bạn. Chọn mẫu ưa thích hoặc tạo mẫu mới bằng cách bấm nút Thêm',
+              position: 'bottom'
+            },
+            {
               element: hasResult && resultImage ? '#intro-result-image' : '#intro-add-model-placeholder',
-              intro: 'Kết quả sau khi thử đồ',
+              intro: t('tryOn.intro.stepResult') || 'Kết quả sau khi thử đồ',
               position: 'right'
             },
             {
               element: '#intro-pose-selector',
-              intro: 'Bạn có thể dùng mục này để đổi tư thế của mẫu',
+              intro: t('tryOn.intro.stepPose') || 'Bạn có thể dùng mục này để đổi tư thế của mẫu',
               position: 'top'
             },
             {
               element: saveButton ? '#intro-save-button' : '#intro-save-button',
-              intro: 'Bạn có thể lưu trang phục bạn vừa thử ở đây',
+              intro: t('tryOn.intro.stepSave') || 'Bạn có thể lưu trang phục bạn vừa thử ở đây',
               position: 'top'
             }
           ]
@@ -2337,10 +2342,10 @@ const TryOnComponent: React.FC = () => {
             exitOnEsc: true,
             scrollToElement: false,
             scrollPadding: 0,
-            nextLabel: 'Tiếp theo',
-            prevLabel: 'Quay lại',
-            skipLabel: 'Bỏ qua',
-            doneLabel: 'Hoàn thành'
+            nextLabel: t('common.next') || 'Tiếp theo',
+            prevLabel: t('common.previous') || 'Quay lại',
+            skipLabel: t('common.skip') || 'Bỏ qua',
+            doneLabel: t('common.done') || 'Hoàn thành'
           })
 
           // Tự động mở menu pose khi đến bước 4

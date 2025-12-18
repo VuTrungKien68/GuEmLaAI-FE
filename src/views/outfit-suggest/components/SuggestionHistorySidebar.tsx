@@ -18,6 +18,8 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import { styled } from "@mui/material/styles";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "@/@core/hooks/useTranslation";
+import { showSuccessToast } from "@/services/toast.service";
 
 export interface HistoryEntry {
   id: string | number;
@@ -125,6 +127,8 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   isOpen = true,
   onToggle,
 }) => {
+  const { t } = useTranslation();
+
   // Only surface completed tasks with results; hide in-progress placeholders
   const taskEntries: HistoryEntry[] = useMemo(() => {
     const completed = tasks.filter(
@@ -202,6 +206,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   const handleConfirmDelete = () => {
     if (deleteEntry) {
       onDelete?.(deleteEntry);
+      showSuccessToast(t("outfitSuggest.history.deleteSuccess") || "Suggestion deleted successfully");
     }
     setDeleteEntry(null);
   };

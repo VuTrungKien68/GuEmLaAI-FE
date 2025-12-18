@@ -94,7 +94,14 @@
     "upload": "Tải lên",
     "retry": "Thử lại",
     "characters": "characters",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "next": "Tiếp",
+    "previous": "Trước",
+    "done": "Hoàn thành",
+    "saving": "Đang lưu...",
+    "goToAddItem": "Tạo Đồ mới",
+    "goToTryOn": "Dùng Thử đồ",
+    "goToOutfit": "Tạo Trang Phục"
   },
   "menubar": {
     "dashboard": "Dashboard",
@@ -635,6 +642,14 @@
       "modelTabs": "Ảnh mẫu",
       "collapsible": "Tùy chỉnh mẫu của bạn",
       "changePose": "Đổi tư thế"
+    },
+    "intro": {
+      "stepWardrobe": "Chọn trang phục để thử đồ (tối đa 4 món để hiển thị đẹp nhất)",
+      "stepGenerate": "Bấm nút này để thử đồ lên mẫu (có thể sẽ mất một vài giây)",
+      "stepModelGallery": "Bấm vào đây để mở thư viện mẫu của bạn. Chọn mẫu ưa thích hoặc tạo mẫu mới bằng cách bấm nút Thêm",
+      "stepResult": "Kết quả sau khi thử đồ",
+      "stepPose": "Bạn có thể dùng mục này để đổi tư thế của mẫu",
+      "stepSave": "Bạn có thể lưu trang phục bạn vừa thử ở đây"
     },
     "outfitStack": {
       "reset": "Đặt lại",
@@ -1392,116 +1407,8 @@
           "description": "Xếp hạng các bộ đồ theo sự thoải mái, tâm trạng và thẻ tủ quần áo để giữ cho việc phối đồ trở nên dễ dàng."
         }
       },
-      "referral": {
-        "title": "Mời & Nhận thưởng",
-        "error": "Lỗi",
-        "loading": "Đang tải mã giới thiệu...",
-        "linkLabel": "LIÊN KẾT GIỚI THIỆU CỦA BẠN",
-        "linkCopied": "Đã sao chép liên kết!",
-        "copy": "Sao chép",
-        "share": "Chia sẻ liên kết",
-        "shareTitle": "Tham gia GuEmLaAI",
-        "shareText": "Khám phá nền tảng AI tuyệt vời này để gợi ý phối đồ!",
-        "viewQR": "Xem mã QR",
-        "copied": "Đã sao chép!",
-        "referredBy": {
-          "label": "Được giới thiệu bởi"
-        },
-        "notVerified": {
-          "title": "Hoàn thành yêu cầu để mở khóa chương trình giới thiệu",
-          "subtitle": "Bạn cần đáp ứng các yêu cầu cụ thể để truy cập các tính năng giới thiệu"
-        },
-        "requirements": {
-          "items": {
-            "title": "Tạo món đồ",
-            "subtitle": "Tối thiểu {count} món"
-          },
-          "outfits": {
-            "title": "Tạo outfit",
-            "subtitle": "Tối thiểu {count} outfit"
-          },
-          "vto": {
-            "title": "Thử Phối đồ AI (Virtual Try-On)",
-            "subtitle": "Tối thiểu {count} lần"
-          }
-        },
-        "activity": {
-          "title": "Hoạt động của bạn",
-          "items": "Món đồ đã tạo",
-          "itemsUnit": "món",
-          "outfits": "Bộ quần áo đã tạo",
-          "outfitsUnit": "bộ",
-          "vto": "Lần thử đồ ảo",
-          "vtoUnit": "lần",
-          "requirementMet": "✓ Đạt yêu cầu",
-          "moreNeeded": "Cần thêm {count}"
-        },
-        "stats": {
-          "total": "Tổng lượt giới thiệu",
-          "completed": "Hoàn thành",
-          "pending": "Đang chờ",
-          "usageLimit": "Giới hạn sử dụng đã nhận",
-          "perReferral": "Mỗi lượt giới thiệu",
-          "allTime": "Tất cả",
-          "active": "Đang hoạt động",
-          "awaiting": "Đang chờ kích hoạt",
-          "totalEarned": "Tổng đã nhận",
-          "perPersonLimit": "Giới hạn/người"
-        },
-        "tabs": {
-          "history": "Lịch sử giới thiệu",
-          "rewards": "Theo dõi phần thưởng"
-        },
-        "table": {
-          "name": "Tên",
-          "date": "Ngày tham gia",
-          "status": "Trạng thái",
-          "reward": "Phần thưởng"
-        },
-        "empty": {
-          "title": "Chưa có lượt giới thiệu nào",
-          "subtitle": "Chia sẻ liên kết giới thiệu để bắt đầu nhận thưởng!"
-        },
-        "rewards": {
-          "total": "Tổng phần thưởng đã nhận",
-          "usageLimitCap": "Giới hạn sử dụng",
-          "from": "Từ {count} lượt giới thiệu hoàn thành",
-          "empty": {
-            "title": "Chưa có lượt giới thiệu hoàn thành",
-            "subtitle": "Phần thưởng của bạn sẽ xuất hiện ở đây khi lượt giới thiệu hoàn thành."
-          }
-        },
-        "faq": {
-          "title": "Câu hỏi thường gặp",
-          "q1": {
-            "question": "Tôi nhận được gì khi giới thiệu?",
-            "answer": "Bạn nhận +1 Giới hạn sử dụng cho mỗi lượt giới thiệu thành công (tối đa 10). Điều này tăng giới hạn sử dụng hàng ngày cho các tính năng Try-on, Tạo Model và Tạo Item."
-          },
-          "q2": {
-            "question": "Thế nào là giới thiệu thành công?",
-            "answer": "Lượt giới thiệu hoàn thành khi bạn bè đăng ký bằng liên kết của bạn VÀ tạo bài đăng outfit đầu tiên."
-          },
-          "q3": {
-            "question": "Khi nào tôi nhận được phần thưởng?",
-            "answer": "Giới hạn sử dụng của bạn được tăng ngay lập tức khi người được giới thiệu hoàn thành outfit đầu tiên."
-          }
-        },
-        "qrModal": {
-          "title": "Mã QR giới thiệu của bạn",
-          "linkLabel": "LIÊN KẾT GIỚI THIỆU",
-          "download": "Tải mã QR",
-          "info": "Chia sẻ mã QR này với bạn bè. Họ có thể quét để tham gia với mã giới thiệu của bạn."
-        },
-        "manualCode": {
-          "title": "Nhập mã giới thiệu",
-          "description": "Nhập mã giới thiệu từ bạn bè để nhận thưởng.",
-          "label": "Mã giới thiệu",
-          "placeholder": "Nhập mã tại đây...",
-          "submit": "Gửi mã",
-          "required": "Vui lòng nhập mã giới thiệu",
-          "success": "Áp dụng mã giới thiệu thành công!",
-          "error": "Không thể áp dụng mã giới thiệu"
-        }
+      "history": {
+        "deleteSuccess": "Xóa lịch sử chat thành công"
       }
     }
   },
@@ -1713,5 +1620,131 @@
     "IMPORT_FAILED": "Nhập thất bại. Vui lòng kiểm tra tệp và thử lại.",
     "CALENDAR_REMINDER": "Bạn có {garmentCount} trang phục, {outfitCount} bộ đồ, {eventCount} sự kiện cho hôm nay!",
     "WELCOME": "Chào mừng đến với GuEmLaAI"
+  },
+  "referral": {
+    "intro": {
+      "step1": "Có mã giới thiệu từ bạn bè? Nhấp vào đây để gửi mã và nhận thưởng!",
+      "step2Verified": "Đây là liên kết giới thiệu duy nhất của bạn. Chia sẻ với bạn bè để nhận phần thưởng!",
+      "step2Unverified": "Hoàn thành các yêu cầu này để mở khóa liên kết giới thiệu và bắt đầu nhận phần thưởng!",
+      "step3": "Theo dõi tiến độ hoạt động trên nền tảng. Hoàn thành các hoạt động giúp xác minh tài khoản của bạn.",
+      "step4": "Xem thống kê giới thiệu của bạn và số phần thưởng đã nhận được.",
+      "step5": "Kiểm tra ai đã đăng ký bằng liên kết giới thiệu của bạn và theo dõi trạng thái xác minh của họ.",
+      "stepShare": "Chia sẻ liên kết giới thiệu của bạn qua mạng xã hội hoặc ứng dụng nhắn tin.",
+      "stepQR": "Tạo mã QR cho liên kết giới thiệu của bạn để chia sẻ dễ dàng."
+    },
+    "manualCode": {
+      "submit": "Nhập mã giới thiệu"
+    },
+    "title": "Mời và Nhận thưởng với chương trình giới thiệu !",
+    "error": "Lỗi",
+    "loading": "Đang tải mã giới thiệu...",
+    "linkLabel": "LIÊN KẾT GIỚI THIỆU CỦA BẠN",
+    "linkCopied": "Đã sao chép liên kết!",
+    "copy": "Sao chép",
+    "share": "Chia sẻ liên kết",
+    "shareTitle": "Tham gia GuEmLaAI",
+    "shareText": "Khám phá nền tảng AI tuyệt vời này để nhận gợi ý trang phục!",
+    "viewQR": "Xem Mã QR",
+    "copied": "Đã sao chép!",
+    "referredBy": {
+      "label": "Được giới thiệu bởi",
+      "thankYou": "Cảm ơn bạn đã tham gia lời mời giới thiệu của họ!",
+      "bonusActivated": "Đã Kích Hoạt Thưởng"
+    },
+    "notVerified": {
+      "title": "Hoàn thành yêu cầu để mở khóa chương trình giới thiệu",
+      "subtitle": "Bạn cần đáp ứng các yêu cầu cụ thể để truy cập các tính năng giới thiệu"
+    },
+    "requirements": {
+      "items": {
+        "title": "Thêm món đồ",
+        "subtitle": "Tối thiểu {count} món đồ"
+      },
+      "outfits": {
+        "title": "Tạo Bộ Quần Áo",
+        "subtitle": "Tối thiểu {count} bộ quần áo"
+      },
+      "vto": {
+        "title": "Dùng Phối đồ AI (Virtual Try-On)",
+        "subtitle": "Tối thiểu {count} lần sử dụng"
+      }
+    },
+    "activity": {
+      "title": "Hoạt động của bạn",
+      "items": "Món đồ đã tạo",
+      "itemsUnit": "món đồ",
+      "outfits": "Bộ quần áo đã tạo",
+      "outfitsUnit": "bộ quần áo",
+      "vto": "Số lần dùng Phối đồ AI",
+      "vtoUnit": "lần dùng",
+      "requirementMet": "✓ Đạt yêu cầu",
+      "moreNeeded": "Cần thêm {count}"
+    },
+    "stats": {
+      "total": "Tổng lượt giới thiệu",
+      "completed": "Hoàn thành",
+      "pending": "Đang chờ",
+      "allTime": "Tất cả",
+      "active": "Đang hoạt động",
+      "awaiting": "Đang chờ kích hoạt",
+      "totalEarned": "Tổng đã nhận",
+      "perPersonLimit": "Giới hạn/người",
+      "usageLimit": "Giới hạn sử dụng đã nhận",
+      "perReferral": "Mỗi lượt giới thiệu"
+    },
+    "tabs": {
+      "history": "Lịch sử giới thiệu",
+      "rewards": "Theo dõi phần thưởng"
+    },
+    "table": {
+      "name": "Tên",
+      "date": "Ngày tham gia",
+      "status": "Trạng thái",
+      "reward": "Phần thưởng"
+    },
+    "empty": {
+      "title": "Chưa có lượt giới thiệu nào",
+      "subtitle": "Chia sẻ liên kết giới thiệu để bắt đầu nhận thưởng!"
+    },
+    "rewards": {
+      "total": "Tổng phần thưởng đã nhận",
+      "usageLimitCap": "Giới hạn sử dụng",
+      "from": "Từ {count} lượt giới thiệu hoàn thành",
+      "empty": {
+        "title": "Chưa có lượt giới thiệu hoàn thành",
+        "subtitle": "Phần thưởng của bạn sẽ xuất hiện ở đây khi lượt giới thiệu hoàn thành."
+      }
+    },
+    "faq": {
+      "title": "Câu hỏi thường gặp",
+      "q1": {
+        "question": "Tôi nhận được gì khi giới thiệu?",
+        "answer": "Bạn nhận +1 Giới hạn sử dụng cho mỗi lượt giới thiệu thành công (tối đa 10). Điều này tăng giới hạn sử dụng hàng ngày cho các tính năng Phối đồ AI, Tạo Model và Tạo Item."
+      },
+      "q2": {
+        "question": "Thế nào là giới thiệu thành công?",
+        "answer": "Lượt giới thiệu hoàn thành khi bạn bè đăng ký bằng liên kết của bạn VÀ tạo bài đăng outfit đầu tiên."
+      },
+      "q3": {
+        "question": "Khi nào tôi nhận được phần thưởng?",
+        "answer": "Giới hạn sử dụng của bạn được tăng ngay lập tức khi người được giới thiệu hoàn thành outfit đầu tiên."
+      }
+    },
+    "qrModal": {
+      "title": "Mã QR giới thiệu của bạn",
+      "linkLabel": "LIÊN KẾT GIỚI THIỆU",
+      "download": "Tải mã QR",
+      "info": "Chia sẻ mã QR này với bạn bè. Họ có thể quét để tham gia với mã giới thiệu của bạn."
+    },
+    "manualCode": {
+      "title": "Nhập mã giới thiệu",
+      "description": "Nhập mã giới thiệu từ bạn bè để nhận thưởng.",
+      "label": "Mã giới thiệu",
+      "placeholder": "Nhập mã tại đây...",
+      "submit": "Gửi mã",
+      "required": "Vui lòng nhập mã giới thiệu",
+      "success": "Áp dụng mã giới thiệu thành công!",
+      "error": "Không thể áp dụng mã giới thiệu"
+    }
   }
 }

@@ -714,9 +714,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
               />
             </Box>
           )}
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>
-            {t('profile.file') || 'Tệp'}: {confirmDialog?.fileName}
-          </Typography>
+       
         </DialogContent>
         <DialogActions sx={{ p: 2, gap: 1 }}>
           <Button

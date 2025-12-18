@@ -64,11 +64,11 @@ const HistoryView: React.FC = () => {
         setLoading(true)
         setError(null)
 
-        console.log('📜 Fetching history images for user:', userId)
+       // console.log('📜 Fetching history images for user:', userId)
 
         const historyImages = await historyService.getHistoryBoardImages(userId, 240)
 
-        console.log('📜 History images received:', historyImages)
+       // console.log('📜 History images received:', historyImages)
 
         setImages(historyImages)
 
@@ -79,7 +79,7 @@ const HistoryView: React.FC = () => {
         })
         setImageLoadingStates(loadingStates)
 
-        console.log(`✅ Loaded ${historyImages.length} history images`)
+        //console.log(`✅ Loaded ${historyImages.length} history images`)
       } catch (err) {
         console.error('Error fetching history images:', err)
         setError(err instanceof Error ? err.message : 'Failed to load history images')
@@ -99,7 +99,7 @@ const HistoryView: React.FC = () => {
   }
 
   const handleImageError = (imageId: number) => {
-    console.error(`❌ Failed to load image ${imageId}`)
+    //console.error(`❌ Failed to load image ${imageId}`)
     setImageLoadingStates((prev) => ({
       ...prev,
       [imageId]: false
@@ -127,8 +127,8 @@ const HistoryView: React.FC = () => {
 
   const handleImageClick = async (index: number) => {
     const selectedImage = paginatedData.paginatedImages[index]
-    console.log('🖼️ Image clicked at index:', index)
-    console.log('📸 Selected image object:', selectedImage)
+   // console.log('🖼️ Image clicked at index:', index)
+   // console.log('📸 Selected image object:', selectedImage)
     setCurrentImageIndex(index)
     setLightboxOpen(true)
 
@@ -137,17 +137,17 @@ const HistoryView: React.FC = () => {
       console.log('🔄 Fetching image info for ID:', selectedImage.id)
       setLoadingImageInfo(true)
       try {
-        console.log('📡 Calling getHistoryBoardImageInfo with ID:', selectedImage.id)
+       // console.log('📡 Calling getHistoryBoardImageInfo with ID:', selectedImage.id)
         const info = await historyService.getHistoryBoardImageInfo(selectedImage.id)
-        console.log('✅ getHistoryBoardImageInfo returned successfully')
-        console.log('📦 Image info data:', info)
-        console.log('📦 ItemsTemplate count:', info?.itemsTemplate?.length || 0)
+       // console.log('✅ getHistoryBoardImageInfo returned successfully')
+       // console.log('📦 Image info data:', info)
+        //console.log('📦 ItemsTemplate count:', info?.itemsTemplate?.length || 0)
         if (info?.itemsTemplate) {
-          console.log('📦 ItemsTemplate details:', info.itemsTemplate)
+         // console.log('📦 ItemsTemplate details:', info.itemsTemplate)
         }
         setCurrentImageInfo(info)
       } catch (err) {
-        console.error('❌ Failed to fetch image info:', err)
+      //  console.error('❌ Failed to fetch image info:', err)
         console.error('   Error message:', err instanceof Error ? err.message : String(err))
         setCurrentImageInfo(null)
       } finally {
@@ -201,8 +201,8 @@ const HistoryView: React.FC = () => {
     setSaveError(null)
 
     try {
-      console.log('💾 Saving image to board:', boardId)
-      console.log('📄 Filename:', selectedImage.fileName)
+     // console.log('💾 Saving image to board:', boardId)
+     // console.log('📄 Filename:', selectedImage.fileName)
 
       // Use ClientApi to call the save-url-to-board endpoint
       // Body should be JSON string of the URL (as per GuEmLaAI implementation)
@@ -447,20 +447,6 @@ const HistoryView: React.FC = () => {
                   />
                 </Box>
 
-                {/* Image filename tooltip */}
-                <Typography
-                  variant="caption"
-                  sx={{
-                    mt: 1,
-                    display: 'block',
-                    textOverflow: 'ellipsis',
-                    overflow: 'hidden',
-                    whiteSpace: 'nowrap',
-                    color: 'text.secondary'
-                  }}
-                >
-                  {image.fileName}
-                </Typography>
               </Box>
             </Grid>
           ))}

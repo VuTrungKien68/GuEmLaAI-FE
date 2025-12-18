@@ -57,6 +57,8 @@ const PublicCollectionView: React.FC = () => {
   const [itemsDialogOpen, setItemsDialogOpen] = useState(false)
   const [selectedOutfitId, setSelectedOutfitId] = useState<number | null>(null)
   const [page, setPage] = useState(1)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
   const itemsPerPage = 8
 
   useEffect(() => {
@@ -93,13 +95,31 @@ const PublicCollectionView: React.FC = () => {
     }
   }, [user, isUserAdmin])
 
+  const filteredOutfits = useMemo(() => {
+    let result = outfits
+
+    if (statusFilter !== 'all') {
+      const shouldBeActive = statusFilter === 'active'
+      result = result.filter(outfit => Boolean(outfit.isActive) === shouldBeActive)
+    }
+
+    const query = searchQuery.trim().toLowerCase()
+    if (!query) return result
+
+    return result.filter(
+      outfit =>
+        outfit.name.toLowerCase().includes(query) ||
+        (outfit.description && outfit.description.toLowerCase().includes(query))
+    )
+  }, [outfits, searchQuery, statusFilter])
+
   const stats = useMemo(
     () => ({
-      total: outfits.length,
-      active: outfits.filter(o => o.isActive).length,
-      inactive: outfits.filter(o => !o.isActive).length
+      total: filteredOutfits.length,
+      active: filteredOutfits.filter(o => o.isActive).length,
+      inactive: filteredOutfits.filter(o => !o.isActive).length
     }),
-    [outfits]
+    [filteredOutfits]
   )
 
   const handleDelete = async (outfitId: number) => {
@@ -195,6 +215,8 @@ const PublicCollectionView: React.FC = () => {
       </Box>
 
       <Box sx={{ maxWidth: 'xl', mx: 'auto', px: { xs: 2, sm: 4, lg: 6 }, pb: 6 }}>
+        
+
         <Grid container spacing={3} sx={{ mb: 3 }}>
           <Grid item xs={12} md={4}>
             <Card>
@@ -233,6 +255,73 @@ const PublicCollectionView: React.FC = () => {
             </Card>
           </Grid>
         </Grid>
+        {/* Search Bar */}
+        <Box
+          sx={{
+            mb: 3,
+            display: 'flex',
+            gap: 1.5,
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { sm: 'center' }
+          }}
+        >
+          <TextField
+            fullWidth
+            placeholder='Tìm kiếm outfit theo tên hoặc mô tả...'
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              setPage(1) // Reset to first page when searching
+            }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position='start'>
+                  <i className='tabler-search' />
+                </InputAdornment>
+              ),
+              endAdornment: searchQuery && (
+                <InputAdornment position='end'>
+                  <IconButton
+                    size='small'
+                    onClick={() => {
+                      setSearchQuery('')
+                      setPage(1)
+                    }}
+                  >
+                    <i className='tabler-x' />
+                  </IconButton>
+                </InputAdornment>
+              )
+            }}
+            sx={{
+              flex: 1,
+              '& .MuiOutlinedInput-root': {
+                bgcolor: 'background.paper'
+              }
+            }}
+          />
+
+          <TextField
+            select
+            size='small'
+            label='Trạng thái'
+            value={statusFilter}
+            onChange={e => {
+              setStatusFilter(e.target.value as typeof statusFilter)
+              setPage(1)
+            }}
+            sx={{
+              width: { xs: '100%', sm: 220 },
+              '& .MuiOutlinedInput-root': {
+                bgcolor: 'background.paper'
+              }
+            }}
+          >
+            <MenuItem value='all'>Tất cả</MenuItem>
+            <MenuItem value='active'>Active</MenuItem>
+            <MenuItem value='inactive'>Inactive</MenuItem>
+          </TextField>
+        </Box>
 
         {loading ? (
           <Box sx={{ textAlign: 'center', py: 12 }}>
@@ -245,22 +334,38 @@ const PublicCollectionView: React.FC = () => {
           <Alert severity='error' sx={{ mb: 3 }}>
             {error}
           </Alert>
-        ) : outfits.length === 0 ? (
+        ) : filteredOutfits.length === 0 ? (
           <Card sx={{ p: 4, textAlign: 'center' }}>
             <Typography variant='h6' gutterBottom>
-              Chưa có outfit public nào
+              {searchQuery || statusFilter !== 'all' ? 'Không tìm thấy outfit phù hợp' : 'Chưa có outfit public nào'}
             </Typography>
             <Typography color='text.secondary' sx={{ mb: 2 }}>
-              Hãy tạo outfit đầu tiên cho trang chủ
+              {searchQuery || statusFilter !== 'all'
+                ? 'Thử đổi bộ lọc hoặc từ khóa tìm kiếm'
+                : 'Hãy tạo outfit đầu tiên cho trang chủ'}
             </Typography>
-            <Button variant='contained' startIcon={<i className='tabler-plus' />} onClick={() => setOutfitDialogOpen(true)}>
-              Tạo outfit
-            </Button>
+            {searchQuery || statusFilter !== 'all' ? (
+              <Button
+                variant='outlined'
+                startIcon={<i className='tabler-x' />}
+                onClick={() => {
+                  setSearchQuery('')
+                  setStatusFilter('all')
+                  setPage(1)
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            ) : (
+              <Button variant='contained' startIcon={<i className='tabler-plus' />} onClick={() => setOutfitDialogOpen(true)}>
+                Tạo outfit
+              </Button>
+            )}
           </Card>
         ) : (
           <Box>
             <Grid container spacing={2}>
-              {outfits.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(outfit => (
+              {filteredOutfits.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(outfit => (
                 <Grid item xs={12} sm={6} lg={3} key={outfit.id}>
                 <Card 
                   sx={{ 
@@ -406,14 +511,16 @@ const PublicCollectionView: React.FC = () => {
               </Grid>
             ))}
             </Grid>
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-              <Pagination 
-                count={Math.ceil(outfits.length / itemsPerPage)} 
-                page={page} 
-                onChange={(_, newPage) => setPage(newPage)}
-                color='primary'
-              />
-            </Box>
+            {filteredOutfits.length > itemsPerPage && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                <Pagination 
+                  count={Math.ceil(filteredOutfits.length / itemsPerPage)} 
+                  page={page} 
+                  onChange={(_, newPage) => setPage(newPage)}
+                  color='primary'
+                />
+              </Box>
+            )}
           </Box>
         )}
       </Box>

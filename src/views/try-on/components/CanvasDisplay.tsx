@@ -86,6 +86,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   const [isModelPanelOpen, setIsModelPanelOpen] = useState(showModelPanel)
   const [loadedModelImages, setLoadedModelImages] = useState<Set<number>>(new Set())
   const [isMainImageLoaded, setIsMainImageLoaded] = useState(false)
+  const [modelPanelHoverTimeout, setModelPanelHoverTimeout] = useState<NodeJS.Timeout | null>(null)
 
   // Sync external showModelPanel prop with internal state
   useEffect(() => {
@@ -153,8 +154,9 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
       window.removeEventListener('introjs:exit', handleIntroExit)
       window.removeEventListener('introjs:complete', handleIntroExit)
       clearInterval(interval)
+      if (modelPanelHoverTimeout) clearTimeout(modelPanelHoverTimeout)
     }
-  }, [])
+  }, [modelPanelHoverTimeout])
 
   const getPoseLabel = useCallback(
     (pose: string) => {
@@ -331,7 +333,15 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
           )}
 
           <Button
+            id="intro-model-gallery-button"
             onClick={() => handleModelPanelToggle(!isModelPanelOpen)}
+            onMouseEnter={() => {
+              // Only auto-open on hover for desktop (min-width: 1024px)
+              if (window.innerWidth >= 1024) {
+                if (modelPanelHoverTimeout) clearTimeout(modelPanelHoverTimeout)
+                handleModelPanelToggle(true)
+              }
+            }}
             disabled={isLoading}
             variant={isModelPanelOpen ? 'contained' : 'outlined'}
             sx={{
@@ -363,6 +373,21 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
         <Collapse in={isModelPanelOpen} timeout={300}>
           <Paper
             elevation={4}
+            onMouseEnter={() => {
+              // Keep panel open when hovering over it (desktop only)
+              if (window.innerWidth >= 1024) {
+                if (modelPanelHoverTimeout) clearTimeout(modelPanelHoverTimeout)
+              }
+            }}
+            onMouseLeave={() => {
+              // Auto-close after delay when leaving panel (desktop only)
+              if (window.innerWidth >= 1024) {
+                const timeout = setTimeout(() => {
+                  handleModelPanelToggle(false)
+                }, 300) // 300ms delay before closing
+                setModelPanelHoverTimeout(timeout)
+              }
+            }}
             sx={{
               p: 2,
               width: 280,

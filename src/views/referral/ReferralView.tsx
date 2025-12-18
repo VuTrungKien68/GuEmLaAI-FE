@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import Link from 'next/link'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
@@ -45,7 +46,7 @@ type TabValue = 'overview' | 'history'
 const ReferralView: React.FC = () => {
   const theme = useTheme()
   const { user } = useAuth()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
 
   const [copied, setCopied] = useState(false)
   const [activeTab, setActiveTab] = useState<TabValue>('overview')
@@ -238,31 +239,127 @@ const ReferralView: React.FC = () => {
           <Card
             sx={{
               mb: { xs: 4, sm: 6 },
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText'
+              position: 'relative',
+              overflow: 'hidden',
+              background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+              color: 'primary.contrastText',
+              '&::before': {
+                content: '""',
+                position: 'absolute',
+                top: -50,
+                right: -50,
+                width: 200,
+                height: 200,
+                borderRadius: '50%',
+                bgcolor: 'rgba(255, 255, 255, 0.1)',
+                filter: 'blur(40px)'
+              },
+              '&::after': {
+                content: '""',
+                position: 'absolute',
+                bottom: -30,
+                left: -30,
+                width: 150,
+                height: 150,
+                borderRadius: '50%',
+                bgcolor: 'rgba(255, 255, 255, 0.08)',
+                filter: 'blur(30px)'
+              }
             }}
           >
-            <CardContent sx={{ py: 2, px: 3 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <CardContent sx={{ position: 'relative', zIndex: 1, py: { xs: 3, sm: 4 }, px: { xs: 3, sm: 4 } }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'center', sm: 'center' }, gap: 3 }}>
+                {/* Icon Section */}
                 <Box
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: 40,
-                    height: 40,
-                    bgcolor: 'rgba(255, 255, 255, 0.25)',
-                    borderRadius: '50%'
+                    width: { xs: 64, sm: 72 },
+                    height: { xs: 64, sm: 72 },
+                    bgcolor: 'rgba(255, 255, 255, 0.2)',
+                    backdropFilter: 'blur(10px)',
+                    borderRadius: '50%',
+                    border: '3px solid rgba(255, 255, 255, 0.3)',
+                    boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
+                    flexShrink: 0
                   }}
                 >
-                  <i className="tabler-user-check" style={{ fontSize: 20 }} />
+                  <i className="tabler-user-check" style={{ fontSize: 32, color: 'white' }} />
                 </Box>
-                <Box>
-                  <Typography variant="body2" sx={{ opacity: 0.9, color: 'inherit' }}>
-                    {t('referral.referredBy.label') || 'Referred by'}
-                  </Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'inherit' }}>
+
+                {/* Content Section */}
+                <Box sx={{ flex: 1, textAlign: { xs: 'center', sm: 'left' } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, justifyContent: { xs: 'center', sm: 'flex-start' }, mb: 1 }}>
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        opacity: 0.95, 
+                        color: 'inherit',
+                        fontWeight: 500,
+                        letterSpacing: 0.5,
+                        textTransform: 'uppercase',
+                        fontSize: '0.75rem'
+                      }}
+                    >
+                      {t('referral.referredBy.label') || 'Referred by'}
+                    </Typography>
+                    <Box
+                      sx={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        bgcolor: 'rgba(255, 255, 255, 0.6)'
+                      }}
+                    />
+                  </Box>
+                  
+                  {/* Username - Highlighted */}
+                  <Typography 
+                    variant="h4" 
+                    sx={{ 
+                      fontWeight: 700,
+                      color: 'white',
+                      textShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
+                      mb: 0.5,
+                      wordBreak: 'break-word'
+                    }}
+                  >
                     {referralData.referrer}
+                  </Typography>
+
+                  {/* Thank you message */}
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      opacity: 0.9,
+                      color: 'inherit',
+                      fontStyle: 'italic',
+                      fontSize: '0.875rem'
+                    }}
+                  >
+                    {t('referral.referredBy.thankYou') || 'Thank you for joining through their referral! 🎉'}
+                  </Typography>
+                </Box>
+
+                {/* Badge */}
+                <Box
+                  sx={{
+                    display: { xs: 'none', md: 'flex' },
+                    alignItems: 'center',
+                    gap: 1,
+                    bgcolor: 'rgba(255, 255, 255, 0.25)',
+                    backdropFilter: 'blur(10px)',
+                    px: 2.5,
+                    py: 1.5,
+                    borderRadius: 2,
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    flexShrink: 0
+                  }}
+                >
+                  <i className="tabler-gift" style={{ fontSize: 20, color: 'white' }} />
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'white' }}>
+                    {t('referral.referredBy.bonusActivated') || 'Bonus Activated'}
                   </Typography>
                 </Box>
               </Box>
@@ -598,7 +695,8 @@ const ReferralView: React.FC = () => {
                   <Card
                     sx={{
                       border: 1,
-                      borderColor: 'primary.main'
+                      borderColor: 'primary.main',
+                      position: 'relative'
                     }}
                   >
                     <CardContent>
@@ -635,13 +733,33 @@ const ReferralView: React.FC = () => {
                           {t('referral.activity.itemsUnit')}
                         </Typography>
                       </Box>
-                      <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                        {userStats && userStats.itemsCreated >= REQUIRED_ITEMS
-                          ? t('referral.activity.requirementMet')
-                          : t('referral.activity.moreNeeded', {
-                              count: REQUIRED_ITEMS - (userStats?.itemsCreated || 0)
-                            })}
-                      </Typography>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                          {userStats && userStats.itemsCreated >= REQUIRED_ITEMS
+                            ? t('referral.activity.requirementMet')
+                            : t('referral.activity.moreNeeded', {
+                                count: REQUIRED_ITEMS - (userStats?.itemsCreated || 0)
+                              })}
+                        </Typography>
+                        {userStats && userStats.itemsCreated < REQUIRED_ITEMS && (
+                          <Link href={`/${lang}/wardrobe/additem`} passHref style={{ textDecoration: 'none' }}>
+                            <Button
+                              size="medium"
+                              variant="outlined"
+                              color="primary"
+                              startIcon={<i className="tabler-plus" style={{ fontSize: 16 }} />}
+                              sx={{
+                                minWidth: 'auto',
+                                px: 5.5,
+                                py: 3.5,
+                                fontSize: '0.75rem'
+                              }}
+                            >
+                              {t('common.goToAddItem') || 'Add'}
+                            </Button>
+                          </Link>
+                        )}
+                      </Box>
                     </CardContent>
                   </Card>
                 </Grid>
@@ -691,13 +809,33 @@ const ReferralView: React.FC = () => {
                           {t('referral.activity.outfitsUnit')}
                         </Typography>
                       </Box>
-                      <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                        {userStats && userStats.outfitsCreated >= REQUIRED_OUTFITS
-                          ? t('referral.activity.requirementMet')
-                          : t('referral.activity.moreNeeded', {
-                              count: REQUIRED_OUTFITS - (userStats?.outfitsCreated || 0)
-                            })}
-                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
+                        <Typography variant="caption" color="text.secondary">
+                          {userStats && userStats.outfitsCreated >= REQUIRED_OUTFITS
+                            ? t('referral.activity.requirementMet')
+                            : t('referral.activity.moreNeeded', {
+                                count: REQUIRED_OUTFITS - (userStats?.outfitsCreated || 0)
+                              })}
+                        </Typography>
+                        {userStats && userStats.outfitsCreated < REQUIRED_OUTFITS && (
+                          <Link href={`/${lang}/try-on`} passHref style={{ textDecoration: 'none' }}>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="primary"
+                              startIcon={<i className="tabler-plus" style={{ fontSize: 16 }} />}
+                              sx={{
+                                minWidth: 'auto',
+                                 px: 5.5,
+                                py: 3.5,
+                                fontSize: '0.75rem'
+                              }}
+                            >
+                              {t('common.goToOutfit') || 'Add'}
+                            </Button>
+                          </Link>
+                        )}
+                      </Box>
                     </CardContent>
                   </Card>
                 </Grid>
@@ -744,13 +882,33 @@ const ReferralView: React.FC = () => {
                           {t('referral.activity.vtoUnit')}
                         </Typography>
                       </Box>
-                      <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                        {userStats && userStats.virtualTryOnUsed >= REQUIRED_VIRTUAL_TRYON
-                          ? t('referral.activity.requirementMet')
-                          : t('referral.activity.moreNeeded', {
-                              count: REQUIRED_VIRTUAL_TRYON - (userStats?.virtualTryOnUsed || 0)
-                            })}
-                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
+                        <Typography variant="caption" color="text.secondary">
+                          {userStats && userStats.virtualTryOnUsed >= REQUIRED_VIRTUAL_TRYON
+                            ? t('referral.activity.requirementMet')
+                            : t('referral.activity.moreNeeded', {
+                                count: REQUIRED_VIRTUAL_TRYON - (userStats?.virtualTryOnUsed || 0)
+                              })}
+                        </Typography>
+                        {userStats && userStats.virtualTryOnUsed < REQUIRED_VIRTUAL_TRYON && (
+                          <Link href={`/${lang}/try-on`} passHref style={{ textDecoration: 'none' }}>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="primary"
+                              startIcon={<i className="tabler-plus" style={{ fontSize: 16 }} />}
+                              sx={{
+                                minWidth: 'auto',
+                                 px: 5.5,
+                                py: 3.5,
+                                fontSize: '0.75rem'
+                              }}
+                            >
+                              {t('common.goToTryOn') || 'Add'}
+                            </Button>
+                          </Link>
+                        )}
+                      </Box>
                     </CardContent>
                   </Card>
                 </Grid>
@@ -1206,7 +1364,7 @@ const ReferralView: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Help Button - Floating */}
+      {/* Help Button - Floating (Desktop Only) */}
       <Button
         onClick={() => {
           const intro = introJs()
@@ -1272,9 +1430,10 @@ const ReferralView: React.FC = () => {
           intro.start()
         }}
         sx={{
+          display: { xs: 'none', md: 'flex' },
           position: 'fixed',
-          bottom: { xs: 80, md: 24 },
-          right: { xs: 16, md: 24 },
+          bottom: 24,
+          right: 24,
           width: 48,
           height: 48,
           minWidth: 48,

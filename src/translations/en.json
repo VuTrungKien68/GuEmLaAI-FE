@@ -94,7 +94,14 @@
     "upload": "Upload",
     "retry": "Retry",
     "characters": "characters",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "next": "Next",
+    "previous": "Previous",
+    "done": "Done",
+    "saving": "Saving...",
+    "goToAddItem": "Go to Add Item",
+    "goToTryOn": "Go to Try-On",
+    "goToOutfit": "Go to Add Outfit"
   },
   "menubar": {
     "dashboard": "Dashboard",
@@ -632,9 +639,17 @@
       "itemsUsed": "Items used",
       "previousPose": "Previous pose",
       "nextPose": "Next pose",
-      "modelTabs": "Models",
-      "collapsible": "Customize your model",
+      "modelTabs": "Change Default Model ?",
+      "collapsible": "Go to Profle Setting !",
       "changePose": "Change pose"
+    },
+    "intro": {
+      "stepWardrobe": "Select outfit items to try on (up to 4 items for best display)",
+      "stepGenerate": "Click this button to try on the outfit (may take a few seconds)",
+      "stepModelGallery": "Click here to open your model gallery. Choose a preferred model or create a new one by clicking the Add button",
+      "stepResult": "Result after trying on",
+      "stepPose": "You can use this to change the model's pose",
+      "stepSave": "You can save the outfit you just tried here"
     },
     "outfitStack": {
       "reset": "Reset",
@@ -1224,9 +1239,22 @@
         "title": "AI scoring",
         "description": "Ranks outfits by comfort, mood, and wardrobe tags to keep styling effortless."
       }
+    },
+    "history": {
+      "deleteSuccess": "Chat deleted successfully"
     }
   },
   "referral": {
+    "intro": {
+      "step1": "Have a referral code from a friend? Click here to submit it and earn bonus credits!",
+      "step2Verified": "This is your unique referral link. Share it with friends to earn rewards!",
+      "step2Unverified": "Complete these requirements to unlock your referral link and start earning rewards!",
+      "step3": "Track your progress on platform activities. Completing these helps verify your account.",
+      "step4": "View your referral statistics and see how many rewards you've earned.",
+      "step5": "Check who signed up using your referral link and track their verification status.",
+      "stepShare": "Share your referral link via social media or messaging apps.",
+      "stepQR": "Generate a QR code for your referral link for easy sharing."
+    },
     "title": "Invite & Earn Rewards",
     "error": "Error",
     "loading": "Loading referral code...",
@@ -1239,7 +1267,9 @@
     "viewQR": "View QR Code",
     "copied": "Copied!",
     "referredBy": {
-      "label": "Referred by"
+      "label": "Referred by",
+      "thankYou": "Thank you for joining through their referral!",
+      "bonusActivated": "Bonus Activated"
     },
     "notVerified": {
       "title": "Complete Requirements to Unlock Referral Program",

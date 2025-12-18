@@ -246,19 +246,18 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
   }
 
   const handleSave = async () => {
-    // GuEmLaAI validation: category, name, description, colors, seasons, occasions are required
+    // GuEmLaAI validation: category, name, colors, seasons, occasions are required
     if (
       !selectedCategoryCode ||
       !selectedSize ||
       !itemName.trim() ||
-      !description.trim() ||
       selectedColors.length === 0 ||
       selectedSeasons.length === 0 ||
       selectedOccasions.length === 0
     ) {
       showErrorToast(
         t('tryOn.wardrobe.addItem.saveModal.validationError') ||
-        'Please fill in all required fields (Category, Name, Description, Colors, Seasons, and Occasions)'
+        'Please fill in all required fields (Category, Name, Colors, Seasons, and Occasions)'
       )
       return
     }
@@ -270,7 +269,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
         size: selectedSize,
         sizes: selectedSizes,
         itemName: itemName.trim(),
-        description: description.trim(),
+        description: description.trim() || itemName.trim(), // Use itemName as fallback
         colors: selectedColors, 
         seasons: selectedSeasons,
         occasions: selectedOccasions
@@ -284,7 +283,6 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
     selectedCategoryCode &&
     selectedSize &&
     itemName.trim() &&
-    description.trim() &&
     selectedColors.length > 0 &&
     selectedSeasons.length > 0 &&
     selectedOccasions.length > 0
@@ -330,10 +328,9 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
               helperText={itemName ? `${itemName.length} characters` : ''}
             />
 
-            {/* Description Input */}
-            {/* <TextField
+            {/* Description Input - Hidden from user but value still passed to API */}
+            <TextField
               label={t('tryOn.wardrobe.addItem.saveModal.description') || 'Description'}
-              required
               fullWidth
               multiline
               rows={3}
@@ -341,7 +338,8 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
               onChange={e => setDescription(e.target.value)}
               placeholder={t('tryOn.wardrobe.addItem.saveModal.descriptionPlaceholder') || 'Enter item description...'}
               helperText={description ? `${description.length} characters` : ''}
-            /> */}
+              sx={{ display: 'none' }}
+            />
 
             {/* Category Selection - show only top-level categories */}
             <FormControl fullWidth required>

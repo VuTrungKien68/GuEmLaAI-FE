@@ -28,6 +28,18 @@ const GENERATION_MESSAGES = [
 const pickGenerationMessage = () =>
   GENERATION_MESSAGES[Math.floor(Math.random() * GENERATION_MESSAGES.length)];
 
+const GUARDRAIL_PATTERNS = [
+  "i don't have an answer for this question. please ask questions about outfit suggestion.",
+  "please provide a more detailed request",
+  "your request is too long",
+];
+
+const isGuardrailSuggestion = (message?: string | null) => {
+  if (!message) return false;
+  const normalized = message.trim().toLowerCase();
+  return GUARDRAIL_PATTERNS.some((pattern) => normalized.includes(pattern));
+};
+
 interface WardrobeSnapshot {
   wardrobe: any[];
   lastModified?: string;
@@ -64,6 +76,8 @@ export interface SuggestTask {
   options: StylingOption[];
   activeOptionIndex: number;
   modelImageUrl?: string | null;
+  noResultsMessage?: string;
+  showResults?: boolean;
   error?: string | null;
 }
 
@@ -233,6 +247,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
         thinkingDots: "",
         options: initialOptions,
         activeOptionIndex: 0,
+        showResults: false,
         error: null,
       },
     ]);
@@ -288,14 +303,23 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
       const outfitSet2 = selectedIds[1] || [];
 
       if (!outfitSet1.length && !outfitSet2.length) {
+        const suggestionMessage = (raw.data.suggestion ?? "").trim();
+        const guardrailHit = isGuardrailSuggestion(suggestionMessage);
+        const statusMessage = suggestionMessage || "No matching items found in your wardrobe";
+
         setTasks((prev) =>
           prev.map((t) =>
             t.id === id
               ? {
                   ...t,
                   isLoading: false,
-                  statusLabel: "No matching items found in your wardrobe",
-                  options: t.options.map((opt) => ({ ...opt, isLoading: false })),
+                  statusLabel: statusMessage,
+                  thinkingDots: "",
+                  noResultsMessage: guardrailHit ? statusMessage : undefined,
+                  showResults: true,
+                  options: guardrailHit
+                    ? []
+                    : t.options.map((opt) => ({ ...opt, isLoading: false })),
                 }
               : t
           )
@@ -508,6 +532,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
                 isLoading: false,
                 statusLabel: `Done in ${totalDuration}s`,
                 thinkingDots: "",
+                showResults: true,
               }
             : t
         )
@@ -519,19 +544,20 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
       onHistorySaved?.();
     } catch (err: any) {
       setTasks((prev) =>
-        prev.map((t) =>
-          t.id === id
-            ? {
-                ...t,
-                isLoading: false,
-                error: err?.message || "Error occurred",
-                statusLabel: err?.message || "Error occurred",
-                thinkingDots: "",
-                options: t.options.map((opt) => ({
-                  ...opt,
+          prev.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
                   isLoading: false,
                   error: err?.message || "Error occurred",
-                })),
+                  statusLabel: err?.message || "Error occurred",
+                  thinkingDots: "",
+                  showResults: true,
+                  options: t.options.map((opt) => ({
+                    ...opt,
+                    isLoading: false,
+                    error: err?.message || "Error occurred",
+                  })),
               }
             : t
         )

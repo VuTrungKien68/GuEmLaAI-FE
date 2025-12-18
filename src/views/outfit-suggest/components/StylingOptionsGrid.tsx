@@ -12,6 +12,7 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
 import { useTheme, styled } from "@mui/material/styles";
 import StylingOptionCard from "./StylingOptionCard";
 import type { SuggestTask, StylingOption } from "../hooks/useSuggestMulti";
@@ -97,6 +98,109 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
       setIsSaving(false);
     }
   };
+
+  if (!task.showResults) {
+    return (
+      <Box
+        sx={{
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 2.5,
+          py: 8,
+        }}
+      >
+        <Box sx={{ position: "relative" }}>
+          <Box
+            sx={{
+              width: 56,
+              height: 56,
+              borderRadius: "50%",
+              border: "4px solid",
+              borderColor: "primary.light",
+              borderTopColor: "primary.main",
+              animation: "spin 1s linear infinite",
+              "@keyframes spin": {
+                "0%": { transform: "rotate(0deg)" },
+                "100%": { transform: "rotate(360deg)" },
+              },
+            }}
+          />
+          <Box
+            sx={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "primary.main",
+            }}
+          >
+            <i className="tabler-sparkles" style={{ fontSize: "1.25rem" }} />
+          </Box>
+        </Box>
+        <Typography variant="body1" color="text.primary" fontWeight={600} textAlign="center">
+          {task.statusLabel || "Generating looks..."}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" textAlign="center">
+          Please keep this tab open while we prepare your outfits.
+        </Typography>
+      </Box>
+    );
+  }
+
+  if (task.noResultsMessage) {
+    return (
+      <Box
+        sx={{
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 3,
+          py: 8,
+        }}
+      >
+        <Paper
+          elevation={0}
+          sx={{
+            p: 4,
+            borderRadius: 4,
+            border: "2px dashed",
+            borderColor: "divider",
+            textAlign: "center",
+            maxWidth: 400,
+          }}
+        >
+          <i className="tabler-mood-sad" style={{ fontSize: "3rem", color: "var(--mui-palette-text-secondary)" }} />
+          <Typography variant="h6" color="text.secondary" sx={{ mt: 2 }}>
+            {task.noResultsMessage}
+          </Typography>
+        </Paper>
+
+        {onRegenerate && (
+          <Button
+            onClick={onRegenerate}
+            variant="contained"
+            startIcon={<i className="tabler-refresh" />}
+            sx={{
+              borderRadius: 8,
+              px: 4,
+              py: 1.5,
+              fontWeight: 600,
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow: 6,
+              },
+            }}
+          >
+            Try Again
+          </Button>
+        )}
+      </Box>
+    );
+  }
 
   const isGenerating = task.isLoading || task.options.some(opt => opt.isLoading);
 

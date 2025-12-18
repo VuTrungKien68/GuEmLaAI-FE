@@ -429,7 +429,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                           onClick={(event) => handleDeleteClick(event, entry)}
                           sx={{
                             position: "absolute",
-                            top: 12,
+                            bottom: 12,
                             right: 12,
                             bgcolor: "background.paper",
                             opacity: 0.0,

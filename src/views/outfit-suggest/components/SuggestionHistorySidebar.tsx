@@ -131,6 +131,8 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
   isOpen = true,
   onToggle,
 }) => {
+  const { t } = useTranslation();
+  
   // Only surface completed tasks with results
   const taskEntries: HistoryEntry[] = useMemo(() => {
     const completed = tasks.filter((task) => {

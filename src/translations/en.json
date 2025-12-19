@@ -1400,7 +1400,110 @@
       }
     },
     "history": {
-      "deleteSuccess": "Chat deleted successfully"
+      "title": "History",
+      "deleteSuccess": "Suggestion deleted successfully",
+      "clearAll": "Clear All",
+      "clear": "Clear",
+      "empty": "No suggestions yet",
+      "emptyHint": "Start a chat to see your outfit suggestions here!",
+      "subtitle": "Outfit Suggestions",
+      "noHistory": "No history yet. Generate your first suggestion to see it here.",
+      "pagination": {
+        "prev": "Prev",
+        "next": "Next",
+        "page": "Page"
+      },
+      "dialogs": {
+        "deleteTitle": "Delete suggestion?",
+        "deleteMessage": "This will permanently remove this suggestion from your history.",
+        "clearTitle": "Clear history?",
+        "clearMessage": "This will remove all saved suggestions.",
+        "confirm": "Confirm"
+      }
+    },
+    "suggestions": {
+      "casual": "Casual outfit for a coffee date",
+      "professional": "Professional attire for a job interview",
+      "comfortable": "Comfortable look for a long flight",
+      "stylish": "Stylish outfit for a beach party",
+      "evening": "Evening wear for a gala dinner"
+    },
+    "badges": {
+      "wardrobe": "Wardrobe",
+      "dreamLook": "Dream Look"
+    },
+    "status": {
+      "synthesizing": "Synthesizing {index}...",
+      "awaiting": "Awaiting generation...",
+      "generating": "Generating...",
+      "generatingLooks": "Generating looks...",
+      "activeSession": "Active Session",
+      "keepTabOpen": "Please keep this tab open while we prepare your outfits."
+    },
+    "buttons": {
+      "selectLook": "Select this look",
+      "newChat": "New Chat",
+      "tryAgain": "Try Again",
+      "saveToOutfits": "Save to My Outfits",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving...",
+      "hideModels": "Hide Models",
+      "showModels": "Show Models",
+      "hideHistory": "Hide History",
+      "showHistory": "Show History"
+    },
+    "modals": {
+      "setDefaultModel": "Set Default Model",
+      "setDefaultModelDesc": "This model will be used for all future outfit suggestions. You can change this later in your profile settings.",
+      "confirmSet": "Set as Default",
+      "saveOutfit": "Save Outfit",
+      "outfitName": "Outfit Name",
+      "outfitNamePlaceholder": "Enter a name for this outfit",
+      "modelGallery": "Model Gallery"
+    },
+    "labels": {
+      "activeSession": "You asked : ",
+      "fromWardrobe": "From Your Wardrobe",
+      "creativeAlternative": "Creative Alternative",
+      "originalModel": "Original Model",
+      "tryOnResult": "Try-On Result",
+      "dreamLook": "Dream Look",
+      "outfitItems": "Outfit Items ({count})",
+      "untitledOutfit": "Untitled Outfit",
+      "noImageGenerated": "No image generated",
+      "styleOption": "Style Option {index}"
+    },
+    "messages": {
+      "insufficientItems": "Insufficient items in wardrobe. You need at least 10 items to generate outfit suggestions.",
+      "modelRemoved": "Your default model has been removed. Please select a new default model from the gallery before proceeding.",
+      "dreamLooksInfo": "Dream looks can't be saved to your wardrobe as they contain AI-generated items",
+      "outfitSaved": "Outfit saved successfully!",
+      "fromWardrobeDesc": "From your wardrobe",
+      "creativeAlternativeDesc": "Creative alternative",
+      "beyondWardrobe": "A creative interpretation beyond your wardrobe",
+      "outfitCombination": "Outfit combination {index} from your wardrobe",
+      "welcomeTitle": "What's your style vision today?",
+      "welcomeSubtitle": "Describe your ideal outfit and let AI bring it to life",
+      "inputPlaceholder": "E.g., 'A casual summer look for a coffee date'...",
+      "tryThese": "Try these suggestions",
+      "emptyState": "Start a new conversation to get personalized outfit suggestions",
+      "styleOption1Desc": "Curating your first outfit from your wardrobe...",
+      "styleOption2Desc": "Designing your second outfit...",
+      "creativeAlternativeFullDesc": "Exploring creative outfit possibilities..."
+    },
+    "errors": {
+      "userNotAuthenticated": "User not authenticated",
+      "invalidUserId": "Invalid user ID",
+      "failedToSave": "Failed to save outfit",
+      "failedLoadHistory": "Failed to load history",
+      "failedDeleteHistory": "Failed to delete history",
+      "failedClearHistory": "Failed to clear history",
+      "failedCheckRequirement": "Failed to check wardrobe requirement",
+      "failedLoadModels": "Failed to load model gallery",
+      "invalidModelUrl": "Invalid model URL",
+      "failedSetDefaultModel": "Failed to set default model",
+      "loginRequired": "Please log in to continue."
     }
   },
   "referral": {

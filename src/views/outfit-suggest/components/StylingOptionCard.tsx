@@ -8,6 +8,7 @@ import Paper from "@mui/material/Paper";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import { styled, useTheme } from "@mui/material/styles";
+import { useTranslation } from "@/@core/hooks/useTranslation";
 import type { StylingOption } from "../hooks/useSuggestMulti";
 
 const OptionCard = styled(Paper)(({ theme }) => ({
@@ -47,9 +48,7 @@ const BadgeChip = styled(Chip, {
   backgroundColor: isWardrobe 
     ? "rgba(255, 255, 255, 0.95)" 
     : theme.palette.primary.main,
-  color: isWardrobe 
-    ? theme.palette.text.primary 
-    : theme.palette.primary.contrastText,
+  color: "#000000",
   backdropFilter: "blur(8px)",
 }));
 
@@ -62,6 +61,33 @@ interface StylingOptionCardProps {
 export default function StylingOptionCard({ option, index, onSelect }: StylingOptionCardProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
+  const { t } = useTranslation();
+
+  // Generate reactive title and description based on optionIndex
+  const displayTitle = option.optionIndex !== undefined 
+    ? (option.optionIndex === 2 
+        ? t("outfitSuggest.labels.creativeAlternative")
+        : t("outfitSuggest.labels.styleOption", { index: option.optionIndex + 1 }))
+    : option.title;
+
+  const displayDescription = option.optionIndex !== undefined
+    ? (option.optionIndex === 0
+        ? t("outfitSuggest.messages.styleOption1Desc")
+        : option.optionIndex === 1
+          ? t("outfitSuggest.messages.styleOption2Desc")
+          : t("outfitSuggest.messages.creativeAlternativeFullDesc"))
+    : option.description;
+
+  // Debug logs
+  console.log('🔍 StylingOptionCard Debug:', {
+    index,
+    optionIndex: option.optionIndex,
+    isFromWardrobe: option.isFromWardrobe,
+    originalTitle: option.title,
+    displayTitle,
+    originalDescription: option.description,
+    displayDescription,
+  });
 
   return (
     <motion.div
@@ -86,9 +112,9 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
               src={option.generatedImage}
               alt={option.title}
               sx={{
-                maxWidth: "100%",
-                maxHeight: "100%",
-                objectFit: "contain",
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
                 transition: "transform 0.7s ease",
                 "&:hover": {
                   transform: "scale(1.05)",
@@ -126,7 +152,7 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
                       textAlign: "center",
                     }}
                   >
-                    Synthesizing {index + 1}...
+                    {t("outfitSuggest.status.synthesizing", { index: index + 1 })}
                   </Typography>
                 </>
               ) : option.error ? (
@@ -145,7 +171,7 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
                 </Box>
               ) : (
                 <Typography variant="caption" color="text.secondary">
-                  Awaiting generation...
+                  {t("outfitSuggest.status.awaiting")}
                 </Typography>
               )}
             </Box>
@@ -155,7 +181,7 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
           <Box sx={{ position: "absolute", top: 24, left: 24 }}>
             <BadgeChip
               isWardrobe={option.isFromWardrobe}
-              label={option.isFromWardrobe ? "Wardrobe" : "Dream Look"}
+              label={option.isFromWardrobe ? t("outfitSuggest.badges.wardrobe") : t("outfitSuggest.badges.dreamLook")}
               size="small"
             />
           </Box>
@@ -173,7 +199,7 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
               fontSize: { xs: "1rem", md: "1.125rem" },
             }}
           >
-            {option.title}
+            {displayTitle}
           </Typography>
           
           <Typography
@@ -191,7 +217,7 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
               WebkitBoxOrient: "vertical",
             }}
           >
-            "{option.description}"
+            "{displayDescription}"
           </Typography>
 
           {/* Action Button */}
@@ -221,7 +247,7 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
               transition: "all 0.3s ease",
             }}
           >
-            Select this look
+            {t("outfitSuggest.buttons.selectLook")}
           </Button>
         </Box>
       </OptionCard>

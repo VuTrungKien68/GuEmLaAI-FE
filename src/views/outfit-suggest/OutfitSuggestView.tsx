@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/@core/contexts/AuthContext";
+import { useTranslation } from "@/@core/hooks/useTranslation";
 import { SuggestionInputMulti } from "./components/SuggestionInputMulti";
 import StartScreen from "@/views/try-on/components/StartScreen";
 import { workshopService } from "@/services/workshop.service";
@@ -45,6 +46,7 @@ const canGenerateModel = (
 
 const OutfitSuggestView = () => {
   const { setUser, isAuthenticated } = useAuth();
+  const { t } = useTranslation();
   const [modelImageUrl, setModelImageUrl] = useState<string | null>(null);
   const [modelUserData, setModelUserData] = useState<ModelUserResponse | null>(null);
   const [isLoadingModelUser, setIsLoadingModelUser] = useState(true);
@@ -113,7 +115,7 @@ const OutfitSuggestView = () => {
 
       setHistoryEntries(hydratedHistory);
     } catch (err: any) {
-      showErrorToast(err?.message || "Failed to load history");
+      showErrorToast(err?.message || t("outfitSuggest.errors.failedLoadHistory"));
     } finally {
       setIsLoadingHistory(false);
     }
@@ -163,10 +165,10 @@ const OutfitSuggestView = () => {
   const ensureToken = useCallback(() => {
     const token = getAccessToken();
     if (!token) {
-      throw new Error("Please log in to continue.");
+      throw new Error(t("outfitSuggest.errors.loginRequired"));
     }
     return token;
-  }, []);
+  }, [t]);
 
   const persistModelPicture = useCallback(
     async (imageDataUrl: string) => {
@@ -283,11 +285,12 @@ const OutfitSuggestView = () => {
             title: opt.title || `Style Option ${idx + 1}`,
             description: opt.description || (opt.isFromWardrobe ? "From your wardrobe" : "Creative alternative"),
             isFromWardrobe: opt.isFromWardrobe ?? true,
+            optionIndex: idx, // Add for reactive translation
             selectedItemIds: opt.itemIds || [],
             outfitItems: (opt.itemIds || []).map((id, i) => ({
               id,
               name: itemNames?.[idx]?.[i] || `Item ${i + 1}`,
-              category: itemCategories?.[idx]?.[i] || "Unknown",
+              category: itemCategories?.[idx]?.[i] || "N/A",
               imageUrl: itemImageUrls?.[idx]?.[i] || entry.outfitDetails?.[idx]?.[i] || "",
             })),
             generatedImage: opt.generatedImageUrl || images[idx] || null,
@@ -299,11 +302,12 @@ const OutfitSuggestView = () => {
         // Fallback: Build options from legacy fields
         return images.slice(0, 3).map((img, idx) => ({
           id: `history-option-${idx}`,
-          title: idx === 2 ? "Creative Alternative" : `Style Option ${idx + 1}`,
+          title: idx === 2 ? t("outfitSuggest.labels.creativeAlternative") : t("outfitSuggest.labels.styleOption", { index: idx + 1 }),
           description: idx === 2 
-            ? "A creative interpretation beyond your wardrobe" 
-            : `Outfit combination ${idx + 1} from your wardrobe`,
+            ? t("outfitSuggest.messages.beyondWardrobe") 
+            : t("outfitSuggest.messages.outfitCombination", { index: idx + 1 }),
           isFromWardrobe: idx !== 2,
+          optionIndex: idx, // Add for reactive translation
           selectedItemIds: itemIds?.[idx] || [],
           outfitItems: (itemIds?.[idx] || []).map((id, i) => ({
             id,
@@ -330,8 +334,8 @@ const OutfitSuggestView = () => {
       while (options.length < 3) {
         options.push({
           id: `history-option-${options.length}`,
-          title: `Style Option ${options.length + 1}`,
-          description: "No image generated",
+          title: `${t("outfitSuggest.labels.styleOption", { index: options.length + 1 })}`,
+          description: t("outfitSuggest.labels.noImageGenerated"),
           isFromWardrobe: options.length !== 2,
           selectedItemIds: [],
           outfitItems: [],
@@ -421,7 +425,7 @@ const OutfitSuggestView = () => {
       setUserModels(data);
     } catch (err) {
       console.error("Failed to fetch user models:", err);
-      showErrorToast("Failed to load model gallery");
+      showErrorToast(t("outfitSuggest.errors.failedLoadModels"));
     } finally {
       setIsLoadingUserModels(false);
     }

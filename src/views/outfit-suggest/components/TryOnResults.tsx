@@ -22,6 +22,7 @@ import { styled } from "@mui/material/styles";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { showSuccessToast, showErrorToast } from "@/services/toast.service";
 import { useAuth } from "@/@core/contexts/AuthContext";
+import { useTranslation } from "@/@core/hooks/useTranslation";
 
 const LOADING_VARIANTS = [
   "Rendering your outfits—this may take up to a minute.",
@@ -79,6 +80,7 @@ function OutfitDetailModal({
   outfitItemCategories?: (string | null)[];
 }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [outfitName, setOutfitName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -99,12 +101,12 @@ function OutfitDetailModal({
   const handleSaveOutfit = async () => {
     if (isSaving) return;
     if (!user?.id) {
-      showErrorToast("User not authenticated");
+      showErrorToast(t("outfitSuggest.errors.userNotAuthenticated"));
       return;
     }
 
     if (!outfitItems || outfitItems.length === 0) {
-      showErrorToast("No outfit items available to save");
+      showErrorToast(t("outfitSuggest.errors.failedToSave"));
       return;
     }
 
@@ -112,24 +114,24 @@ function OutfitDetailModal({
     try {
       const userId = typeof user.id === "string" ? parseInt(user.id, 10) : user.id;
       if (isNaN(userId)) {
-        showErrorToast("Invalid user ID");
+        showErrorToast(t("outfitSuggest.errors.invalidUserId"));
         return;
       }
 
       await outfitSuggestService.saveOutfitFromSuggestion({
         userId,
-        name: outfitName || "Untitled Outfit",
+        name: outfitName || t("outfitSuggest.labels.untitledOutfit"),
         imagePreview: imageUrl,
         itemIds: outfitItemIds || [],
       });
 
-      showSuccessToast("Outfit saved successfully!");
+      showSuccessToast(t("outfitSuggest.messages.outfitSaved"));
       setOutfitName("");
       setShowSaveModal(false);
       onClose();
     } catch (error) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to save outfit";
+        error instanceof Error ? error.message : t("outfitSuggest.errors.failedToSave");
       showErrorToast(errorMessage);
       console.error("Failed to save outfit:", error);
     } finally {
@@ -181,9 +183,9 @@ function OutfitDetailModal({
             >
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
                 <Typography variant="h6" fontWeight={700}>
-                  Garments
+                  {t("outfitSuggest.modals.outfitName")}
                 </Typography>
-                <Tooltip title="Items from your Wardrobe">
+                <Tooltip title={t("outfitSuggest.badges.wardrobe")}>
                   <IconButton
                     size="small"
                     sx={{
@@ -322,7 +324,7 @@ function OutfitDetailModal({
                     },
                   }}
                 >
-                  Save to Outfits
+                  {t("outfitSuggest.buttons.saveToOutfits")}
                 </Button>
               </Box>
             </Box>
@@ -338,7 +340,7 @@ function OutfitDetailModal({
         fullWidth
       >
         <DialogTitle sx={{ pb: 1 }}>
-          Save Outfit
+          {t("outfitSuggest.modals.saveOutfit")}
         </DialogTitle>
         <Divider />
         <DialogContent sx={{ pt: 3 }}>
@@ -371,8 +373,8 @@ function OutfitDetailModal({
 
             {/* Outfit Name Input */}
             <TextField
-              label="Outfit Name"
-              placeholder="e.g., Casual Friday"
+              label={t("outfitSuggest.modals.outfitName")}
+              placeholder={t("outfitSuggest.modals.outfitNamePlaceholder")}
               value={outfitName}
               onChange={(e) => setOutfitName(e.target.value)}
               fullWidth
@@ -383,7 +385,7 @@ function OutfitDetailModal({
             {/* Item Summary */}
             <Box>
               <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
-                Items ({outfitItemIds.length})
+                {t("outfitSuggest.labels.outfitItems", { count: outfitItemIds.length })}
               </Typography>
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                 {outfitItems.map((_, idx) => (
@@ -404,7 +406,7 @@ function OutfitDetailModal({
             disabled={isSaving}
             color="inherit"
           >
-            Cancel
+            {t("outfitSuggest.buttons.cancel")}
           </Button>
           <Button
             onClick={handleSaveOutfit}
@@ -412,7 +414,7 @@ function OutfitDetailModal({
             variant="contained"
             startIcon={isSaving ? <CircularProgress size={16} /> : undefined}
           >
-            {isSaving ? "Saving..." : "Save Outfit"}
+            {isSaving ? t("outfitSuggest.buttons.saving") : t("outfitSuggest.buttons.save")}
           </Button>
         </DialogActions>
       </Dialog>

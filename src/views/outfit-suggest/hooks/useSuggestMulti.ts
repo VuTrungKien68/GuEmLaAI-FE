@@ -3,6 +3,7 @@ import { ClientApi } from "@/services/client-api.service";
 import { showErrorToast } from "@/services/toast.service";
 import { useAuth } from "@/@core/contexts/AuthContext";
 import { outfitSuggestService, StylingOptionRequest } from "@/services/outfit-suggest.service";
+import { useTranslation } from "@/@core/hooks/useTranslation";
 
 const extractFileNameFromUrl = (input?: string | null): string | null => {
   if (!input) return null;
@@ -60,6 +61,7 @@ export interface StylingOption {
   title: string;
   description: string;
   isFromWardrobe: boolean;
+  optionIndex?: number; // 0, 1, or 2 - used for reactive translation
   selectedItemIds: number[];
   outfitItems: WardrobeItem[];
   generatedImage: string | null;
@@ -167,6 +169,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
   const [tasks, setTasks] = useState<SuggestTask[]>([]);
   const onHistorySaved = options?.onHistorySaved;
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   const clearTasks = () => setTasks([]);
 
@@ -204,9 +207,10 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
     const initialOptions: StylingOption[] = [
       {
         id: `${id}-option-1`,
-        title: "Style Option 1",
-        description: "Curating your first look...",
+        title: t("outfitSuggest.labels.styleOption", { index: 1 }),
+        description: t("outfitSuggest.messages.styleOption1Desc"),
         isFromWardrobe: true,
+        optionIndex: 0,
         selectedItemIds: [],
         outfitItems: [],
         generatedImage: null,
@@ -215,9 +219,10 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
       },
       {
         id: `${id}-option-2`,
-        title: "Style Option 2",
-        description: "Designing your second look...",
+        title: t("outfitSuggest.labels.styleOption", { index: 2 }),
+        description: t("outfitSuggest.messages.styleOption2Desc"),
         isFromWardrobe: true,
+        optionIndex: 1,
         selectedItemIds: [],
         outfitItems: [],
         generatedImage: null,
@@ -226,9 +231,10 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
       },
       {
         id: `${id}-option-3`,
-        title: "Creative Alternative",
-        description: "Exploring creative possibilities...",
+        title: t("outfitSuggest.labels.creativeAlternative"),
+        description: t("outfitSuggest.messages.creativeAlternativeFullDesc"),
         isFromWardrobe: false,
+        optionIndex: 2,
         selectedItemIds: [],
         outfitItems: [],
         generatedImage: null,
@@ -428,19 +434,20 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
 
           // Update individual option as it completes
           setTasks((prev) =>
-            prev.map((t) =>
-              t.id === id
+            prev.map((task) =>
+              task.id === id
                 ? {
-                    ...t,
-                    options: t.options.map((opt, optIdx) =>
+                    ...task,
+                    options: task.options.map((opt, optIdx) =>
                       optIdx === index
                         ? {
                             ...opt,
-                            title: !isWardrobe ? "Dream Look" : `Style Option ${index + 1}`,
+                            title: !isWardrobe ? t("outfitSuggest.labels.dreamLook") : t("outfitSuggest.labels.styleOption", { index: index + 1 }),
                             description: !isWardrobe
-                              ? "AI-generated creative styling beyond your wardrobe"
-                              : `Outfit combination ${index + 1} from your wardrobe`,
+                              ? t("outfitSuggest.messages.beyondWardrobe")
+                              : t("outfitSuggest.messages.outfitCombination", { index: index + 1 }),
                             isFromWardrobe: isWardrobe,
+                            optionIndex: index, // Preserve optionIndex for reactive translation
                             selectedItemIds: outfitSet,
                             outfitItems: isWardrobe ? createOutfitItems(outfitSet) : [],
                             generatedImage: tryOnRaw.data.imageUrl,
@@ -450,7 +457,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
                         : opt
                     ),
                   }
-                : t
+                : task
             )
           );
 
@@ -459,11 +466,11 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
           console.error(`Try-on ${index + 1} error:`, error);
 
           setTasks((prev) =>
-            prev.map((t) =>
-              t.id === id
+            prev.map((task) =>
+              task.id === id
                 ? {
-                    ...t,
-                    options: t.options.map((opt, optIdx) =>
+                    ...task,
+                    options: task.options.map((opt, optIdx) =>
                       optIdx === index
                         ? {
                             ...opt,
@@ -473,7 +480,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
                         : opt
                     ),
                   }
-                : t
+                : task
             )
           );
 

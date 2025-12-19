@@ -7,6 +7,7 @@ import { useSuggestMulti } from "../hooks/useSuggestMulti";
 import type { SuggestTask } from "../hooks/useSuggestMulti";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { showErrorToast } from "@/services/toast.service";
+import { useTranslation } from "@/@core/hooks/useTranslation";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
@@ -21,14 +22,6 @@ import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import { styled, useTheme } from "@mui/material/styles";
-
-const SUGGESTIONS = [
-  "Casual outfit for a coffee date",
-  "Professional attire for a job interview",
-  "Comfortable look for a long flight",
-  "Stylish outfit for a beach party",
-  "Evening wear for a gala dinner",
-];
 
 interface SuggestionInputMultiProps {
   tasks?: SuggestTask[];
@@ -57,6 +50,7 @@ const GradientPaper = styled(Paper)(({ theme }) => ({
 
 export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const hook = useSuggestMulti();
+  const { t } = useTranslation();
   const tasks = props.tasks ?? hook.tasks;
   const handleSend = props.handleSend ?? hook.handleSend;
   const handleRegenerate = props.handleRegenerate ?? hook.handleRegenerate;
@@ -70,6 +64,14 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const hasTasks = tasks.length > 0;
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
+
+  const SUGGESTIONS = [
+    t("outfitSuggest.suggestions.casual"),
+    t("outfitSuggest.suggestions.professional"),
+    t("outfitSuggest.suggestions.comfortable"),
+    t("outfitSuggest.suggestions.stylish"),
+    t("outfitSuggest.suggestions.evening"),
+  ];
 
   React.useEffect(() => {
   }, [modelUrls, isLoadingModels]);
@@ -115,7 +117,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
 
         if (!defaultModelExists) {
           showErrorToast(
-            "Your default model has been removed. Please select a new default model from the gallery before proceeding."
+            t("outfitSuggest.messages.modelRemoved")
           );
           setIsModelPanelOpen(true);
           return;
@@ -128,7 +130,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
         const requirement = await outfitSuggestService.checkItemCreatedRequirement();
         
         if (!requirement.requirementMet) {
-          showErrorToast("Insufficient items in wardrobe. You need at least 10 items to generate outfit suggestions.");
+          showErrorToast(t("outfitSuggest.messages.insufficientItems"));
           setIsCheckingRequirement(false);
           return;
         }
@@ -139,7 +141,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
           clearTasks();
         }
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Failed to check wardrobe requirement";
+        const errorMessage = error instanceof Error ? error.message : t("outfitSuggest.errors.failedCheckRequirement");
         showErrorToast(errorMessage);
         console.error("Error checking item requirement:", error);
       } finally {
@@ -209,7 +211,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                 },
                 transition: "all 0.2s ease",
               }}
-              title={isModelPanelOpen ? "Hide Models" : "Show Models"}
+              title={isModelPanelOpen ? t("outfitSuggest.buttons.hideModels") : t("outfitSuggest.buttons.showModels")}
             >
               <i className="tabler-user" style={{ fontSize: "1.25rem" }} />
             </IconButton>
@@ -229,7 +231,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                 },
                 transition: "all 0.2s ease",
               }}
-              title={isHistoryOpen ? "Hide History" : "Show History"}
+              title={isHistoryOpen ? t("outfitSuggest.buttons.hideHistory") : t("outfitSuggest.buttons.showHistory")}
             >
               <i className="tabler-history" style={{ fontSize: "1.25rem" }} />
             </IconButton>
@@ -250,7 +252,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
               }}
             >
               <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 2 }}>
-                Model Gallery
+                {t("outfitSuggest.modals.modelGallery")}
               </Typography>
 
               {isLoadingModels ? (
@@ -381,7 +383,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                 },
               }}
             >
-              New Chat
+              {t("outfitSuggest.buttons.newChat")}
             </Button>
           </Box>
         )}
@@ -428,11 +430,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                   backgroundClip: "text",
                 }}
               >
-                What&apos;s on the{" "}
-                <Box component="span" sx={{ color: "primary.main" }}>
-                  agenda
-                </Box>{" "}
-                today?
+                {t("outfitSuggest.messages.welcomeTitle")}
               </Typography>
 
               <Typography
@@ -445,7 +443,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                   lineHeight: 1.6,
                 }}
               >
-                Describe your occasion, mood, or style, and let AI curate the perfect outfit for you.
+                {t("outfitSuggest.messages.welcomeSubtitle")}
               </Typography>
             </Box>
           </motion.div>

@@ -1324,6 +1324,138 @@
       "leaning": "Tựa vào tường"
     }
   },
+  "outfitSuggest": {
+    "hero": {
+      "badge": "Gợi ý phối đồ AI",
+      "title": "Gợi ý phối đồ",
+      "subtitle": "Phối đồ theo thời tiết hàng ngày",
+      "description": "Kết hợp dữ liệu thời tiết trực tiếp với siêu dữ liệu tủ quần áo để AI gợi ý những bộ đồ phù hợp cho mọi dịp.",
+      "cta": "Chuyển đến gợi ý",
+      "hint": "Cấp quyền truy cập vị trí và đăng nhập để mở khóa các đề xuất cá nhân hóa."
+    },
+    "highlights": {
+      "title": "Tại sao chọn phối đồ theo thời tiết?",
+      "subtitle": "Chúng tôi kết hợp bối cảnh, khí hậu và lịch sử tủ quần áo để mỗi bộ đồ đều có chủ ý.",
+      "location": {
+        "title": "Vị trí ngữ cảnh",
+        "description": "Tự động phát hiện thành phố hiện tại của bạn với tọa độ chính xác để có cái nhìn sâu sắc địa phương."
+      },
+      "weather": {
+        "title": "Tín hiệu thời tiết trực tiếp",
+        "description": "Theo dõi nhiệt độ, lượng mưa và các dấu hiệu mùa trước khi gợi ý trang phục."
+      },
+      "ai": {
+        "title": "AI scoring",
+        "description": "Xếp hạng các bộ đồ theo sự thoải mái, tâm trạng và thẻ tủ quần áo để giữ cho việc phối đồ trở nên dễ dàng."
+      }
+    },
+    "history": {
+      "title": "Lịch sử",
+      "deleteSuccess": "Xóa gợi ý thành công",
+      "clearAll": "Xóa Tất cả",
+      "clear": "Xóa",
+      "empty": "Chưa có gợi ý nào",
+      "emptyHint": "Bắt đầu trò chuyện để xem gợi ý trang phục của bạn tại đây!",
+      "subtitle": "Gợi ý Trang phục",
+      "noHistory": "Chưa có lịch sử. Tạo gợi ý đầu tiên của bạn để xem tại đây.",
+      "pagination": {
+        "prev": "Trước",
+        "next": "Tiếp",
+        "page": "Trang"
+      },
+      "dialogs": {
+        "deleteTitle": "Xóa gợi ý?",
+        "deleteMessage": "Hành động này sẽ xóa vĩnh viễn gợi ý này khỏi lịch sử của bạn.",
+        "clearTitle": "Xóa lịch sử?",
+        "clearMessage": "Hành động này sẽ xóa tất cả các gợi ý đã lưu.",
+        "confirm": "Xác nhận"
+      }
+    },
+    "suggestions": {
+      "casual": "Trang phục casual cho buổi hẹn cà phê",
+      "professional": "Trang phục chuyên nghiệp cho phỏng vấn xin việc",
+      "comfortable": "Trang phục thoải mái cho chuyến bay dài",
+      "stylish": "Trang phục sành điệu cho bữa tiệc bãi biển",
+      "evening": "Trang phục dạ hội cho buổi tiệc gala"
+    },
+    "badges": {
+      "wardrobe": "Tủ đồ",
+      "dreamLook": "Phong cách Mơ ước"
+    },
+    "status": {
+      "synthesizing": "Đang tổng hợp {index}...",
+      "awaiting": "Đang chờ tạo...",
+      "generating": "Đang tạo...",
+      "generatingLooks": "Đang tạo các kiểu trang phục...",
+      "activeSession": "Phiên Hoạt động",
+      "keepTabOpen": "Vui lòng giữ tab này mở trong khi chúng tôi chuẩn bị trang phục của bạn."
+    },
+    "buttons": {
+      "selectLook": "Chọn kiểu này",
+      "newChat": "Trò chuyện Mới",
+      "tryAgain": "Thử lại",
+      "saveToOutfits": "Lưu vào Trang phục",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "saving": "Đang lưu...",
+      "hideModels": "Ẩn Mẫu",
+      "showModels": "Hiện Mẫu",
+      "hideHistory": "Ẩn Lịch sử",
+      "showHistory": "Hiện Lịch sử"
+    },
+    "modals": {
+      "setDefaultModel": "Đặt Mẫu Mặc định",
+      "setDefaultModelDesc": "Mẫu này sẽ được sử dụng cho tất cả các gợi ý trang phục trong tương lai. Bạn có thể thay đổi điều này sau trong cài đặt hồ sơ.",
+      "confirmSet": "Đặt làm Mặc định",
+      "saveOutfit": "Lưu Trang phục",
+      "outfitName": "Tên Trang phục",
+      "outfitNamePlaceholder": "Nhập tên cho trang phục này",
+      "modelGallery": "Thư viện Mẫu"
+    },
+    "labels": {
+      "activeSession": "Bạn hỏi : ",
+      "fromWardrobe": "Từ Tủ đồ của Bạn",
+      "creativeAlternative": "Lựa chọn Sáng tạo",
+      "originalModel": "Mẫu Gốc",
+      "tryOnResult": "Kết quả Thử đồ",
+      "dreamLook": "Phong cách Mơ ước",
+      "outfitItems": "Món đồ Trang phục ({count})",
+      "untitledOutfit": "Trang phục Chưa đặt tên",
+      "noImageGenerated": "Không có hình ảnh được tạo",
+      "styleOption": "Phong cách {index}"
+    },
+    "messages": {
+      "insufficientItems": "Không đủ món đồ trong tủ. Bạn cần ít nhất 10 món đồ để tạo gợi ý trang phục.",
+      "modelRemoved": "Mẫu mặc định của bạn đã bị xóa. Vui lòng chọn mẫu mặc định mới từ thư viện trước khi tiếp tục.",
+      "dreamLooksInfo": "Phong cách mơ ước không thể lưu vào tủ đồ vì chúng chứa các món đồ do AI tạo ra",
+      "outfitSaved": "Lưu trang phục thành công!",
+      "fromWardrobeDesc": "Từ tủ đồ của bạn",
+      "creativeAlternativeDesc": "Lựa chọn sáng tạo",
+      "beyondWardrobe": "Một cách diễn giải sáng tạo ngoài tủ đồ của bạn",
+      "outfitCombination": "Tổ hợp trang phục {index} từ tủ đồ của bạn",
+      "welcomeTitle": "Hôm Nay Bạn Nên Mặc Gì?",
+      "welcomeSubtitle": "Mô tả trang phục lý tưởng của bạn và để AI biến nó thành hiện thực",
+      "inputPlaceholder": "Ví dụ: 'Phong cách mùa hè thoải mái cho buổi hẹn cà phê'...",
+      "tryThese": "Thử các gợi ý này",
+      "emptyState": "Bắt đầu cuộc trò chuyện mới để nhận gợi ý trang phục được cá nhân hóa",
+      "styleOption1Desc": "Lấy từ tủ đồ quần áo của bạn...",
+      "styleOption2Desc": "Lấy từ tủ đồ quần áo của bạn...",
+      "creativeAlternativeFullDesc": "Mình nghĩ bạn nên mặc như thế này..."
+    },
+    "errors": {
+      "userNotAuthenticated": "Người dùng chưa xác thực",
+      "invalidUserId": "ID người dùng không hợp lệ",
+      "failedToSave": "Không thể lưu trang phục",
+      "failedLoadHistory": "Không thể tải lịch sử",
+      "failedDeleteHistory": "Không thể xóa lịch sử",
+      "failedClearHistory": "Không thể xóa lịch sử",
+      "failedCheckRequirement": "Không thể kiểm tra yêu cầu tủ đồ",
+      "failedLoadModels": "Không thể tải thư viện mẫu",
+      "invalidModelUrl": "URL mẫu không hợp lệ",
+      "failedSetDefaultModel": "Không thể đặt mẫu mặc định",
+      "loginRequired": "Vui lòng đăng nhập để tiếp tục."
+    }
+  },
   "productToModel": {
     "hero": {
       "badge": "AI Workshop",
@@ -1539,35 +1671,6 @@
       "actions": {
         "getStarted": "Get notified",
         "hint": "We’re fine-tuning the last details. Your workspace will be ready shortly."
-      }
-    },
-    "outfitSuggest": {
-      "hero": {
-        "badge": "Gợi ý phối đồ AI",
-        "title": "Gợi ý phối đồ",
-        "subtitle": "Phối đồ theo thời tiết hàng ngày",
-        "description": "Kết hợp dữ liệu thời tiết trực tiếp với siêu dữ liệu tủ quần áo để AI gợi ý những bộ đồ phù hợp cho mọi dịp.",
-        "cta": "Chuyển đến gợi ý",
-        "hint": "Cấp quyền truy cập vị trí và đăng nhập để mở khóa các đề xuất cá nhân hóa."
-      },
-      "highlights": {
-        "title": "Tại sao chọn phối đồ theo thời tiết?",
-        "subtitle": "Chúng tôi kết hợp bối cảnh, khí hậu và lịch sử tủ quần áo để mỗi bộ đồ đều có chủ ý.",
-        "location": {
-          "title": "Vị trí ngữ cảnh",
-          "description": "Tự động phát hiện thành phố hiện tại của bạn với tọa độ chính xác để có cái nhìn sâu sắc địa phương."
-        },
-        "weather": {
-          "title": "Tín hiệu thời tiết trực tiếp",
-          "description": "Theo dõi nhiệt độ, lượng mưa và các dấu hiệu mùa trước khi gợi ý trang phục."
-        },
-        "ai": {
-          "title": "AI scoring",
-          "description": "Xếp hạng các bộ đồ theo sự thoải mái, tâm trạng và thẻ tủ quần áo để giữ cho việc phối đồ trở nên dễ dàng."
-        }
-      },
-      "history": {
-        "deleteSuccess": "Xóa lịch sử chat thành công"
       }
     }
   },
@@ -1790,9 +1893,6 @@
       "step5": "Kiểm tra ai đã đăng ký bằng liên kết giới thiệu của bạn và theo dõi trạng thái xác minh của họ.",
       "stepShare": "Chia sẻ liên kết giới thiệu của bạn qua mạng xã hội hoặc ứng dụng nhắn tin.",
       "stepQR": "Tạo mã QR cho liên kết giới thiệu của bạn để chia sẻ dễ dàng."
-    },
-    "manualCode": {
-      "submit": "Nhập mã giới thiệu"
     },
     "title": "Mời và Nhận thưởng với chương trình giới thiệu !",
     "error": "Lỗi",

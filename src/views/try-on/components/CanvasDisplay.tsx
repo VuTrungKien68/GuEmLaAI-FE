@@ -86,6 +86,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   const [isModelPanelOpen, setIsModelPanelOpen] = useState(showModelPanel)
   const [loadedModelImages, setLoadedModelImages] = useState<Set<number>>(new Set())
   const [isMainImageLoaded, setIsMainImageLoaded] = useState(false)
+  const [mainImageError, setMainImageError] = useState(false)
+  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [modelPanelHoverTimeout, setModelPanelHoverTimeout] = useState<NodeJS.Timeout | null>(null)
 
   // Sync external showModelPanel prop with internal state
@@ -95,10 +97,14 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
 
   // Reset main image loaded state when URL changes
   useEffect(() => {
-    if (displayImageUrl) {
+    // Only reset if the URL actually changed
+    if (displayImageUrl !== currentImageUrl) {
+      console.log('Image URL changed:', { old: currentImageUrl, new: displayImageUrl })
+      setCurrentImageUrl(displayImageUrl)
       setIsMainImageLoaded(false)
+      setMainImageError(false)
     }
-  }, [displayImageUrl])
+  }, [displayImageUrl, currentImageUrl])
 
   // Notify parent when panel state changes
   const handleModelPanelToggle = useCallback((newState: boolean) => {
@@ -640,38 +646,117 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
               height: '100%'
             }}
           >
-            {!isMainImageLoaded && (
-              <Skeleton
-                variant='rectangular'
-                animation='wave'
+            {mainImageError ? (
+              <Box
                 sx={{
-                  position: 'absolute',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   aspectRatio: '768 / 1376',
                   width: { xs: '100%', sm: '80%', md: '70%' },
                   maxHeight: { xs: '100%', md: '85vh' },
                   borderRadius: { xs: 0, md: 2 },
-                  bgcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'
+                  bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)',
+                  border: '2px dashed',
+                  borderColor: 'error.main',
+                  gap: 2,
+                  p: 3
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: '50%',
+                    bgcolor: isDark ? 'rgba(244, 67, 54, 0.2)' : 'rgba(244, 67, 54, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <svg
+                    width='32'
+                    height='32'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    style={{ color: theme.palette.error.main }}
+                  >
+                    <circle cx='12' cy='12' r='10' />
+                    <line x1='12' y1='8' x2='12' y2='12' />
+                    <line x1='12' y1='16' x2='12.01' y2='16' />
+                  </svg>
+                </Box>
+                <Typography
+                  variant='h6'
+                  sx={{
+                    color: 'error.main',
+                    fontWeight: 600,
+                    textAlign: 'center'
+                  }}
+                >
+                  {t('tryOn.canvas.imageLoadError') || 'Failed to load image'}
+                </Typography>
+                <Typography
+                  variant='body2'
+                  sx={{
+                    color: 'text.secondary',
+                    textAlign: 'center',
+                    maxWidth: 300
+                  }}
+                >
+                  {t('tryOn.canvas.imageLoadErrorDesc') || 'The image could not be loaded. It may have expired or is unavailable.'}
+                </Typography>
+                <Button
+                  variant='outlined'
+                  color='error'
+                  onClick={() => {
+                    setMainImageError(false)
+                    setIsMainImageLoaded(false)
+                    // Force reload by adding a cache buster
+                    const img = document.getElementById('intro-result-image') as HTMLImageElement
+                    if (img && displayImageUrl) {
+                      const separator = displayImageUrl.includes('?') ? '&' : '?'
+                      img.src = `${displayImageUrl}${separator}_t=${Date.now()}`
+                    }
+                  }}
+                  sx={{ mt: 1 }}
+                >
+                  {t('tryOn.canvas.retryLoad') || 'Retry'}
+                </Button>
+              </Box>
+            ) : (
+              <Box
+                id='intro-result-image'
+                component='img'
+                src={displayImageUrl}
+                alt={t('tryOn.canvas.result')}
+                onLoad={(e) => {
+                  const img = e.target as HTMLImageElement
+                  console.log('Image loaded successfully:', img.src)
+                  setIsMainImageLoaded(true)
+                  setMainImageError(false)
+                }}
+                onError={(e) => {
+                  const img = e.target as HTMLImageElement
+                  console.error('Failed to load image:', img.src)
+                  setIsMainImageLoaded(false)
+                  setMainImageError(true)
+                }}
+                sx={{
+                  maxHeight: { xs: '100%', md: '85vh' },
+                  maxWidth: { xs: '100%', md: '100%' },
+                  width: 'auto',
+                  height: 'auto',
+                  borderRadius: { xs: 0, md: 2 },
+                  objectFit: 'contain'
                 }}
               />
             )}
-            <Box
-              id='intro-result-image'
-              component='img'
-              key={displayImageUrl}
-              src={displayImageUrl}
-              alt={t('tryOn.canvas.result')}
-              onLoad={() => setIsMainImageLoaded(true)}
-              sx={{
-                maxHeight: { xs: '100%', md: '85vh' },
-                maxWidth: { xs: '100%', md: '100%' },
-                width: 'auto',
-                height: 'auto',
-                borderRadius: { xs: 0, md: 2 },
-                objectFit: 'contain',
-                opacity: isMainImageLoaded ? 1 : 0,
-                transition: 'opacity 0.3s ease'
-              }}
-            />
           </Box>
         ) : (
           <Box

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
@@ -19,6 +19,8 @@ import type { SuggestTask, StylingOption } from "../hooks/useSuggestMulti";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { showSuccessToast, showErrorToast } from "@/services/toast.service";
 import { useAuth } from "@/@core/contexts/AuthContext";
+import { useTranslation } from "@/@core/hooks/useTranslation";
+import itemData from "@/../../public/item.json";
 
 const StyledDialog = styled(Dialog)(({ theme }) => ({
   "& .MuiDialog-paper": {
@@ -39,6 +41,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const { user } = useAuth();
+  const { lang, t } = useTranslation();
   
   // Use task's model image URL (from history) or fallback to prop (for live tasks)
   const modelImageUrl = task.modelImageUrl || fallbackModelImageUrl;
@@ -47,6 +50,32 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [outfitName, setOutfitName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  // Create a lookup map for category codes to names
+  const categoryMap = useMemo(() => {
+    const map = new Map<string, { name: string; name_vn: string }>();
+    
+    Object.entries(itemData.category).forEach(([_, items]) => {
+      (items as Array<{ name: string; name_vn: string; category_code: string }>).forEach(item => {
+        map.set(item.category_code.toLowerCase(), {
+          name: item.name,
+          name_vn: item.name_vn
+        });
+      });
+    });
+    
+    return map;
+  }, []);
+
+  // Helper function to get display name for category
+  const getCategoryDisplayName = (categoryCode: string | null | undefined): string => {
+    if (!categoryCode) return "Unknown";
+    
+    const category = categoryMap.get(categoryCode.toLowerCase());
+    if (!category) return categoryCode;
+    
+    return lang === "vi" ? category.name_vn : category.name;
+  };
 
   const handleSelectOption = (index: number) => {
     const option = task.options[index];
@@ -66,7 +95,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
   const handleSaveOutfit = async () => {
     if (isSaving || !selectedOption) return;
     if (!user?.id) {
-      showErrorToast("User not authenticated");
+      showErrorToast(t("outfitSuggest.errors.userNotAuthenticated"));
       return;
     }
 
@@ -74,24 +103,24 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
     try {
       const userId = typeof user.id === "string" ? parseInt(user.id, 10) : user.id;
       if (isNaN(userId)) {
-        showErrorToast("Invalid user ID");
+        showErrorToast(t("outfitSuggest.errors.invalidUserId"));
         return;
       }
 
       await outfitSuggestService.saveOutfitFromSuggestion({
         userId,
-        name: outfitName || "Untitled Outfit",
+        name: outfitName || t("outfitSuggest.labels.untitledOutfit"),
         imagePreview: selectedOption.option.generatedImage || "",
         itemIds: selectedOption.option.selectedItemIds || [],
       });
 
-      showSuccessToast("Outfit saved successfully!");
+      showSuccessToast(t("outfitSuggest.messages.outfitSaved"));
       setOutfitName("");
       setShowSaveModal(false);
       setSelectedOption(null);
     } catch (error) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to save outfit";
+        error instanceof Error ? error.message : t("outfitSuggest.errors.failedToSave");
       showErrorToast(errorMessage);
       console.error("Failed to save outfit:", error);
     } finally {
@@ -141,10 +170,10 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
           </Box>
         </Box>
         <Typography variant="body1" color="text.primary" fontWeight={600} textAlign="center">
-          {task.statusLabel || "Generating looks..."}
+          {task.statusLabel || t("outfitSuggest.status.generatingLooks")}
         </Typography>
         <Typography variant="body2" color="text.secondary" textAlign="center">
-          Please keep this tab open while we prepare your outfits.
+          {t("outfitSuggest.status.keepTabOpen")}
         </Typography>
       </Box>
     );
@@ -195,7 +224,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
               },
             }}
           >
-            Try Again
+            {t("outfitSuggest.buttons.tryAgain")}
           </Button>
         )}
       </Box>
@@ -206,93 +235,108 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
 
   return (
     <Box sx={{ width: "100%", pb: 4, overflow: "visible" }}>
-      {/* Task Header */}
-      <Box 
-        sx={{ 
-          mb: 4, 
-          display: "flex", 
-          alignItems: "center", 
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 2,
-        }}
-      >
-        <Box>
-          <Typography
-            variant="overline"
-            sx={{
-              fontWeight: 800,
-              color: "primary.main",
-              letterSpacing: "0.2em",
-              mb: 0.5,
-              display: "block",
-            }}
-          >
-            Active Session
-          </Typography>
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 800,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            "{task.query}"
-          </Typography>
-        </Box>
-
-        {isGenerating && (
-          <Chip
-            icon={
-              <Box
-                sx={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  bgcolor: "primary.main",
-                  animation: "pulse 1.5s infinite",
-                  "@keyframes pulse": {
-                    "0%, 100%": { opacity: 1, transform: "scale(1)" },
-                    "50%": { opacity: 0.5, transform: "scale(0.8)" },
-                  },
-                }}
-              />
-            }
-            label={task.statusLabel || "Generating..."}
-            sx={{
-              bgcolor: isDark ? "rgba(99, 102, 241, 0.1)" : "primary.lighter",
-              border: "1px solid",
-              borderColor: isDark ? "primary.dark" : "primary.light",
-              fontWeight: 700,
-              fontSize: "0.625rem",
-              letterSpacing: "0.15em",
-              textTransform: "uppercase",
-              px: 1,
-            }}
-          />
-        )}
-      </Box>
-
-      {/* 3-Column Grid */}
+      {/* Styled Container with Background */}
       <Box
         sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            md: "repeat(2, 1fr)",
-            lg: "repeat(3, 1fr)",
-          },
-          gap: { xs: 3, md: 4 },
+          bgcolor: isDark ? "rgba(255, 255, 255, 0.02)" : "rgba(0, 0, 0, 0.02)",
+          borderRadius: 6,
+          p: { xs: 3, md: 5 },
+          border: "1px solid",
+          borderColor: isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)",
+          boxShadow: isDark 
+            ? "0 4px 24px rgba(0, 0, 0, 0.4)" 
+            : "0 4px 24px rgba(0, 0, 0, 0.06)",
         }}
       >
-        {task.options.map((option, index) => (
-          <StylingOptionCard
-            key={option.id}
-            option={option}
-            index={index}
-            onSelect={handleSelectOption}
-          />
-        ))}
+        {/* Task Header */}
+        <Box 
+          sx={{ 
+            mb: 4, 
+            display: "flex", 
+            alignItems: "center", 
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 2,
+          }}
+        >
+          <Box>
+            <Typography
+              variant="overline"
+              sx={{
+                fontWeight: 800,
+                color: "primary.main",
+                letterSpacing: "0.2em",
+                mb: 0.5,
+                display: "block",
+              }}
+            >
+               {t("outfitSuggest.labels.activeSession")}
+            </Typography>
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 800,
+                letterSpacing: "-0.02em",
+              }}
+            >
+              "{task.query}"
+            </Typography>
+          </Box>
+
+          {isGenerating && (
+            <Chip
+              icon={
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    bgcolor: "primary.main",
+                    animation: "pulse 1.5s infinite",
+                    "@keyframes pulse": {
+                      "0%, 100%": { opacity: 1, transform: "scale(1)" },
+                      "50%": { opacity: 0.5, transform: "scale(0.8)" },
+                    },
+                  }}
+                />
+              }
+              label={task.statusLabel || "Generating..."}
+              sx={{
+                bgcolor: isDark ? "rgba(99, 102, 241, 0.15)" : "rgba(99, 102, 241, 0.08)",
+                border: "1px solid",
+                borderColor: isDark ? "rgba(99, 102, 241, 0.3)" : "rgba(99, 102, 241, 0.2)",
+                fontWeight: 700,
+                fontSize: "0.625rem",
+                letterSpacing: "0.15em",
+                textTransform: "uppercase",
+                px: 1,
+                backdropFilter: "blur(8px)",
+              }}
+            />
+          )}
+        </Box>
+
+        {/* 3-Column Grid */}
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "repeat(2, 1fr)",
+              lg: "repeat(3, 1fr)",
+            },
+            gap: { xs: 3, md: 4 },
+          }}
+        >
+          {task.options.map((option, index) => (
+            <StylingOptionCard
+              key={option.id}
+              option={option}
+              index={index}
+              onSelect={handleSelectOption}
+            />
+          ))}
+        </Box>
       </Box>
 
       {/* Detail Modal */}
@@ -308,7 +352,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
             <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>
               <Box>
                 <Typography variant="overline" color="primary" sx={{ fontWeight: 700, letterSpacing: "0.15em" }}>
-                  {selectedOption.option.isFromWardrobe ? "From Your Wardrobe" : "Creative Alternative"}
+                  {selectedOption.option.isFromWardrobe ? t("outfitSuggest.labels.fromWardrobe") : t("outfitSuggest.labels.creativeAlternative")}
                 </Typography>
                 <Typography variant="h5" sx={{ fontWeight: 800 }}>
                   {selectedOption.option.title}
@@ -345,7 +389,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                           color: "text.secondary",
                         }}
                       >
-                        Original Model
+                        {t("outfitSuggest.labels.originalModel")}
                       </Typography>
                     )}
                     <Typography 
@@ -359,7 +403,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                         color: "primary.main",
                       }}
                     >
-                      {selectedOption.option.isFromWardrobe ? "Try-On Result" : "Dream Look"}
+                      {selectedOption.option.isFromWardrobe ? t("outfitSuggest.labels.tryOnResult") : t("outfitSuggest.labels.dreamLook")}
                     </Typography>
                   </Box>
                   
@@ -452,50 +496,71 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                     variant="overline"
                     sx={{ fontWeight: 700, letterSpacing: "0.15em", color: "text.secondary", mb: 2 }}
                   >
-                    Outfit Items ({selectedOption.option.outfitItems.length})
+                    {t("outfitSuggest.labels.outfitItems", { count: selectedOption.option.outfitItems.length })}
                   </Typography>
 
                   <Box sx={{ flex: 1, overflowY: "auto", mb: 3 }}>
-                    {selectedOption.option.outfitItems.map((item) => (
-                      <Box
-                        key={item.id}
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 2,
-                          p: 2,
-                          mb: 1,
-                          borderRadius: 2,
-                          bgcolor: isDark ? "rgba(255,255,255,0.05)" : "grey.50",
-                          border: "1px solid",
-                          borderColor: "divider",
-                        }}
-                      >
-                        {item.imageUrl && (
+                    <Box
+                      sx={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(2, 1fr)",
+                        gap: 2,
+                      }}
+                    >
+                      {selectedOption.option.outfitItems.map((item) => (
+                        <Box
+                          key={item.id}
+                          sx={{
+                            display: "flex",
+                            flexDirection: "column",
+                            p: 2,
+                            borderRadius: 2,
+                            bgcolor: isDark ? "rgba(255,255,255,0.05)" : "grey.50",
+                            border: "1px solid",
+                            borderColor: "divider",
+                          }}
+                        >
                           <Box
                             component="img"
-                            src={item.imageUrl}
+                            src={item.imageUrl || "/placeholder.png"}
                             alt={item.name}
                             sx={{
-                              width: 48,
-                              height: 48,
+                              width: "100%",
+                              aspectRatio: "1",
                               borderRadius: 1.5,
                               objectFit: "cover",
                               border: "1px solid",
                               borderColor: "divider",
+                              mb: 1.5,
                             }}
                           />
-                        )}
-                        <Box sx={{ flex: 1 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          <Typography 
+                            variant="body2" 
+                            sx={{ 
+                              fontWeight: 600,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
                             {item.name}
                           </Typography>
-                          <Typography variant="caption" color="primary.main" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
-                            {item.category}
+                          <Typography 
+                            variant="caption" 
+                            color="primary.main" 
+                            sx={{ 
+                              fontWeight: 600, 
+                              textTransform: "uppercase",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {getCategoryDisplayName(item.category)}
                           </Typography>
                         </Box>
-                      </Box>
-                    ))}
+                      ))}
+                    </Box>
                   </Box>
 
                   {/* Save Button - Only for wardrobe-based outfits */}
@@ -514,7 +579,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                         fontSize: "1rem",
                       }}
                     >
-                      Save to My Outfits
+                      {t("outfitSuggest.buttons.saveToOutfits")}
                     </Button>
                   ) : (
                     <Box sx={{ textAlign: "center", py: 2 }}>
@@ -530,7 +595,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                         }}
                       >
                         <i className="tabler-info-circle" style={{ fontSize: "1rem" }} />
-                        Dream looks can't be saved to your wardrobe as they contain AI-generated items
+                        {t("outfitSuggest.messages.dreamLooksInfo")}
                       </Typography>
                     </Box>
                   )}
@@ -548,16 +613,16 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ fontWeight: 700 }}>Save Outfit</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>{t("outfitSuggest.modals.saveOutfit")}</DialogTitle>
         <Divider />
         <DialogContent sx={{ pt: 3 }}>
           <TextField
             autoFocus
             fullWidth
-            label="Outfit Name"
+            label={t("outfitSuggest.modals.outfitName")}
             value={outfitName}
             onChange={(e) => setOutfitName(e.target.value)}
-            placeholder="Enter a name for this outfit"
+            placeholder={t("outfitSuggest.modals.outfitNamePlaceholder")}
             sx={{ mb: 2 }}
           />
           {selectedOption?.option.generatedImage && (
@@ -586,7 +651,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
         </DialogContent>
         <DialogActions sx={{ p: 2, gap: 1 }}>
           <Button onClick={() => setShowSaveModal(false)} variant="outlined" sx={{ borderRadius: 2 }}>
-            Cancel
+            {t("outfitSuggest.buttons.cancel")}
           </Button>
           <Button
             onClick={handleSaveOutfit}
@@ -594,7 +659,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
             disabled={isSaving}
             sx={{ borderRadius: 2 }}
           >
-            {isSaving ? "Saving..." : "Save"}
+            {isSaving ? t("outfitSuggest.buttons.saving") : t("outfitSuggest.buttons.save")}
           </Button>
         </DialogActions>
       </Dialog>

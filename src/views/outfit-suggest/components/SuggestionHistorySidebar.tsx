@@ -269,7 +269,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
           <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1 } }}>
             <i className="tabler-history" style={{ fontSize: "clamp(1.25rem, 1.5vw, 1.5rem)", color: "var(--mui-palette-primary-main)" }} />
             <Typography variant="h6" fontWeight={700} color="text.primary" sx={{ fontSize: { xs: "0.95rem", sm: "1.1rem", lg: "1rem", xl: "1.25rem" } }}>
-              History
+              {t("outfitSuggest.history.title")}
             </Typography>
           </Box>
           <Box sx={{ display: "flex", gap: 0.5 }}>
@@ -286,7 +286,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                 textTransform: "none",
               }}
             >
-              Clear
+              {t("outfitSuggest.history.clear")}
             </Button>
             {onToggle && (
               <IconButton
@@ -303,7 +303,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
           </Box>
         </Box>
         <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase", letterSpacing: 1, fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" } }}>
-          Outfit Suggestions
+          {t("outfitSuggest.history.subtitle")}
         </Typography>
       </Box>
 
@@ -340,7 +340,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
           >
             <i className="tabler-file-search" style={{ fontSize: "clamp(2rem, 3vw, 3rem)", color: "var(--mui-palette-text-secondary)", opacity: 0.5 }} />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 2, fontSize: { xs: "0.8rem", sm: "0.875rem" } }}>
-              No history yet. Generate your first suggestion to see it here.
+              {t("outfitSuggest.history.noHistory")}
             </Typography>
           </Paper>
         ) : (
@@ -493,10 +493,10 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                 fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" },
               }}
             >
-              Prev
+              {t("outfitSuggest.history.pagination.prev")}
             </Button>
             <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" } }}>
-              Page {currentPage} / {totalPages}
+              {t("outfitSuggest.history.pagination.page")} {currentPage} / {totalPages}
             </Typography>
             <Button
               onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
@@ -511,7 +511,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
                 fontSize: { xs: "0.65rem", sm: "0.7rem", xl: "0.75rem" },
               }}
             >
-              Next
+              {t("outfitSuggest.history.pagination.next")}
             </Button>
           </Box>
         </Box>
@@ -534,10 +534,10 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
         }}
       >
         <DialogTitle sx={{ fontWeight: 700, fontSize: { xs: "1rem", sm: "1.05rem" } }}>
-          Delete suggestion?
+          {t("outfitSuggest.history.dialogs.deleteTitle")}
         </DialogTitle>
         <DialogContent sx={{ color: "text.secondary", fontSize: { xs: "0.9rem", sm: "0.95rem" } }}>
-          This will permanently remove this suggestion from your history.
+          {t("outfitSuggest.history.dialogs.deleteMessage")}
         </DialogContent>
         <DialogActions sx={{ gap: 1.25, px: { xs: 2, sm: 2.5 }, pb: { xs: 1.5, sm: 2 } }}>
           <Button
@@ -546,7 +546,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
             size="small"
             sx={{ borderRadius: 999, px: 2.5 }}
           >
-            Cancel
+            {t("outfitSuggest.buttons.cancel")}
           </Button>
           <Button
             onClick={handleConfirmDelete}
@@ -555,7 +555,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
             size="small"
             sx={{ borderRadius: 999, px: 2.5, fontWeight: 700 }}
           >
-            Delete
+            {t("common.delete")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -573,10 +573,10 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
         }}
       >
         <DialogTitle sx={{ fontWeight: 700, fontSize: { xs: "1rem", sm: "1.05rem" } }}>
-          Clear history?
+          {t("outfitSuggest.history.dialogs.clearTitle")}
         </DialogTitle>
         <DialogContent sx={{ color: "text.secondary", fontSize: { xs: "0.9rem", sm: "0.95rem" } }}>
-          This will remove all saved suggestions.
+          {t("outfitSuggest.history.dialogs.clearMessage")}
         </DialogContent>
         <DialogActions sx={{ gap: 1.25, px: { xs: 2, sm: 2.5 }, pb: { xs: 1.5, sm: 2 } }}>
           <Button
@@ -585,7 +585,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
             size="small"
             sx={{ borderRadius: 999, px: 2.5 }}
           >
-            Cancel
+            {t("outfitSuggest.buttons.cancel")}
           </Button>
           <Button
             onClick={handleConfirmClear}
@@ -594,7 +594,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
             size="small"
             sx={{ borderRadius: 999, px: 2.5, fontWeight: 700 }}
           >
-            Confirm
+            {t("outfitSuggest.history.dialogs.confirm")}
           </Button>
         </DialogActions>
       </Dialog>

@@ -50,7 +50,7 @@ interface EditItemModalProps {
 
 const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUpdate }) => {
   const theme = useTheme()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
   const modalRef = useRef<HTMLDivElement>(null)
 
   // Item data state
@@ -161,16 +161,15 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const handleCategorySelect = (
     categoryName: string,
     subcategory: string,
-    categoryCode: string
+    categoryCode: string,
+    subcategoryVn: string
   ) => {
     setSelectedCategory(categoryName)
     setSelectedSubCategory(subcategory)
     setSelectedCategoryCode(categoryCode)
-    if (itemData) {
-      const vietnameseName = getCategoryVietnameseName(itemData, categoryCode)
-      setItemName(vietnameseName)
-      setSelectedSubCategoryVn(vietnameseName)
-    }
+    const displayName = lang === 'vi' ? subcategoryVn : subcategory
+    setItemName(displayName)
+    setSelectedSubCategoryVn(subcategoryVn)
   }
 
   // Color handlers
@@ -205,6 +204,10 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const removeOccasion = (occasion: string) => {
     setSelectedOccasions((prev) => prev.filter((o) => o !== occasion))
   }
+
+  const getSeasonLabel = (season: string) => t(`tryOn.wardrobe.addItem.seasons.${season}`) || season
+
+  const getOccasionLabel = (occasion: string) => t(`tryOn.wardrobe.addItem.occasions.${occasion}`) || occasion
 
   // Handle update
   const handleUpdate = async () => {
@@ -459,6 +462,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                     <ListItemButton
                       onClick={() => toggleCategoryExpansion(category.name)}
                       sx={{
+                        pl: 3,
                         '&:hover': {
                           bgcolor: theme.palette.action.hover
                         }
@@ -485,11 +489,14 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                               handleCategorySelect(
                                 category.name,
                                 subcategory.name,
-                                subcategory.category_code
+                                subcategory.category_code,
+                                subcategory.name_vn || subcategory.name
                               )
                             }
                             sx={{
-                              pl: 4,
+                              pl: 6,
+                              py: 0.5,
+                              minHeight: '36px',
                               '&:hover': {
                                 bgcolor: theme.palette.action.hover
                               },
@@ -502,17 +509,12 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                             }}
                           >
                             <ListItemText
-                              primary={subcategory.name_vn || subcategory.name}
-                              secondary={subcategory.name}
+                              primary={lang === 'vi' ? (subcategory.name_vn || subcategory.name) : subcategory.name}
                               primaryTypographyProps={{
                                 sx: {
-                                  color: theme.palette.text.primary,
-                                  fontWeight: 500
-                                }
-                              }}
-                              secondaryTypographyProps={{
-                                sx: {
-                                  color: theme.palette.text.secondary
+                                  color: theme.palette.text.secondary,
+                                  fontWeight: 400,
+                                  fontSize: '0.875rem'
                                 }
                               }}
                             />
@@ -633,7 +635,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                   {(selected as string[]).map((color) => (
                     <Chip
                       key={color}
-                      label={getColorDisplayName(itemData, color)}
+                      label={getColorDisplayName(itemData, color, lang)}
                       size="small"
                       onDelete={() => removeColor(color)}
                       deleteIcon={<i className="tabler-x" style={{ fontSize: 16 }} />}
@@ -677,7 +679,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                         borderColor: 'divider'
                       }}
                     />
-                    <span style={{ fontWeight: 500 }}>{getColorDisplayName(itemData, color)}</span>
+                    <span style={{ fontWeight: 500 }}>{getColorDisplayName(itemData, color, lang)}</span>
                   </Box>
                 </MenuItem>
               ))}
@@ -725,7 +727,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                   {(selected as string[]).map((season) => (
                     <Chip
                       key={season}
-                      label={season}
+                      label={getSeasonLabel(season)}
                       size="small"
                       onDelete={() => removeSeason(season)}
                       deleteIcon={<i className="tabler-x" style={{ fontSize: 16 }} />}
@@ -749,7 +751,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                     }
                   }}
                 >
-                  {season}
+                  {getSeasonLabel(season)}
                 </MenuItem>
               ))}
             </Select>
@@ -796,7 +798,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                   {(selected as string[]).map((occasion) => (
                     <Chip
                       key={occasion}
-                      label={occasion}
+                      label={getOccasionLabel(occasion)}
                       size="small"
                       onDelete={() => removeOccasion(occasion)}
                       deleteIcon={<i className="tabler-x" style={{ fontSize: 16 }} />}
@@ -820,7 +822,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
                     }
                   }}
                 >
-                  {occasion}
+                  {getOccasionLabel(occasion)}
                 </MenuItem>
               ))}
             </Select>

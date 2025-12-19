@@ -54,8 +54,8 @@ export default function LandingPage() {
                     </p>
                     <span className='flex flex-col items-center justify-center gap-y-4 w-full mb-10 md:mb-16'>
                       <Link
-                        href={`/login`}
-                        className='flex items-center gap-x-3 px-14 py-6 text-lg font-semibold rounded-full text-center whitespace-nowrap md:text-xl transition-all'
+                        href={`/${lang}/login`}
+                        className='flex items-center gap-x-3 px-14 py-6 text-lg font-semibold rounded-full text-center whitespace-nowrap md:text-xl transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 active:shadow-sm'
                         style={{
                           backgroundColor: 'var(--mui-palette-primary-main)',
                           color: 'white'
@@ -64,8 +64,8 @@ export default function LandingPage() {
                         {t('landing.hero.signIn')}
                       </Link>
                       <Link
-                        href={`/register`}
-                        className='block px-8 py-6 text-lg font-semibold rounded-full border-2 text-center md:text-xl transition-all'
+                        href={`/${lang}/register`}
+                        className='block px-8 py-6 text-lg font-semibold rounded-full border-2 text-center md:text-xl transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 active:shadow-sm'
                         style={{
                           borderColor: 'var(--mui-palette-primary-main)',
                           color: 'var(--mui-palette-primary-main)',
@@ -302,8 +302,8 @@ export default function LandingPage() {
                       ].map(text => (
                         <Link
                           key={text}
-                          href='/login'
-                          className='block text-2xl leading-8 text-center w-fit px-10 py-6 rounded-full md:text-3xl md:leading-9 font-semibold transition-all'
+                          href={`/${lang}/login`}
+                          className='block text-2xl leading-8 text-center w-fit px-10 py-6 rounded-full md:text-3xl md:leading-9 font-semibold transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 active:shadow-sm'
                           style={{
                             backgroundColor: 'var(--mui-palette-primary-main)',
                             color: 'white'

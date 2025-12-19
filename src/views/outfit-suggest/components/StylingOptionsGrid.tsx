@@ -480,7 +480,6 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                   sx={{
                     flex: 1,
                     p: { xs: 3, md: 4 },
-                    borderLeft: { md: 1 },
                     borderTop: { xs: 1, md: 0 },
                     borderColor: "divider",
                     display: "flex",

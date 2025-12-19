@@ -1090,6 +1090,14 @@
           "Resort": "Khu nghỉ dưỡng",
           "Other": "Khác"
         },
+        "seasons": {
+          "Spring": "Mùa xuân",
+          "Summer": "Mùa hè",
+          "Autumn": "Mùa thu",
+          "Winter": "Mùa đông",
+          "All year round": "Quanh năm",
+          "No season": "Không mùa"
+        },
         "photoGuide": {
           "title": "Photo Guide",
           "subtitle": "Follow these tips for best results when capturing garment photos",

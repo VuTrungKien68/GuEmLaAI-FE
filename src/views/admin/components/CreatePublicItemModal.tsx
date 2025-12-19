@@ -40,7 +40,7 @@ interface CreatePublicItemModalProps {
 }
 
 const CreatePublicItemModal: React.FC<CreatePublicItemModalProps> = ({ open, onClose, onSuccess }) => {
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
   const { user } = useAuth()
   const theme = useTheme()
 
@@ -369,7 +369,7 @@ const CreatePublicItemModal: React.FC<CreatePublicItemModalProps> = ({ open, onC
           colorData={colorData}
           seasonData={seasonData}
           getColorHex={(colorName: string) => getColorHex(itemData, colorName)}
-          getColorDisplayName={(colorName: string) => getColorDisplayName(itemData, colorName)}
+          getColorDisplayName={(colorName: string) => getColorDisplayName(itemData, colorName, lang)}
           getCategoryVietnameseName={(categoryCode: string) => getCategoryVietnameseName(itemData, categoryCode)}
           occasionData={occasionData}
         />

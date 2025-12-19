@@ -18,12 +18,14 @@ import InputAdornment from '@mui/material/InputAdornment'
 import Alert from '@mui/material/Alert'
 import Avatar from '@mui/material/Avatar'
 import Collapse from '@mui/material/Collapse'
+import Skeleton from '@mui/material/Skeleton'
 import { useTheme } from '@mui/material/styles'
 import { useAuth } from '@/@core/contexts/AuthContext'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import { userService } from '@/services/user.service'
 import { creditService } from '@/services/credit.service'
 import { outfitSuggestService } from '@/services/outfit-suggest.service'
+import { workshopService } from '@/services/workshop.service'
 import { showErrorToast, showSuccessToast } from '@/services/toast.service'
 import type { UserProfile } from '@/services/user.types'
 
@@ -62,6 +64,9 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
   const [showModelSelectionModal, setShowModelSelectionModal] = useState(false)
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; url: string; fileName: string } | null>(null)
   const [settingDefaultModel, setSettingDefaultModel] = useState(false)
+  const [deleteConfirmDialog, setDeleteConfirmDialog] = useState<{ open: boolean; url: string; fileName: string } | null>(null)
+  const [deletingModel, setDeletingModel] = useState(false)
+  const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set())
 
   // Fetch data
   useEffect(() => {
@@ -351,6 +356,39 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
     }
   }
 
+  // Handle delete model button click
+  const handleDeleteModelClick = (url: string) => {
+    const fileName = extractFileName(url)
+    if (!fileName) {
+      console.error('Failed to extract filename from URL:', url)
+      return
+    }
+    setDeleteConfirmDialog({ open: true, url, fileName })
+  }
+
+  // Handle confirmation of model deletion
+  const handleConfirmDeleteModel = async () => {
+    if (!deleteConfirmDialog) return
+
+    setDeletingModel(true)
+    try {
+      const fileName = deleteConfirmDialog.fileName
+      await workshopService.deleteModelPicture(fileName)
+      
+      showSuccessToast(t('profile.success.modelDeleted') || 'Đã xóa mô hình thành công!')
+      setDeleteConfirmDialog(null)
+      
+      // Refresh model data
+      await fetchModelPicture()
+    } catch (err) {
+      console.error('Failed to delete model:', err)
+      const errorMsg = err instanceof Error ? err.message : 'Không thể xóa mô hình'
+      showErrorToast(errorMsg)
+    } finally {
+      setDeletingModel(false)
+    }
+  }
+
   const bio = profile?.bio || ''
   const height = profile?.height
   const weight = profile?.weight
@@ -590,37 +628,91 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
                   return (
                     <Box
                       key={idx}
-                      onClick={() => !settingDefaultModel && handleModelClick(modelUrl)}
+                      onClick={() => !settingDefaultModel && !deletingModel && handleModelClick(modelUrl)}
                       sx={{
                         position: 'relative',
                         aspectRatio: '9/16',
                         borderRadius: 1,
                         overflow: 'hidden',
-                        cursor: settingDefaultModel ? 'not-allowed' : 'pointer',
+                        cursor: (settingDefaultModel || deletingModel) ? 'not-allowed' : 'pointer',
                         border: '2px solid',
                         borderColor: isDefault ? 'primary.main' : 'divider',
                         transition: 'all 0.2s ease',
-                        opacity: settingDefaultModel ? 0.6 : 1,
-                        '&:hover': settingDefaultModel
+                        opacity: (settingDefaultModel || deletingModel) ? 0.6 : 1,
+                        '&:hover': (settingDefaultModel || deletingModel)
                           ? {}
                           : {
                               borderColor: 'primary.main',
                               transform: 'scale(1.05)',
-                              boxShadow: 3
+                              boxShadow: 3,
+                              '& .delete-icon': {
+                                opacity: 1
+                              }
                             }
                       }}
                     >
+                      {!loadedImages.has(modelUrl) && (
+                        <Skeleton
+                          variant="rectangular"
+                          width="100%"
+                          height="100%"
+                          animation="wave"
+                          sx={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'
+                          }}
+                        />
+                      )}
                       <Box
                         component="img"
                         src={modelUrl}
                         alt={`Model ${idx + 1}`}
+                        onLoad={() => {
+                          setLoadedImages(prev => new Set(prev).add(modelUrl))
+                        }}
                         sx={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
-                          objectPosition: 'center'
+                          objectPosition: 'center',
+                          opacity: loadedImages.has(modelUrl) ? 1 : 0,
+                          transition: 'opacity 0.3s ease'
                         }}
                       />
+
+                      {/* Delete icon - top left */}
+                      <IconButton
+                        className="delete-icon"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          if (!settingDefaultModel && !deletingModel) {
+                            handleDeleteModelClick(modelUrl)
+                          }
+                        }}
+                        disabled={settingDefaultModel || deletingModel}
+                        size="small"
+                        sx={{
+                          position: 'absolute',
+                          top: 4,
+                          left: 4,
+                          opacity: 0,
+                          transition: 'opacity 0.2s ease',
+                          bgcolor: 'rgba(0, 0, 0, 0.6)',
+                          color: 'white',
+                          padding: '4px',
+                          '&:hover': {
+                            bgcolor: 'error.main'
+                          },
+                          '&.Mui-disabled': {
+                            opacity: 0.3,
+                            cursor: 'not-allowed'
+                          }
+                        }}
+                      >
+                        <i className="tabler-trash" style={{ fontSize: 16 }} />
+                      </IconButton>
 
                       {/* Default badge */}
                       {isDefault && (
@@ -674,6 +766,69 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
             disabled={settingDefaultModel}
           >
             {t('profile.cancel') || 'Hủy'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Model Confirmation Dialog */}
+      <Dialog
+        open={deleteConfirmDialog?.open ?? false}
+        onClose={() => !deletingModel && setDeleteConfirmDialog(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700, color: 'error.main' }}>
+          {t('profile.confirmModelDelete') || 'Xác Nhận Xóa Mô Hình'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            {t('profile.confirmModelDeleteText') || 'Bạn có chắc chắn muốn xóa mô hình này không? Hành động này không thể hoàn tác.'}
+          </Typography>
+          {deleteConfirmDialog?.url && (
+            <Box
+              sx={{
+                position: 'relative',
+                width: '100%',
+                maxWidth: 200,
+                aspectRatio: '9/16',
+                mx: 'auto',
+                borderRadius: 2,
+                overflow: 'hidden',
+                border: '2px solid',
+                borderColor: 'error.main'
+              }}
+            >
+              <Box
+                component="img"
+                src={deleteConfirmDialog.url}
+                alt="Model to delete"
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover'
+                }}
+              />
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button
+            onClick={() => setDeleteConfirmDialog(null)}
+            variant="outlined"
+            disabled={deletingModel}
+            sx={{ borderRadius: 2 }}
+          >
+            {t('profile.cancel') || 'Hủy'}
+          </Button>
+          <Button
+            onClick={handleConfirmDeleteModel}
+            variant="contained"
+            color="error"
+            disabled={deletingModel}
+            sx={{ borderRadius: 2 }}
+            startIcon={deletingModel ? <CircularProgress size={16} /> : <i className="tabler-trash" />}
+          >
+            {deletingModel ? (t('profile.deleting') || 'Đang xóa...') : (t('profile.delete') || 'Xóa')}
           </Button>
         </DialogActions>
       </Dialog>

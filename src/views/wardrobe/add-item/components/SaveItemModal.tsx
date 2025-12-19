@@ -18,6 +18,7 @@ import IconButton from '@mui/material/IconButton'
 import CircularProgress from '@mui/material/CircularProgress'
 import Menu from '@mui/material/Menu'
 import MenuList from '@mui/material/MenuList'
+import { useTheme } from '@mui/material/styles'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import { showErrorToast } from '@/services/toast.service'
 
@@ -81,6 +82,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
   getCategoryVietnameseName,
   initialValues
 }) => {
+  const theme = useTheme()
   const { t } = useTranslation()
   const [itemName, setItemName] = useState(initialValues?.itemName || '')
   const [description, setDescription] = useState(initialValues?.description || '')
@@ -235,6 +237,8 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
   }
 
   const getOccasionLabel = (occasion: string) => t(`tryOn.wardrobe.addItem.occasions.${occasion}`) || occasion
+
+  const getSeasonLabel = (season: string) => t(`tryOn.wardrobe.addItem.seasons.${season}`) || season
 
   // Resolve a human-readable name for the currently selected subcategory code
   const getSelectedCategoryName = () => {
@@ -448,10 +452,16 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
                       onDelete={() => removeColor(color)}
                       size='small'
                       sx={{
-                        bgcolor: getColorHex(color) === 'transparent' ? 'grey.300' : getColorHex(color),
-                        color: getColorHex(color) === 'transparent' ? 'text.primary' : 'white',
+                        border: 2,
+                        borderColor: getColorHex(color),
+                        bgcolor: 'transparent',
+                        color: theme.palette.text.primary,
+                        fontWeight: 600,
                         '& .MuiChip-deleteIcon': {
-                          color: getColorHex(color) === 'transparent' ? 'text.primary' : 'white'
+                          color: theme.palette.text.secondary,
+                          '&:hover': {
+                            color: theme.palette.text.primary
+                          }
                         }
                       }}
                     />
@@ -475,9 +485,11 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
                           label={getColorDisplayName(value)}
                           size='small'
                           sx={{
-                            bgcolor: getColorHex(value) === 'transparent' ? 'grey.300' : getColorHex(value),
-
-                            color: getColorHex(value) === 'transparent' ? 'text.primary' : 'white'
+                            border: 2,
+                            borderColor: getColorHex(value),
+                            bgcolor: 'transparent',
+                            color: theme.palette.text.primary,
+                            fontWeight: 600
                           }}
                         />
                       ))}
@@ -529,7 +541,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
                   {selectedSeasons.map(season => (
                     <Chip
                       key={season}
-                      label={season}
+                      label={getSeasonLabel(season)}
                       onDelete={() => removeSeason(season)}
                       size='small'
                       color='success'
@@ -550,7 +562,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
                   renderValue={selected => (
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                       {selected.map(value => (
-                        <Chip key={value} label={value} size='small' color='success' variant='outlined' />
+                        <Chip key={value} label={getSeasonLabel(value)} size='small' color='success' variant='outlined' />
                       ))}
                     </Box>
                   )}
@@ -571,7 +583,7 @@ const SaveItemModal: React.FC<SaveItemModalProps> = ({
                 >
                   {seasonData.map(season => (
                     <MenuItem key={season} value={season}>
-                      {season}
+                      {getSeasonLabel(season)}
                     </MenuItem>
                   ))}
                 </Select>

@@ -12,6 +12,7 @@ import Collapse from '@mui/material/Collapse'
 import Skeleton from '@mui/material/Skeleton'
 import { AnimatePresence, motion } from 'framer-motion'
 import React, { useState, useCallback, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import type { ItemTemplate } from '../types'
 import { POSE_LABEL_KEY_MAP } from '../constants'
@@ -79,7 +80,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   showModelPanel = false,
   onModelPanelChange
 }) => {
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const router = useRouter()
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const [isPoseMenuOpen, setIsPoseMenuOpen] = useState(false)
@@ -591,26 +593,39 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                   sx={{
                     borderTop: '1px solid',
                     borderColor: 'divider',
-                    pt: 1.5
+                    pt: 1.5,
+                    textAlign: 'center'
                   }}
                 >
                   <Typography
                     variant='body2'
                     sx={{
                       fontWeight: 600,
-                      color: 'text.secondary',
-                      textAlign: 'center'
+                      color: 'text.secondary'
                     }}
                   >
                     {t('tryOn.canvas.modelTabs') || 'Model Tabs'}
                   </Typography>
                   <Typography
                     variant='caption'
+                    component='span'
+                    onClick={() => {
+                      console.log('Navigating to profile info view with lang:', lang)
+                      router.push(`/${lang}/profile#profile-info`)
+                    }}
                     sx={{
-                      display: 'block',
+                      display: 'inline-block',
                       color: 'text.disabled',
-                      textAlign: 'center',
-                      mt: 0.5
+                      mt: 0.5,
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      userSelect: 'none',
+                      position: 'relative',
+                      zIndex: 1,
+                      '&:hover': {
+                        color: 'primary.main',
+                        textDecoration: 'underline'
+                      }
                     }}
                   >
                     ({t('tryOn.canvas.collapsible') || 'Collapsible'})

@@ -9,7 +9,8 @@ import CardContent from '@mui/material/CardContent'
 import IconButton from '@mui/material/IconButton'
 import Chip from '@mui/material/Chip'
 import type { WardrobeItem } from '@/types/wardrobe.type'
-import { loadItemData, getCategoryVietnameseName } from '@/utils/itemData'
+import { loadItemData, getCategoryDisplayName } from '@/utils/itemData'
+import { useTranslation } from '@/@core/hooks/useTranslation'
 
 interface ItemCardProps {
   item: WardrobeItem
@@ -26,6 +27,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
   onToggleFavorite,
   getTimeAgo
 }) => {
+  const { lang } = useTranslation()
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
   const [categoryDisplayName, setCategoryDisplayName] = useState<string>(item.categoryName)
@@ -36,9 +38,9 @@ const ItemCard: React.FC<ItemCardProps> = ({
       try {
         const data = await loadItemData()
 
-        const vietnameseName = getCategoryVietnameseName(data, item.categoryName)
+        const displayName = getCategoryDisplayName(data, item.categoryName, lang)
 
-        setCategoryDisplayName(vietnameseName)
+        setCategoryDisplayName(displayName)
       } catch (error) {
         console.error('Failed to load item data:', error)
 
@@ -48,7 +50,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
     }
 
     loadData()
-  }, [item.categoryName])
+  }, [item.categoryName, lang])
 
   useEffect(() => {
     if (item.imageUrl) {

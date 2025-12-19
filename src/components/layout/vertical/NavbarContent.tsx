@@ -29,7 +29,9 @@ const NavbarContent = () => {
         <NavToggle />
         <GlobalNotifications />
       </div>
-      <WeatherWidget />
+      <div className='hidden md:block'>
+        <WeatherWidget />
+      </div>
       <div className='flex items-center gap-2 flex-shrink-0'>
         {isAuthenticated && user?.role === USER_ROLE.USER && <RealtimeHeaderWidgets />}
         

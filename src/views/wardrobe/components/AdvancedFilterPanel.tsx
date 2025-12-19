@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
@@ -21,6 +21,7 @@ import Badge from '@mui/material/Badge'
 import Divider from '@mui/material/Divider'
 import { useTheme } from '@mui/material/styles'
 import { useTranslation } from '@/@core/hooks/useTranslation'
+import { loadItemData, getColorDisplayName } from '@/utils/itemData'
 import type { WardrobeFilters } from '@/types/wardrobe.filter'
 import { FILTER_DEFAULTS, getActiveFilterCount } from '@/types/wardrobe.filter'
 
@@ -38,10 +39,34 @@ const AdvancedFilterPanel: React.FC<AdvancedFilterPanelProps> = ({
   onReset
 }) => {
   const theme = useTheme()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
   const [expandedAccordion, setExpandedAccordion] = useState<string | false>('category')
   const [isExpanded, setIsExpanded] = useState(false)
   const [tempSearch, setTempSearch] = useState(filters.searchQuery || '')
+  const [itemData, setItemData] = useState<any>(null)
+
+  // Load item data for color localization
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const data = await loadItemData()
+        setItemData(data)
+      } catch (error) {
+        console.error('Failed to load item data:', error)
+      }
+    }
+    loadData()
+  }, [])
+
+  // Helper functions for localized labels
+  const getColorLabel = (color: string) => {
+    if (!itemData) return color
+    return getColorDisplayName(itemData, color, lang)
+  }
+
+  const getSeasonLabel = (season: string) => t(`tryOn.wardrobe.addItem.seasons.${season}`) || season
+
+  const getOccasionLabel = (occasion: string) => t(`tryOn.wardrobe.addItem.occasions.${occasion}`) || occasion
 
   const handleCategoryChange = (event: any) => {
     const value = event.target.value
@@ -269,7 +294,7 @@ const AdvancedFilterPanel: React.FC<AdvancedFilterPanelProps> = ({
                 {FILTER_DEFAULTS.COLORS.map((color) => (
                   <Chip
                     key={color}
-                    label={color}
+                    label={getColorLabel(color)}
                     onClick={() => handleColorsChange(color)}
                     onDelete={
                       filters.colors?.includes(color) ? () => handleColorsChange(color) : undefined
@@ -353,7 +378,7 @@ const AdvancedFilterPanel: React.FC<AdvancedFilterPanelProps> = ({
                           size="small"
                         />
                       }
-                      label={season}
+                      label={getSeasonLabel(season)}
                       sx={{ minWidth: '120px' }}
                     />
                   ))}
@@ -383,7 +408,7 @@ const AdvancedFilterPanel: React.FC<AdvancedFilterPanelProps> = ({
                 {FILTER_DEFAULTS.OCCASIONS.map((occasion) => (
                   <Chip
                     key={occasion}
-                    label={occasion}
+                    label={getOccasionLabel(occasion)}
                     onClick={() => handleOccasionsChange(occasion)}
                     onDelete={
                       filters.occasions?.includes(occasion) ? () => handleOccasionsChange(occasion) : undefined

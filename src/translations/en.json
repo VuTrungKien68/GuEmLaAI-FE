@@ -799,7 +799,7 @@
       "previousPose": "Previous pose",
       "nextPose": "Next pose",
       "modelTabs": "Change Default Model ?",
-      "collapsible": "Go to Profle Setting !",
+      "collapsible": "Go to Profile Setting !",
       "changePose": "Change pose"
     },
     "intro": {
@@ -983,7 +983,6 @@
         "createCollection": "An error occurred while creating collection",
         "updateCollection": "An error occurred while updating collection",
         "deleteCollection": "An error occurred while deleting collection",
-        "seasonRequired": "Please select at least one season",
         "noOutfitToSave": "No try-on result to save. Please generate an outfit first.",
         "outfitNameRequired": "Please enter an outfit name",
         "saveOutfitFailed": "Failed to save outfit",
@@ -1091,6 +1090,14 @@
           "Honeymoon": "Honeymoon",
           "Resort": "Resort",
           "Other": "Other"
+        },
+        "seasons": {
+          "Spring": "Spring",
+          "Summer": "Summer",
+          "Autumn": "Autumn",
+          "Winter": "Winter",
+          "All year round": "All year round",
+          "No season": "No season"
         },
         "photoGuide": {
           "title": "Photo Guide",
@@ -1738,6 +1745,9 @@
     }
   },
   "profile": {
+    "confirmModelDelete": "Delete Model ?",
+    "confirmModelDeleteText": "Are you sure you want to delete this model picture? This action cannot be undone.",
+    "delete": "Delete",
     "viewProfile": "View Profile",
     "tabs": {
       "statistics": "Statistics",

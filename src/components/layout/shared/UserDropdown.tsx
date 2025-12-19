@@ -32,6 +32,7 @@ import { useAuth } from '@/@core/contexts/AuthContext'
 import { userService } from '@/services/user.service'
 import { useCountdownToMidnight } from '@/views/try-on/hooks/useCountdownToMidnight'
 import { USER_ROLE } from '@/@core/constants/global.const'
+import WeatherWidget from './WeatherWidget'
 
 // Styled component for badge content
 const BadgeContentSpan = styled('span')({
@@ -52,6 +53,10 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
   const [open, setOpen] = useState(false)
   const [tryOnCount, setTryOnCount] = useState(0)
   const [modelCount, setModelCount] = useState(0)
+  const [itemCount, setItemCount] = useState(0)
+  const [tryOnLimit, setTryOnLimit] = useState(40)
+  const [itemLimit, setItemLimit] = useState(10)
+  const [modelLimit, setModelLimit] = useState(20)
 
   // Refs
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -66,10 +71,17 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
   useEffect(() => {
     const loadCounts = async () => {
       try {
+        // Load counts from model user endpoint
         const data = await userService.getModelUser()
-
         setTryOnCount(data.todayImageGeneratedCount || 0)
         setModelCount(data.todayModelPictureCreatedCount || 0)
+        setItemCount(data.todayItemGeneratedCount || 0)
+        
+        // Load limits from user profile
+        const profileData = await userService.getUserProfileFromBackend()
+        setTryOnLimit(profileData.maxImageGeneratePerDay || 40)
+        setItemLimit(profileData.maxItemGeneratePerDay || 10)
+        setModelLimit(profileData.maxModelCreatePerDay || 20)
       } catch (err) {
         console.error('Failed to load model user counts:', err)
       }
@@ -165,25 +177,36 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
                   {/* Ở vertical layout: chỉ hiển thị trên mobile */}
                   {user?.role === USER_ROLE.USER && (
                     <Box className={`flex ${layout === 'horizontal' ? '' : 'md:hidden'} flex-col gap-1 px-4 py-2`}>
+                      {/* First row: Try-on and Item counts */}
                       <Box display='flex' gap={1} flexWrap='wrap'>
                         <Chip
                           size='small'
                           icon={<i className='tabler-bolt' />}
-                          label={`Try-on ${tryOnCount}/40`}
+                          label={`Try-on ${tryOnCount}/${tryOnLimit}`}
+                          variant='outlined'
+                        />
+                        <Chip
+                          size='small'
+                          icon={<i className='tabler-bolt' />}
+                          label={`Item ${itemCount}/${itemLimit}`}
                           variant='outlined'
                         />
                         <Chip
                           size='small'
                           icon={<i className='tabler-user' />}
-                          label={`Model ${modelCount}/40`}
+                          label={`Model ${modelCount}/${modelLimit}`}
                           variant='outlined'
                         />
+                      </Box>
+                      {/* Second row: Countdown and Weather */}
+                      <Box display='flex' gap={1} flexWrap='wrap'>
                         <Chip
                           size='small'
                           icon={<Clock size={14} />}
                           label={countdown.formattedString}
                           variant='outlined'
                         />
+                        <WeatherWidget />
                       </Box>
                     </Box>
                   )}

@@ -428,9 +428,9 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
           }
 
           const end = performance.now();
-          console.log(
-            `Try-on ${index + 1} (${endpoint}) success after ${((end - start) / 1000).toFixed(2)}s`
-          );
+          // console.log(
+          //   `Try-on ${index + 1} (${endpoint}) success after ${((end - start) / 1000).toFixed(2)}s`
+          // );
 
           // Update individual option as it completes
           setTasks((prev) =>
@@ -463,7 +463,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
 
           return { success: true, index };
         } catch (error: any) {
-          console.error(`Try-on ${index + 1} error:`, error);
+          //console.error(`Try-on ${index + 1} error:`, error);
 
           setTasks((prev) =>
             prev.map((task) =>
@@ -512,7 +512,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
 
       try {
         const successfulOptions = finalOptions.filter((opt) => opt.generatedImage && !opt.error);
-        console.log(`Found ${successfulOptions.length} successful options to save`);
+        //console.log(`Found ${successfulOptions.length} successful options to save`);
         
         if (successfulOptions.length > 0) {
           const optionsPayload: StylingOptionRequest[] = successfulOptions.map((opt) => ({
@@ -523,7 +523,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             generatedImageUrl: extractFileNameFromUrl(opt.generatedImage),
           }));
 
-          console.log("Saving options payload:", optionsPayload);
+          // console.log("Saving options payload:", optionsPayload);
 
           await outfitSuggestService.saveHistory({
             queryText: query,
@@ -533,12 +533,12 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             options: optionsPayload,
           });
 
-          console.log(`Batch saved ${successfulOptions.length} options to history`);
+          // console.log(`Batch saved ${successfulOptions.length} options to history`);
         } else {
-          console.warn("No successful options found to save - finalOptions:", finalOptions);
+          // console.warn("No successful options found to save - finalOptions:", finalOptions);
         }
       } catch (saveError) {
-        console.error("Failed to save history:", saveError);
+        // console.error("Failed to save history:", saveError);
         // Don't fail the whole operation if history save fails
       }
 
@@ -557,7 +557,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
         )
       );
 
-      console.log("Suggestion completed - history batch saved");
+      // console.log("Suggestion completed - history batch saved");
       
       // Call onHistorySaved to reload history from backend
       onHistorySaved?.();
@@ -581,7 +581,7 @@ export function useSuggestMulti(options?: { onHistorySaved?: () => void }) {
             : t
         )
       );
-      console.error("Error:", err);
+      // console.error("Error:", err);
       showErrorToast(err?.message || "An error occurred");
     }
   };

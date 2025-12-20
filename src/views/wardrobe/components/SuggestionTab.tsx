@@ -179,7 +179,7 @@ const SuggestionTab: React.FC<SuggestionTabProps> = ({ userId }) => {
       const outfitDetail = await wardrobeService.getOutfit(outfit.id)
       setSelectedOutfit(outfitDetail)
     } catch (err) {
-      console.error('Failed to fetch outfit details:', err)
+      // console.error('Failed to fetch outfit details:', err)
       // Close modal if fetch fails
       setShowDetailModal(false)
     } finally {

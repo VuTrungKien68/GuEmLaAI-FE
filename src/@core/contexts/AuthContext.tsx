@@ -53,7 +53,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       return updatedUser
     } catch (error) {
-      console.error('Error fetching user profile:', error)
+      //console.error('Error fetching user profile:', error)
 
       // Nếu lỗi, vẫn giữ user hiện tại
       return currentUser
@@ -64,7 +64,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' })
     } catch (error) {
-      console.warn('Logout request failed, clearing local session only.', error)
+      //console.warn('Logout request failed, clearing local session only.', error)
     }
 
     setUserState(null)
@@ -85,7 +85,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         ClientApi.setAccessToken('')
       }
     } catch (error) {
-      console.error('Error loading access token from localStorage:', error)
+      //.error('Error loading access token from localStorage:', error)
       setUserState(null)
       ClientApi.setAccessToken('')
     } finally {
@@ -131,7 +131,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             setUserState(null)
           }
         } catch (profileError) {
-          console.warn('Failed to fetch user profile:', profileError)
+          //console.warn('Failed to fetch user profile:', profileError)
           setUserState(null)
         }
       } finally {
@@ -167,7 +167,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Gọi API Profile để lấy avatar và displayName mới nhất sau khi login
         // Gọi trong background để không block UI
         fetchAndUpdateProfile(userData).catch(error => {
-          console.error('Error updating profile after setUser:', error)
+          //console.error('Error updating profile after setUser:', error)
         })
       }
     } else {

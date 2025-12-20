@@ -214,7 +214,7 @@ async function generateIconsCSS() {
           await runSVGO(svg)
         } catch (err) {
           // Invalid icon
-          console.error(`Error parsing ${name} from ${source.dir}:`, err)
+          //console.error(`Error parsing ${name} from ${source.dir}:`, err)
           iconSet.remove(name)
 
           return
@@ -237,11 +237,11 @@ async function generateIconsCSS() {
   // Save the CSS to a file
   await fs.writeFile(target, cssContent, 'utf8')
 
-  console.log(`Saved CSS to ${target}!`)
+  //console.log(`Saved CSS to ${target}!`)
 }
 
 generateIconsCSS().catch(err => {
-  console.error(err)
+  //console.error(err)
 })
 
 /**

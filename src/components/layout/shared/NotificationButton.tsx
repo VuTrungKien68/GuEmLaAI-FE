@@ -43,7 +43,7 @@ const toWsUrl = (httpUrl?: string | null) => {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${url.origin}/hubs/notifications`
   } catch (error) {
-    console.error('Invalid API URL for SignalR:', error)
+    //console.error('Invalid API URL for SignalR:', error)
     return null
   }
 }
@@ -71,7 +71,7 @@ const NotificationButton = () => {
     if (!isAuthenticated) return
 
     if (!hubUrl) {
-      console.warn('Missing SignalR hub url (NEXT_PUBLIC_API_URL)')
+      //console.warn('Missing SignalR hub url (NEXT_PUBLIC_API_URL)')
       return
     }
 
@@ -123,7 +123,7 @@ const NotificationButton = () => {
         connectionRef.current = connection
         setConnected(true)
       } catch (error) {
-        console.error('SignalR connection error:', error)
+      //  console.error('SignalR connection error:', error)
         showErrorToast('Không thể kết nối realtime, vui lòng thử lại sau.')
         setConnected(false)
       } finally {
@@ -175,7 +175,7 @@ const NotificationButton = () => {
         return merged.slice(0, 50)
       })
     } catch (error) {
-      console.error('Failed to load initial notifications:', error)
+      //console.error('Failed to load initial notifications:', error)
     }
   }, [isAuthenticated])
 
@@ -187,7 +187,7 @@ const NotificationButton = () => {
     try {
       await ClientApi.patch(`/notification/${id}/read`)
     } catch (error) {
-      console.error('Failed to mark read:', error)
+    //  console.error('Failed to mark read:', error)
     } finally {
       setNotifications(prev =>
         remove ? prev.filter(n => n.id !== id) : prev.map(n => (n.id === id ? { ...n, read: true } : n))
@@ -199,7 +199,7 @@ const NotificationButton = () => {
     try {
       await ClientApi.patch('/notification/read-all')
     } catch (error) {
-      console.error('Failed to mark all as read:', error)
+      //console.error('Failed to mark all as read:', error)
     } finally {
       setNotifications(prev => prev.map(n => ({ ...n, read: true })))
     }

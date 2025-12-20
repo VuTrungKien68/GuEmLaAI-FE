@@ -38,10 +38,10 @@ import { ClientApi } from '@/services/client-api.service'
 const response = await ClientApi.get<User[]>('/users/get-all')
 response
   .onSuccess(data => {
-    console.log('Success:', data)
+    //console.log('Success:', data)
   })
   .onError(error => {
-    console.error('Error:', error.message)
+    //console.error('Error:', error.message)
   })
 
 // POST request
@@ -93,7 +93,7 @@ import type { BaseQueryRequest } from '@/types'
 // GET single item
 const result = await Get<User>('/users/get-one/123')
 if (result.success) {
-  console.log('User:', result.data)
+  //console.log('User:', result.data)
 }
 
 // GET với pagination
@@ -205,7 +205,7 @@ const MyForm = () => {
   )
 
   const onSubmit = async (data: any) => {
-    console.log('Form data:', data)
+    //console.log('Form data:', data)
     // Gọi API hoặc xử lý dữ liệu
   }
 
@@ -391,7 +391,7 @@ const MyTable = () => {
         })
       }
     } catch (error) {
-      console.error('Error fetching data:', error)
+    //  console.error('Error fetching data:', error)
     } finally {
       setLoading(false)
     }
@@ -399,13 +399,13 @@ const MyTable = () => {
 
   // Xử lý khi chọn checkbox
   const handleCheckedChange = (checked: any) => {
-    console.log('Checked items:', checked.checkedList)
-    console.log('Check all:', checked.checkAll)
+    //console.log('Checked items:', checked.checkedList)
+    //console.log('Check all:', checked.checkAll)
   }
 
   // Xử lý khi click vào row
   const handleRowClick = (row: ITableItem) => {
-    console.log('Row clicked:', row)
+    //console.log('Row clicked:', row)
   }
 
   // Custom render cho một cột cụ thể
@@ -613,7 +613,7 @@ import { DateRangePicker } from '@/@core/components/date-range-picker'
 
 <DateRangePicker
   onChange={(startDate, endDate) => {
-    console.log('Start:', startDate, 'End:', endDate)
+    // console.log('Start:', startDate, 'End:', endDate)
   }}
 />
 ```
@@ -679,7 +679,7 @@ import { useDebouncedCallback } from '@/@core/hooks/useDebouncedCallBack'
 
 const MyComponent = () => {
   const debouncedSearch = useDebouncedCallback((value: string) => {
-    console.log('Search:', value)
+    // console.log('Search:', value)
   }, 500)
 
   return (

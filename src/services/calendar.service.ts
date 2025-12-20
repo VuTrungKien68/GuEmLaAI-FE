@@ -11,26 +11,26 @@ class CalendarService {
 
         const raw = response.getRaw()
         if (!raw?.data) {
-            console.log('📅 Calendar/my-calendar-days - No data:', raw)
+           //console.log('📅 Calendar/my-calendar-days - No data:', raw)
             return {}
         }
 
         const data = raw.data
-        console.log('📅 Calendar/my-calendar-days - Raw response data:', data)
-        console.log('📅 Calendar/my-calendar-days - calendarJson type:', typeof data.calendarJson)
+        //console.log('📅 Calendar/my-calendar-days - Raw response data:', data)
+       //console.log('📅 Calendar/my-calendar-days - calendarJson type:', typeof data.calendarJson)
         
         // Parse the JSON string if it's a string, otherwise return as is
         const calendarData = typeof data.calendarJson === 'string'
             ? JSON.parse(data.calendarJson)
             : data.calendarJson || {}
 
-        console.log('📅 Calendar/my-calendar-days - Parsed calendarData:', calendarData)
+        //console.log('📅 Calendar/my-calendar-days - Parsed calendarData:', calendarData)
         
         // Log events count per day
         Object.keys(calendarData).forEach((dateKey) => {
             const dayData = calendarData[dateKey]
             if (dayData?.events && dayData.events.length > 0) {
-                console.log(`📅 ${dateKey} - Events count: ${dayData.events.length}`, dayData.events)
+              //  console.log(`📅 ${dateKey} - Events count: ${dayData.events.length}`, dayData.events)
             }
         })
 

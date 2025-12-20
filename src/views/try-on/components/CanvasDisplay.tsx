@@ -101,7 +101,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   useEffect(() => {
     // Only reset if the URL actually changed
     if (displayImageUrl !== currentImageUrl) {
-      console.log('Image URL changed:', { old: currentImageUrl, new: displayImageUrl })
+      // console.log('Image URL changed:', { old: currentImageUrl, new: displayImageUrl })
       setCurrentImageUrl(displayImageUrl)
       setIsMainImageLoaded(false)
       setMainImageError(false)
@@ -610,7 +610,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                     variant='caption'
                     component='span'
                     onClick={() => {
-                      console.log('Navigating to profile info view with lang:', lang)
+                      // console.log('Navigating to profile info view with lang:', lang)
                       router.push(`/${lang}/profile#profile-info`)
                     }}
                     sx={{
@@ -752,13 +752,13 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                 alt={t('tryOn.canvas.result')}
                 onLoad={(e) => {
                   const img = e.target as HTMLImageElement
-                  console.log('Image loaded successfully:', img.src)
+                  // console.log('Image loaded successfully:', img.src)
                   setIsMainImageLoaded(true)
                   setMainImageError(false)
                 }}
                 onError={(e) => {
                   const img = e.target as HTMLImageElement
-                  console.error('Failed to load image:', img.src)
+                  // console.error('Failed to load image:', img.src)
                   setIsMainImageLoaded(false)
                   setMainImageError(true)
                 }}

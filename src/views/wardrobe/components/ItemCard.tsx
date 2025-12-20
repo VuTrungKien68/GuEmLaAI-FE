@@ -42,7 +42,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
 
         setCategoryDisplayName(displayName)
       } catch (error) {
-        console.error('Failed to load item data:', error)
+        // console.error('Failed to load item data:', error)
 
         // Fallback to categoryName if loading fails
         setCategoryDisplayName(item.categoryName)

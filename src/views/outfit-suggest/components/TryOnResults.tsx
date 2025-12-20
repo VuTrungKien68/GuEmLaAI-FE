@@ -90,7 +90,7 @@ function OutfitDetailModal({
       await navigator.clipboard.writeText(JSON.stringify(outfitItems, null, 2));
       alert("Copied outfit image URLs to clipboard!");
     } catch (err) {
-      console.error("Failed to copy:", err);
+      // console.error("Failed to copy:", err);
     }
   };
 
@@ -133,7 +133,7 @@ function OutfitDetailModal({
       const errorMessage =
         error instanceof Error ? error.message : t("outfitSuggest.errors.failedToSave");
       showErrorToast(errorMessage);
-      console.error("Failed to save outfit:", error);
+      // console.error("Failed to save outfit:", error);
     } finally {
       setIsSaving(false);
     }

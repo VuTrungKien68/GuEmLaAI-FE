@@ -102,7 +102,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
         setSeasonData(data.seasons)
         setOccasionData(data.occasions || [])
       } catch (error) {
-        console.error('Failed to load item data:', error)
+        // console.error('Failed to load item data:', error)
         showErrorToast(t('tryOn.wardrobe.addItem.errors.loadDataFailed') || 'Failed to load item data')
       }
     }
@@ -238,7 +238,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
       onUpdate()
       onClose()
     } catch (error) {
-      console.error('Error updating item:', error)
+      // console.error('Error updating item:', error)
       const errorMessage =
         error instanceof Error
           ? error.message
@@ -259,7 +259,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
       onUpdate()
       onClose()
     } catch (error) {
-      console.error('Error deleting item:', error)
+      // console.error('Error deleting item:', error)
       const errorMessage =
         error instanceof Error
           ? error.message

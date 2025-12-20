@@ -51,7 +51,7 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
     loadItemData()
       .then(setItemMetadata)
       .catch(error => {
-        console.error('Failed to load item metadata:', error)
+        // console.error('Failed to load item metadata:', error)
       })
   }, [])
 
@@ -88,7 +88,7 @@ const OutfitDetailModal: React.FC<OutfitDetailModalProps> = ({
       onDeleteSuccess?.(outfit.id)
       onClose()
     } catch (error) {
-      console.error('Error deleting outfit:', error)
+      // console.error('Error deleting outfit:', error)
       showErrorToast(t('tryOn.wardrobe.errors.deleteOutfit') || 'Failed to delete outfit')
     } finally {
       setIsDeleting(false)

@@ -190,7 +190,7 @@ const handleCheckAuth = async <T>(
 
   const refreshData = await refreshResponse.json()
 
-  console.log('🚀 ~ refreshData:', refreshData)
+  //console.log('🚀 ~ refreshData:', refreshData)
 
   if (!refreshResponse.ok || !refreshData.success) {
     return {

@@ -14,7 +14,7 @@ export const loadItemData = async () => {
     itemDataCache = await response.json()
     return itemDataCache
   } catch (error) {
-    console.error('Error loading item.json:', error)
+    //console.error('Error loading item.json:', error)
     throw error
   }
 }

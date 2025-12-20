@@ -42,7 +42,7 @@ const ProfileView: React.FC = () => {
         setLoading(true)
         await fetchUserProfile()
       } catch (err) {
-        console.error('Error fetching profile data:', err)
+        // console.error('Error fetching profile data:', err)
       } finally {
         setLoading(false)
       }
@@ -57,7 +57,7 @@ const ProfileView: React.FC = () => {
 
       setProfile(profileData)
     } catch (err) {
-      console.error('Failed to fetch user profile from backend:', err)
+      // console.error('Failed to fetch user profile from backend:', err)
     }
   }
 

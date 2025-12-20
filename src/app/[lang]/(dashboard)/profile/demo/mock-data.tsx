@@ -235,7 +235,7 @@ const ConfimDialogWithActionDemo = ({ open, setOpen }: { open: boolean; setOpen:
     <ConfirmDialog
       open={open}
       setOpen={setOpen}
-      onConfirm={() => console.log('Confirmed')}
+      onConfirm={() => {}}
       title='Delete user?'
       description='This action cannot be undone.'
       confirmLabel='Yes, delete'
@@ -290,7 +290,7 @@ const SampleDialog = () => {
           }}
           dialog={ConfirmDialog}
           dialogProps={{
-            onConfirm: () => console.log('Confirmed'),
+            onConfirm: () => {},
             confirmationText: 'DELETE',
             title: 'Danger Zone',
             description: 'Please type "DELETE" to proceed.'

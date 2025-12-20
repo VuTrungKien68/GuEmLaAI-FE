@@ -25,7 +25,7 @@ export function useCreditPacks() {
 
       setBalance(data.balance)
     } catch (err) {
-      console.error('Failed to fetch credit balance:', err)
+      //console.error('Failed to fetch credit balance:', err)
     } finally {
       setRefreshing(false)
     }
@@ -37,7 +37,7 @@ export function useCreditPacks() {
 
       setRecentTransactions(transactions)
     } catch (err) {
-      console.error('Failed to fetch transactions:', err)
+      //console.error('Failed to fetch transactions:', err)
     }
   }
 
@@ -72,7 +72,7 @@ export function useCreditPacks() {
           }
         }
       } catch (err) {
-        console.error('Error checking payment status:', err)
+        //console.error('Error checking payment status:', err)
       }
     }, 3000) // Check every 3 seconds
 

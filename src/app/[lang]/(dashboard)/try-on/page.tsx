@@ -1,3 +1,5 @@
+'use client'
+
 // eslint-disable-next-line import/no-unresolved
 import TryOnView from '@/views/try-on/TryOnView'
 

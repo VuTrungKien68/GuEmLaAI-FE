@@ -27,7 +27,7 @@ const toWsUrl = (httpUrl?: string | null) => {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${url.origin}/hubs/notifications`
   } catch (error) {
-    console.error('Invalid API URL for SignalR:', error)
+    //console.error('Invalid API URL for SignalR:', error)
     return null
   }
 }
@@ -123,7 +123,7 @@ const GlobalNotifications: React.FC<GlobalNotificationsProps> = ({ limit = 50 })
           connectionRef.current = connection
         }
       } catch (error) {
-        console.error('SignalR connection error:', error)
+      //  console.error('SignalR connection error:', error)
       }
     }
 

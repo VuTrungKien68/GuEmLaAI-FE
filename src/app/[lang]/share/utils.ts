@@ -14,7 +14,7 @@ export async function getPresignedUrl(filename: string): Promise<string> {
       return data.url || data.presignedUrl || data.src || ''
     }
   } catch (error) {
-    console.error('Failed to get presigned URL:', error)
+    //console.error('Failed to get presigned URL:', error)
   }
 
   return ''

@@ -67,7 +67,7 @@ export const useWebcam = () => {
       setIsStreamActive(true)
       setCameraFacing(facingMode)
     } catch (error: any) {
-      console.error('Error accessing camera:', error)
+      // console.error('Error accessing camera:', error)
       let errorMessage = error.message || 'Unknown error occurred'
 
       // Provide user-friendly error messages

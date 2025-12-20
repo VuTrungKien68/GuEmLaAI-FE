@@ -28,7 +28,7 @@ const WeatherWidget: React.FC = () => {
                 setError(false)
             } catch (err) {
                 setError(true)
-                console.error('Failed to load weather forecast:', err)
+                //console.error('Failed to load weather forecast:', err)
             } finally {
                 setIsLoading(false)
             }

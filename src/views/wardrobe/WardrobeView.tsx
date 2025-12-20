@@ -137,14 +137,14 @@ const WardrobeView: React.FC = () => {
     // Use override filters if provided, otherwise use state filters
     const activeFilters = filtersOverride || itemFilters
 
-    console.log('🌐 [WardrobeView] fetchItems called - Page:', page)
-    console.log('🔍 [WardrobeView] Active filters:', activeFilters)
-    console.log('🔎 [WardrobeView] Search param in filters:', activeFilters.searchQuery)
+    // console.log('🌐 [WardrobeView] fetchItems called - Page:', page)
+    // console.log('🔍 [WardrobeView] Active filters:', activeFilters)
+    // console.log('🔎 [WardrobeView] Search param in filters:', activeFilters.searchQuery)
 
     try {
       const response = await wardrobeService.getUserItems(userId, page, pageSize, activeFilters)
 
-      console.log('✅ [WardrobeView] API response received:', response)
+      // console.log('✅ [WardrobeView] API response received:', response)
 
       if (response && response.data) {
         setItems(response.data)
@@ -158,7 +158,7 @@ const WardrobeView: React.FC = () => {
         setItemsTotalItems(0)
       }
     } catch (err) {
-      console.error('❌ [WardrobeView] Error fetching items:', err)
+      // console.error('❌ [WardrobeView] Error fetching items:', err)
       showErrorToast(t('tryOn.wardrobe.errors.fetchItems'))
       setItems([])
       setItemsPage(1)
@@ -193,7 +193,7 @@ const WardrobeView: React.FC = () => {
         setOutfitsTotalItems(0)
       }
     } catch (err) {
-      console.error('Error fetching outfits:', err)
+      // console.error('Error fetching outfits:', err)
       showErrorToast(t('tryOn.wardrobe.errors.fetchOutfits'))
       setOutfits([])
       setOutfitsPage(1)
@@ -219,7 +219,7 @@ const WardrobeView: React.FC = () => {
         setHistoryBoard(null)
       }
     } catch (err) {
-      console.error('Error fetching boards:', err)
+      // console.error('Error fetching boards:', err)
       showErrorToast(t('tryOn.wardrobe.errors.fetchBoards'))
       setBoards([])
       setHistoryBoard(null)
@@ -249,9 +249,9 @@ const WardrobeView: React.FC = () => {
 
   // Handle apply filters (triggered by submit button or Enter key)
   const handleApplyFilters = (newFilters: WardrobeFilters) => {
-    console.log('🚀 [WardrobeView] handleApplyFilters called')
-    console.log('📋 [WardrobeView] Received filters:', newFilters)
-    console.log('🔎 [WardrobeView] Search value:', newFilters.searchQuery)
+    // console.log('🚀 [WardrobeView] handleApplyFilters called')
+    // console.log('📋 [WardrobeView] Received filters:', newFilters)
+    // console.log('🔎 [WardrobeView] Search value:', newFilters.searchQuery)
 
     setItemFilters(newFilters)
     setItemsPage(1)
@@ -361,15 +361,15 @@ const WardrobeView: React.FC = () => {
   const handleOutfitCardClick = async (outfit: Outfit) => {
     try {
       setOutfitDetailLoading(true)
-      console.log('🔄 Fetching outfit details before opening modal:', outfit.id)
+      // console.log('🔄 Fetching outfit details before opening modal:', outfit.id)
       const detail = await wardrobeService.getOutfit(outfit.id)
-      console.log('✅ Outfit details loaded:', detail)
-      console.log('✅ poseImages in WardrobeView:', detail?.poseImages)
-      console.log('✅ About to set selected outfit with poseImages:', detail?.poseImages)
+      // console.log('✅ Outfit details loaded:', detail)
+      // console.log('✅ poseImages in WardrobeView:', detail?.poseImages)
+      // console.log('✅ About to set selected outfit with poseImages:', detail?.poseImages)
       setSelectedOutfit(detail)
       setShowOutfitModal(true)
     } catch (err) {
-      console.error('Error fetching outfit detail:', err)
+      // console.error('Error fetching outfit detail:', err)
       showErrorToast(t('tryOn.wardrobe.errors.fetchOutfitDetail') || 'Failed to load outfit details')
       // Fallback: show modal with initial data if fetch fails
       setSelectedOutfit(outfit)
@@ -405,7 +405,7 @@ const WardrobeView: React.FC = () => {
       // Refresh items list
       await fetchItems(itemsPage)
     } catch (error) {
-      console.error('Error toggling favorite:', error)
+      // console.error('Error toggling favorite:', error)
       showErrorToast(t('tryOn.wardrobe.errors.toggleFavorite') || 'Failed to toggle favorite')
     }
   }
@@ -426,7 +426,7 @@ const WardrobeView: React.FC = () => {
       // Refresh outfits list
       await fetchOutfits(outfitsPage)
     } catch (error) {
-      console.error('Error toggling outfit favorite:', error)
+      // console.error('Error toggling outfit favorite:', error)
       showErrorToast(t('tryOn.wardrobe.errors.toggleFavorite') || 'Failed to toggle favorite')
     }
   }

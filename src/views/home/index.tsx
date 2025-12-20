@@ -54,14 +54,14 @@ const HomeView: React.FC = () => {
       const cleanUrl = window.location.origin + window.location.pathname
       window.history.replaceState({}, document.title, cleanUrl)
 
-      console.log('✅ Google OAuth - User logged in:', userData.displayName, 'Role:', userData.role)
+      //console.log('✅ Google OAuth - User logged in:', userData.displayName, 'Role:', userData.role)
 
       // Redirect admin users to admin dashboard
       if (userData.role === USER_ROLE.ADMIN) {
-        console.log('✅ Admin user - redirecting to /admin')
+        //console.log('✅ Admin user - redirecting to /admin')
         router.push(`/${lang}/admin`)
       } else {
-        console.log('✅ Regular user - staying on /home')
+        //console.log('✅ Regular user - staying on /home')
       }
     }
   }, [setUser, router, lang])

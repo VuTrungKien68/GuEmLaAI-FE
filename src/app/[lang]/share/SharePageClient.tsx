@@ -30,7 +30,7 @@ export default function SharePageClient({ imageUrl: initialImageUrl }: Props) {
           const presignedUrl = await getPresignedUrl(initialImageUrl)
           setImageUrl(presignedUrl || null)
         } catch (err) {
-          console.error('Failed to resolve presigned url client-side:', err)
+          //console.error('Failed to resolve presigned url client-side:', err)
           setImageUrl(null)
         } finally {
           setLoading(false)

@@ -62,14 +62,14 @@ const StartScreen: React.FC<StartScreenProps> = ({
     // Calculate approximate base64 size (base64 is ~33% larger than binary)
     const base64Size = (imageDataUrl.length * 3) / 4 / (1024 * 1024) // Size in MB
     
-    console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
+    // console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
 
     if (base64Size <= maxSizeMB) {
-      console.log('✅ Image size is acceptable, no compression needed')
+      // console.log('✅ Image size is acceptable, no compression needed')
       return imageDataUrl
     }
 
-    console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
+    // console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
 
     return new Promise((resolve, reject) => {
       const img = new Image()
@@ -105,7 +105,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
         }
 
         const finalSize = (compressed.length * 3) / 4 / (1024 * 1024)
-        console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
+        // console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
 
         resolve(compressed)
       }
@@ -160,7 +160,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
         try {
           dataUrl = await compressImageIfNeeded(dataUrl, 4) // 4MB limit for API payload
         } catch (error) {
-          console.error('Image compression failed:', error)
+          // console.error('Image compression failed:', error)
           setError(t('tryOn.startScreen.readError') || 'Failed to process image. Please try a different image.')
           setIsGenerating(false)
           return

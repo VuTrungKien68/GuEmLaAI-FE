@@ -74,7 +74,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       try {
         await Promise.all([fetchUserProfile(), fetchCreditBalance(), fetchModelPicture()])
       } catch (err) {
-        console.error('Error fetching profile data:', err)
+        // console.error('Error fetching profile data:', err)
       }
     }
 
@@ -100,7 +100,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       const profileData = await userService.getUserProfileFromBackend()
       setProfile(profileData)
     } catch (err) {
-      console.error('Failed to fetch user profile from backend:', err)
+      // console.error('Failed to fetch user profile from backend:', err)
     }
   }
 
@@ -110,7 +110,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       const data = await creditService.getCreditBalance()
       setCreditBalance(data.balance || 0)
     } catch (err) {
-      console.error('Failed to fetch credit balance:', err)
+      // console.error('Failed to fetch credit balance:', err)
     } finally {
       setLoadingCredits(false)
     }
@@ -122,23 +122,23 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       // Get model picture URLs first
       const modelData = await userService.getModelUser()
       const urlsArray = modelData?.modelPictureUrls || []
-      console.log('[DEBUG] Model URLs fetched:', urlsArray)
+      // console.log('[DEBUG] Model URLs fetched:', urlsArray)
       setModelPictureUrls(urlsArray)
 
       // Then get default model picture filename
       try {
         const defaultModelResponse = await userService.getDefaultModelPicture()
-        console.log('[DEBUG] Full API response:', defaultModelResponse)
-        console.log('[DEBUG] Response keys:', Object.keys(defaultModelResponse || {}))
+        // console.log('[DEBUG] Full API response:', defaultModelResponse)
+        // console.log('[DEBUG] Response keys:', Object.keys(defaultModelResponse || {}))
         
         if (defaultModelResponse && defaultModelResponse.modelPicture) {
-          console.log('[DEBUG] modelPicture:', defaultModelResponse.modelPicture)
-          console.log('[DEBUG] modelPictureUrl:', defaultModelResponse.modelPictureUrl)
-          console.log('[DEBUG] modelPicture type:', typeof defaultModelResponse.modelPicture)
+          // console.log('[DEBUG] modelPicture:', defaultModelResponse.modelPicture)
+          // console.log('[DEBUG] modelPictureUrl:', defaultModelResponse.modelPictureUrl)
+          // console.log('[DEBUG] modelPicture type:', typeof defaultModelResponse.modelPicture)
           
           // The API returns modelPictureUrl directly - use it!
           if (defaultModelResponse.modelPictureUrl) {
-            console.log('[DEBUG] Using modelPictureUrl directly from API')
+            // console.log('[DEBUG] Using modelPictureUrl directly from API')
             setDefaultModelPictureUrl(defaultModelResponse.modelPictureUrl)
           } else {
             // Fallback: If modelPicture is a string, use it as filename
@@ -146,25 +146,25 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
               ? defaultModelResponse.modelPicture 
               : null
             
-            console.log('[DEBUG] Final extracted default filename:', fileName)
+            // console.log('[DEBUG] Final extracted default filename:', fileName)
             
             if (fileName && urlsArray.length > 0) {
               const matchingUrl = urlsArray.find(url => url.includes(fileName))
-              console.log('[DEBUG] Matching URL:', matchingUrl)
+              // console.log('[DEBUG] Matching URL:', matchingUrl)
             }
             
             setDefaultModelPictureUrl(fileName)
           }
         } else {
-          console.log('[DEBUG] modelPicture is null or undefined - user may not have set a default model yet')
+          // console.log('[DEBUG] modelPicture is null or undefined - user may not have set a default model yet')
           setDefaultModelPictureUrl(null)
         }
       } catch (apiErr) {
-        console.error('[DEBUG] Error calling getDefaultModelPicture API:', apiErr)
+        // console.error('[DEBUG] Error calling getDefaultModelPicture API:', apiErr)
         setDefaultModelPictureUrl(null)
       }
     } catch (err) {
-      console.error('[DEBUG] Failed to fetch model picture:', err)
+      // console.error('[DEBUG] Failed to fetch model picture:', err)
     } finally {
       setLoadingModelPicture(false)
     }
@@ -256,7 +256,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
             onProfileUpdate()
           }
         } catch (err) {
-          console.error('Failed to reload profile:', err)
+          // console.error('Failed to reload profile:', err)
           // Still clear preview even if reload fails
           setProfileImageFile(null)
           setEditProfileImage(null)
@@ -267,7 +267,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       setShowEditModal(false)
       showSuccessToast(t('profile.success.update'))
     } catch (err) {
-      console.error('Failed to save profile:', err)
+      // console.error('Failed to save profile:', err)
       
       let errorMessage = t('profile.errors.updateFailed')
       
@@ -323,7 +323,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
   const handleModelClick = (url: string) => {
     const fileName = extractFileName(url)
     if (!fileName) {
-      console.error('Failed to extract filename from URL:', url)
+      // console.error('Failed to extract filename from URL:', url)
       return
     }
     setConfirmDialog({ open: true, url, fileName })
@@ -348,7 +348,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       // Refresh model data
       await fetchModelPicture()
     } catch (err) {
-      console.error('Failed to set default model:', err)
+      // console.error('Failed to set default model:', err)
       const errorMsg = err instanceof Error ? err.message : 'Không thể cập nhật mô hình mặc định'
       showErrorToast(errorMsg)
     } finally {
@@ -360,7 +360,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
   const handleDeleteModelClick = (url: string) => {
     const fileName = extractFileName(url)
     if (!fileName) {
-      console.error('Failed to extract filename from URL:', url)
+      // console.error('Failed to extract filename from URL:', url)
       return
     }
     setDeleteConfirmDialog({ open: true, url, fileName })
@@ -381,7 +381,7 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
       // Refresh model data
       await fetchModelPicture()
     } catch (err) {
-      console.error('Failed to delete model:', err)
+      // console.error('Failed to delete model:', err)
       const errorMsg = err instanceof Error ? err.message : 'Không thể xóa mô hình'
       showErrorToast(errorMsg)
     } finally {
@@ -395,22 +395,22 @@ const ProfileInfoView: React.FC<ProfileInfoViewProps> = ({ displayName, profileI
 
   // The presigned URL is already complete from the API
   const displayModelPictureUrl = React.useMemo(() => {
-    console.log('[DEBUG useMemo] defaultModelPictureUrl:', defaultModelPictureUrl)
+    // console.log('[DEBUG useMemo] defaultModelPictureUrl:', defaultModelPictureUrl)
     
     // If defaultModelPictureUrl is already a complete URL (starts with http), use it directly
     if (defaultModelPictureUrl && defaultModelPictureUrl.startsWith('http')) {
-      console.log('[DEBUG useMemo] Using URL directly from API')
+      // console.log('[DEBUG useMemo] Using URL directly from API')
       return defaultModelPictureUrl
     }
     
     // Otherwise, search for matching URL by filename
     if (!defaultModelPictureUrl || !modelPictureUrls || modelPictureUrls.length === 0) {
-      console.log('[DEBUG useMemo] Early return - missing data')
+      // console.log('[DEBUG useMemo] Early return - missing data')
       return null
     }
     
     const matchedUrl = modelPictureUrls.find(url => url.includes(defaultModelPictureUrl))
-    console.log('[DEBUG useMemo] Matched URL:', matchedUrl)
+    // console.log('[DEBUG useMemo] Matched URL:', matchedUrl)
     return matchedUrl || null
   }, [defaultModelPictureUrl, modelPictureUrls])
 

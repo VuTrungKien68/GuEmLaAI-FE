@@ -37,7 +37,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, paymentResul
       setCopiedField(field)
       setTimeout(() => setCopiedField(null), 2000)
     } catch (err) {
-      console.error('Failed to copy:', err)
+      //console.error('Failed to copy:', err)
     }
   }
 

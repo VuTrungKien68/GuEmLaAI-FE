@@ -99,7 +99,7 @@ const BoardDetailView: React.FC = () => {
           })
         }
       } catch (err) {
-        console.error('Error fetching board data:', err)
+        // console.error('Error fetching board data:', err)
         setError(err instanceof Error ? err.message : 'Failed to load board')
       } finally {
         setLoading(false)
@@ -117,7 +117,7 @@ const BoardDetailView: React.FC = () => {
   }
 
   const handleImageError = (imageId: number) => {
-    console.error('Image failed to load:', imageId)
+    // console.error('Image failed to load:', imageId)
     setImageLoadingStates((prev) => ({
       ...prev,
       [imageId]: false
@@ -149,7 +149,7 @@ const BoardDetailView: React.FC = () => {
       setDeleteConfirmOpen(false)
       setImageToDelete(null)
     } catch (err) {
-      console.error('Error deleting image:', err)
+      // console.error('Error deleting image:', err)
       showErrorToast(err instanceof Error ? err.message : 'Failed to delete image')
     } finally {
       setDeleting(false)

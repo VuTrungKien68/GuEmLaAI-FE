@@ -37,12 +37,12 @@ class WorkshopService {
    * Gemini Try-On API - Multi image try-on
    */
   async geminiTryOn(data: GeminiTryOnRequest, endpoint: string = '/Workshop/multiTryOn'): Promise<TryOnResponse> {
-    console.log('🎬 WorkshopService.geminiTryOn called with:')
-    console.log('  Endpoint:', endpoint)
-    console.log('  Data:', JSON.stringify(data, null, 2))
-    console.log('  Images:', data.Images)
-    console.log('  OutfitStackItems:', data.OutfitStackItems)
-    console.log('  clothingItemIds:', (data as any).clothingItemIds)
+    // console.log('🎬 WorkshopService.geminiTryOn called with:')
+    // console.log('  Endpoint:', endpoint)
+    // console.log('  Data:', JSON.stringify(data, null, 2))
+    // console.log('  Images:', data.Images)
+    // console.log('  OutfitStackItems:', data.OutfitStackItems)
+    // console.log('  clothingItemIds:', (data as any).clothingItemIds)
     const response = await ClientApi.post<TryOnResponse>(endpoint, data)
     const raw = response.getRaw()
     
@@ -73,7 +73,7 @@ class WorkshopService {
     const response = await ClientApi.post<GeminiImageResponse>('/Workshop/backgroundGeminiImageGenerate', data, {}, false)
     const raw = response.getRaw()
     
-    console.log('🎨 generateModelEnhancement response:', { success: raw.success, message: raw.message, statusCode: raw.statusCode })
+    //console.log('🎨 generateModelEnhancement response:', { success: raw.success, message: raw.message, statusCode: raw.statusCode })
     
     // Handle error response (BadRequest or other errors)
     if (!raw.success) {
@@ -90,7 +90,7 @@ class WorkshopService {
         }
       }
       
-      console.log('🎨 generateModelEnhancement error extracted:', errorMessage)
+      //console.log('🎨 generateModelEnhancement error extracted:', errorMessage)
       throw new Error(errorMessage)
     }
     

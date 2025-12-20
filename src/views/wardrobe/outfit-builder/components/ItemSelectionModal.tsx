@@ -65,7 +65,7 @@ const ItemSelectionModal: React.FC<ItemSelectionModalProps> = ({
         setItems(response.data)
       }
     } catch (error) {
-      console.error('Error fetching items:', error)
+      // console.error('Error fetching items:', error)
       showErrorToast('Failed to load items')
       setItems([])
     } finally {
@@ -91,7 +91,7 @@ const ItemSelectionModal: React.FC<ItemSelectionModalProps> = ({
       // Close modal immediately after successful selection
       onClose()
     } catch (error) {
-      console.error('Error selecting item:', error)
+      // console.error('Error selecting item:', error)
       setSelectingItemId(null)
     }
   }

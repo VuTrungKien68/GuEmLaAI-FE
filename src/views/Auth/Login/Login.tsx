@@ -173,7 +173,7 @@ const LoginV1 = () => {
               const expirationDate = new Date(decoded.exp * 1000)
 
               // Optional: log token expiration for debugging
-              // console.log('✅ Token will expire at:', expirationDate.toLocaleString())
+              //console.log('✅ Token will expire at:', expirationDate.toLocaleString())
             }
           }
         } catch (error) {

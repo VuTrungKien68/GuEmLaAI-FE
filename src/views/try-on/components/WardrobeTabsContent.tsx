@@ -127,7 +127,7 @@ export default function WardrobeTabsContent({
         setItems([])
       }
     } catch (err) {
-      console.error('Error fetching items:', err)
+      // console.error('Error fetching items:', err)
       setItems([])
     } finally {
       setLoading(false)
@@ -148,7 +148,7 @@ export default function WardrobeTabsContent({
         setOutfits([])
       }
     } catch (err) {
-      console.error('Error fetching outfits:', err)
+      // console.error('Error fetching outfits:', err)
       setOutfits([])
     }
   }
@@ -170,7 +170,7 @@ export default function WardrobeTabsContent({
       // Apply search filter and pagination
       applyPublicOutfitsFilter(outfits, '')
     } catch (err) {
-      console.error('Error fetching public outfits:', err)
+      // console.error('Error fetching public outfits:', err)
       setAllPublicOutfits([])
       setPublicOutfits([])
     }
@@ -358,7 +358,18 @@ export default function WardrobeTabsContent({
                 {filteredItems.length > 0 ? (
                   <>
                     <Box id='intro-wardrobe-items' sx={{ flex: 1, overflow: 'auto', minHeight: 200 }}>
-                      <Stack spacing={1.5}>
+                      <Box
+                        sx={{
+                          display: 'grid',
+                          gridTemplateColumns: {
+                            xs: '1fr',
+                            sm: 'repeat(2, 1fr)',
+                            md: 'repeat(2, 1fr)'
+                          },
+                          gap: 2,
+                          p: 1
+                        }}
+                      >
                         {filteredItems.map(item => {
                           const isSelected = selectedItems.some(s => s.id === item.id)
 
@@ -372,19 +383,19 @@ export default function WardrobeTabsContent({
                               }}
                               sx={{
                                 display: 'flex',
-                                gap: 2,
-                                alignItems: 'center',
+                                flexDirection: 'column',
                                 cursor: isLoading ? 'not-allowed' : 'pointer',
-                                border: '1px solid',
+                                border: '2px solid',
                                 borderColor: isSelected ? 'primary.main' : 'divider',
                                 bgcolor: isSelected ? 'primary.lighterOpacity' : 'background.paper',
                                 borderRadius: 2,
-                                p: 1.5,
+                                overflow: 'hidden',
                                 opacity: isLoading ? 0.6 : 1,
                                 pointerEvents: isLoading ? 'none' : 'auto',
                                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                boxShadow: isSelected ? 4 : 2,
                                 '&:hover': {
-                                  boxShadow: isLoading ? 'none' : 6,
+                                  boxShadow: isLoading ? 2 : 6,
                                   borderColor: isLoading ? 'divider' : 'primary.main',
                                   transform: isLoading ? 'translateY(0)' : 'translateY(-2px)'
                                 }
@@ -394,17 +405,43 @@ export default function WardrobeTabsContent({
                                 component='img'
                                 src={item.imageUrl || item.imagePreview}
                                 alt={item.categoryName}
-                                sx={{ width: 72, height: 72, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0 }}
+                                sx={{
+                                  width: '100%',
+                                  aspectRatio: '1',
+                                  objectFit: 'cover',
+                                  bgcolor: 'background.default'
+                                }}
                               />
-                              <Box sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography variant='subtitle2' noWrap>
+                              <Box sx={{ p: 1.5 }}>
+                                <Typography
+                                  variant='subtitle2'
+                                  fontWeight={600}
+                                  noWrap
+                                  sx={{
+                                    color: 'text.primary'
+                                  }}
+                                >
                                   {item.comment || item.categoryName || `Item #${item.id}`}
                                 </Typography>
+                                {item.categoryName && (
+                                  <Typography
+                                    variant='caption'
+                                    color='text.secondary'
+                                    sx={{
+                                      display: 'block',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    {item.categoryName}
+                                  </Typography>
+                                )}
                               </Box>
                             </Box>
                           )
                         })}
-                      </Stack>
+                      </Box>
                     </Box>
                   </>
                 ) : (

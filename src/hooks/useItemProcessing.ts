@@ -37,14 +37,14 @@ export const useItemProcessing = (t?: (key: string) => string): ItemProcessingHo
   const compressImageIfNeeded = async (imageDataUrl: string, maxSizeMB: number = 4): Promise<string> => {
     const base64Size = (imageDataUrl.length * 3) / 4 / (1024 * 1024)
 
-    console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
+    //console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
 
     if (base64Size <= maxSizeMB) {
-      console.log('✅ Image size is acceptable, no compression needed')
+      //console.log('✅ Image size is acceptable, no compression needed')
       return imageDataUrl
     }
 
-    console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
+    //console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
 
     return new Promise((resolve, reject) => {
       const img = new Image()
@@ -77,7 +77,7 @@ export const useItemProcessing = (t?: (key: string) => string): ItemProcessingHo
         }
 
         const finalSize = (compressed.length * 3) / 4 / (1024 * 1024)
-        console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
+        //console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
 
         resolve(compressed)
       }
@@ -109,7 +109,7 @@ export const useItemProcessing = (t?: (key: string) => string): ItemProcessingHo
       try {
         imageUrl = await compressImageIfNeeded(imageUrl, 4)
       } catch (error) {
-        console.error('Image compression failed:', error)
+        //console.error('Image compression failed:', error)
         showErrorToast('Failed to process image. Please try a different image.')
         return
       }
@@ -158,11 +158,11 @@ export const useItemProcessing = (t?: (key: string) => string): ItemProcessingHo
       try {
         imageBase64 = await compressImageIfNeeded(imageBase64, 4)
       } catch (error) {
-        console.error('Failed to compress image:', error)
+        //console.error('Failed to compress image:', error)
         throw new Error('Image is too large to process. Please use a smaller image.')
       }
 
-      console.log('🤖 Sending AI garment segmentation request...')
+      //console.log('🤖 Sending AI garment segmentation request...')
 
       const result = await wardrobeService.generateCleanGarment(imageBase64, itemData)
 
@@ -173,7 +173,7 @@ export const useItemProcessing = (t?: (key: string) => string): ItemProcessingHo
         setSegmentedOutput(capturedImage)
       }
     } catch (error) {
-      console.error('Error in AI segmentation:', error)
+     console.error('Error in AI segmentation:', error)
       const errorMessage = error instanceof Error ? error.message : t('tryOn.wardrobe.addItem.errors.aiProcessingFailed') || 'AI processing failed'
       setAiError(errorMessage)
       showErrorToast(errorMessage)
@@ -219,7 +219,7 @@ export const useItemProcessing = (t?: (key: string) => string): ItemProcessingHo
         showErrorToast(t('tryOn.wardrobe.addItem.success.backgroundRemoved') || 'Background removed successfully!')
       }
     } catch (err) {
-      console.error('Error removing background:', err)
+      //console.error('Error removing background:', err)
       const errorMessage = err instanceof Error ? err.message : t('tryOn.wardrobe.addItem.errors.aiProcessingFailed') || 'AI processing failed'
       setAiError(errorMessage)
       showErrorToast(errorMessage)

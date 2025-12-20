@@ -252,6 +252,7 @@ export const SuggestionHistorySidebar: React.FC<SuggestionHistorySidebarProps> =
         display: "flex",
         flexDirection: "column",
         width: "100%",
+        mt: { xs: 6, md: 7 },
       }}
     >
       {/* Header */}

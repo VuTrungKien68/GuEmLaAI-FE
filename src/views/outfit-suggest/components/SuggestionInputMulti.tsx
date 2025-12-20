@@ -8,6 +8,7 @@ import type { SuggestTask } from "../hooks/useSuggestMulti";
 import { outfitSuggestService } from "@/services/outfit-suggest.service";
 import { showErrorToast } from "@/services/toast.service";
 import { useTranslation } from "@/@core/hooks/useTranslation";
+import type { ModelUserResponse } from "@/services/user.types";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
@@ -35,6 +36,8 @@ interface SuggestionInputMultiProps {
   isLoadingModels?: boolean;
   onModelSelect?: (url: string) => void;
   defaultModelName?: string | null;
+  modelUserData?: ModelUserResponse | null;
+  userProfile?: { maxImageGeneratePerDay?: number } | null;
 }
 
 const GradientPaper = styled(Paper)(({ theme }) => ({
@@ -55,11 +58,12 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const handleSend = props.handleSend ?? hook.handleSend;
   const handleRegenerate = props.handleRegenerate ?? hook.handleRegenerate;
   const clearTasks = props.clearTasks ?? hook.clearTasks;
-  const { onToggleHistory, isHistoryOpen, modelUrls = [], isLoadingModels = false, onModelSelect, defaultModelName, modelImageUrl } = props;
+  const { onToggleHistory, isHistoryOpen, modelUrls = [], isLoadingModels = false, onModelSelect, defaultModelName, modelImageUrl, modelUserData, userProfile } = props;
   const [input, setInput] = React.useState("");
   const [isModelPanelOpen, setIsModelPanelOpen] = React.useState(false);
   const [confirmDialog, setConfirmDialog] = React.useState<{ open: boolean; url: string; fileName: string } | null>(null);
   const [isCheckingRequirement, setIsCheckingRequirement] = React.useState(false);
+  const [modelPanelHoverTimeout, setModelPanelHoverTimeout] = React.useState<NodeJS.Timeout | null>(null);
   const isSubmitting = tasks.some((t) => t.isLoading) || isCheckingRequirement;
   const hasTasks = tasks.length > 0;
   const theme = useTheme();
@@ -74,7 +78,10 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   ];
 
   React.useEffect(() => {
-  }, [modelUrls, isLoadingModels]);
+    return () => {
+      if (modelPanelHoverTimeout) clearTimeout(modelPanelHoverTimeout);
+    };
+  }, [modelUrls, isLoadingModels, modelPanelHoverTimeout]);
 
   const extractFileName = (url: string): string | null => {
     // Extract filename from presigned URL using regex
@@ -86,7 +93,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const handleModelClick = (url: string) => {
     const fileName = extractFileName(url);
     if (!fileName) {
-      console.error("Failed to extract filename from URL:", url);
+      // console.error("Failed to extract filename from URL:", url);
       return;
     }
     setConfirmDialog({ open: true, url, fileName });
@@ -99,7 +106,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
       await onModelSelect?.(confirmDialog.url);
       setConfirmDialog(null);
     } catch (err) {
-      console.error("Failed to set default model:", err);
+      // console.error("Failed to set default model:", err);
     }
   };
 
@@ -124,6 +131,18 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
         }
       }
 
+      // Check try-on limit first (use actual user's max limit from profile)
+      const used = modelUserData?.todayImageGeneratedCount || 0;
+      const maxLimit = userProfile?.maxImageGeneratePerDay || 40;
+      
+      if (used >= maxLimit) {
+        showErrorToast(
+          t("outfitSuggest.errors.tryOnLimitReached") || 
+          `Daily try-on limit reached (${maxLimit}/${maxLimit}). Try again tomorrow!`
+        );
+        return;
+      }
+
       // Check item requirement before sending suggestion
       setIsCheckingRequirement(true);
       try {
@@ -143,7 +162,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : t("outfitSuggest.errors.failedCheckRequirement");
         showErrorToast(errorMessage);
-        console.error("Error checking item requirement:", error);
+        // console.error("Error checking item requirement:", error);
       } finally {
         setIsCheckingRequirement(false);
       }
@@ -198,6 +217,22 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
           <Box sx={{ display: "flex", gap: 1 }}>
             <IconButton
               onClick={() => setIsModelPanelOpen(!isModelPanelOpen)}
+              onMouseEnter={() => {
+                // Only auto-open on hover for desktop (min-width: 1024px)
+                if (window.innerWidth >= 1024) {
+                  if (modelPanelHoverTimeout) clearTimeout(modelPanelHoverTimeout);
+                  setIsModelPanelOpen(true);
+                }
+              }}
+              onMouseLeave={() => {
+                // Auto-close after delay when leaving button (desktop only)
+                if (window.innerWidth >= 1024 && isModelPanelOpen) {
+                  const timeout = setTimeout(() => {
+                    setIsModelPanelOpen(false);
+                  }, 300); // 300ms delay before closing
+                  setModelPanelHoverTimeout(timeout);
+                }
+              }}
               sx={{
                 bgcolor: "background.paper",
                 border: "2px solid",
@@ -241,6 +276,21 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
           <Collapse in={isModelPanelOpen} timeout={300}>
             <Paper
               elevation={4}
+              onMouseEnter={() => {
+                // Keep panel open when hovering over it (desktop only)
+                if (window.innerWidth >= 1024) {
+                  if (modelPanelHoverTimeout) clearTimeout(modelPanelHoverTimeout);
+                }
+              }}
+              onMouseLeave={() => {
+                // Auto-close after delay when leaving panel (desktop only)
+                if (window.innerWidth >= 1024) {
+                  const timeout = setTimeout(() => {
+                    setIsModelPanelOpen(false);
+                  }, 300); // 300ms delay before closing
+                  setModelPanelHoverTimeout(timeout);
+                }
+              }}
               sx={{
                 p: 2,
                 width: 280,
@@ -364,7 +414,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
       >
         {/* New Chat Button */}
         {hasTasks && clearTasks && (
-          <Box sx={{ position: "absolute", left: 0, top: 0 }}>
+          <Box sx={{ position: "absolute", left: 0, top: 0, mt: { xs: 2, md: 3 } }}>
             <Button
               onClick={clearTasks}
               variant="outlined"
@@ -622,9 +672,9 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
               />
             </Box>
           )}
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center" }}>
+          {/* <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center" }}>
             File: {confirmDialog?.fileName}
-          </Typography>
+          </Typography> */}
         </DialogContent>
         <DialogActions sx={{ p: 2, gap: 1 }}>
           <Button

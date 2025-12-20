@@ -407,7 +407,7 @@ const OutfitBuilderView: React.FC = () => {
         const data = await loadItemData()
         setSeasonData(data.seasons || [])
       } catch (error) {
-        console.error('Failed to load season data:', error)
+        // console.error('Failed to load season data:', error)
       }
     }
     loadSeasons()
@@ -476,7 +476,7 @@ const OutfitBuilderView: React.FC = () => {
                   }
                 )
               } catch (fallbackError) {
-                console.warn('Failed to load fallback item for outfit edit', fallbackError)
+                // console.warn('Failed to load fallback item for outfit edit', fallbackError)
               }
             }
 
@@ -498,12 +498,12 @@ const OutfitBuilderView: React.FC = () => {
               syncCanvasItems()
               saveToHistory()
             } catch (previewError) {
-              console.warn('Failed to load outfit preview image as fallback', previewError)
+              // console.warn('Failed to load outfit preview image as fallback', previewError)
             }
           }
         }
       } catch (error) {
-        console.error('Error loading outfit:', error)
+        // console.error('Error loading outfit:', error)
         showErrorToast(error instanceof Error ? error.message : 'Failed to load outfit')
         const langPrefix = currentLang || 'en'
         router.push(`/${langPrefix}/wardrobe?tab=outfits`)
@@ -661,7 +661,7 @@ const OutfitBuilderView: React.FC = () => {
     options?: { position?: { x: number; y: number }; skipHistory?: boolean }
   ) => {
     if (!fabricCanvasRef.current) {
-      console.error('Canvas not initialized')
+      // console.error('Canvas not initialized')
       return
     }
 
@@ -714,7 +714,7 @@ const OutfitBuilderView: React.FC = () => {
         syncCanvasItems()
       }
     } catch (error) {
-      console.error('Failed to load image:', error)
+      // console.error('Failed to load image:', error)
       showErrorToast('Failed to load image. Please check the browser console for details.')
     }
   }
@@ -866,7 +866,7 @@ const OutfitBuilderView: React.FC = () => {
               imageSource = refreshed
             }
           } catch (error) {
-            console.warn(`Failed to hydrate image for item ${obj.itemId}`, error)
+            // console.warn(`Failed to hydrate image for item ${obj.itemId}`, error)
           }
         }
 
@@ -886,7 +886,7 @@ const OutfitBuilderView: React.FC = () => {
 
   const importCanvasFromJSON = async (jsonData: any) => {
     if (!fabricCanvasRef.current) {
-      console.error('Canvas not initialized')
+      // console.error('Canvas not initialized')
       return
     }
 
@@ -898,7 +898,7 @@ const OutfitBuilderView: React.FC = () => {
       const objects = hydratedTemplate?.objects
 
       if (!objects || !Array.isArray(objects) || objects.length === 0) {
-        console.warn('hydrateTemplateImages returned no objects')
+        // console.warn('hydrateTemplateImages returned no objects')
         imageMetadataRef.current.clear()
         canvas.clear()
         canvas.backgroundColor = hydratedTemplate?.background || 'transparent'
@@ -933,7 +933,7 @@ const OutfitBuilderView: React.FC = () => {
               imageSource = refreshedUrl
             }
           } catch (error) {
-            console.warn(`Failed to refresh image for item ${objData.itemId}`, error)
+            // console.warn(`Failed to refresh image for item ${objData.itemId}`, error)
           }
         }
 
@@ -965,7 +965,7 @@ const OutfitBuilderView: React.FC = () => {
           canvas.renderAll()
           addedCount++
         } catch (error) {
-          console.error(`Failed to load image ${i}:`, error)
+          // console.error(`Failed to load image ${i}:`, error)
           showErrorToast(
             t('tryOn.wardrobe.outfitBuilder.errors.loadDetailImage') || 'Failed to load outfit image. Please try again.'
           )
@@ -979,7 +979,7 @@ const OutfitBuilderView: React.FC = () => {
       syncCanvasItems()
       saveToHistory()
     } catch (error) {
-      console.error('Error loading outfit JSON:', error)
+      // console.error('Error loading outfit JSON:', error)
     } finally {
       skipHistoryRef.current = false
     }
@@ -1038,7 +1038,7 @@ const OutfitBuilderView: React.FC = () => {
       const langPrefix = currentLang || 'en'
       router.push(`/${langPrefix}/wardrobe?tab=outfits`)
     } catch (error) {
-      console.error('Error saving outfit:', error)
+      // console.error('Error saving outfit:', error)
       showErrorToast(error instanceof Error ? error.message : 'Failed to save outfit')
     }
   }
@@ -1055,7 +1055,7 @@ const OutfitBuilderView: React.FC = () => {
       // Close modal after successful selection
       setShowItemModal(false)
     } catch (error) {
-      console.error('Failed to add item to canvas:', error)
+      // console.error('Failed to add item to canvas:', error)
       showErrorToast(error instanceof Error ? error.message : 'Failed to add item to canvas')
       // Re-throw error so modal can handle it
       throw error

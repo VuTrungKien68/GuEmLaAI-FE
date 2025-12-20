@@ -52,7 +52,7 @@ const AdvancedFilterPanel: React.FC<AdvancedFilterPanelProps> = ({
         const data = await loadItemData()
         setItemData(data)
       } catch (error) {
-        console.error('Failed to load item data:', error)
+        // console.error('Failed to load item data:', error)
       }
     }
     loadData()
@@ -126,7 +126,7 @@ const AdvancedFilterPanel: React.FC<AdvancedFilterPanelProps> = ({
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value
-    console.log('✏️ [AdvancedFilterPanel] Search field changed:', value)
+    // console.log('✏️ [AdvancedFilterPanel] Search field changed:', value)
     setTempSearch(value)
   }
 
@@ -142,9 +142,9 @@ const AdvancedFilterPanel: React.FC<AdvancedFilterPanelProps> = ({
       searchQuery: tempSearch === '' ? undefined : tempSearch
     }
     
-    console.log('🔍 [AdvancedFilterPanel] handleApplyFilters called')
-    console.log('📝 [AdvancedFilterPanel] tempSearch value:', tempSearch)
-    console.log('🎯 [AdvancedFilterPanel] Full filters object:', newFilters)
+    // console.log('🔍 [AdvancedFilterPanel] handleApplyFilters called')
+    // console.log('📝 [AdvancedFilterPanel] tempSearch value:', tempSearch)
+    // console.log('🎯 [AdvancedFilterPanel] Full filters object:', newFilters)
     
     onFiltersChange(newFilters)
     onApplyFilters(newFilters)

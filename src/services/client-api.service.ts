@@ -113,7 +113,7 @@ class ClientApiService {
         try {
           data = JSON.parse(rawText)
         } catch (parseError) {
-          console.warn('Failed to parse JSON response:', parseError)
+         console.warn('Failed to parse JSON response:', parseError)
           data = rawText
         }
       }
@@ -144,7 +144,7 @@ class ClientApiService {
 
       return new ApiResponseHandler<T>(normalizedResponse)
     } catch (error) {
-      console.log('🚀 ~ ClientApiService ~ request ~ error:', error)
+     console.log('🚀 ~ ClientApiService ~ request ~ error:', error)
       const message = error instanceof Error ? error.message : DEFAULT_ERROR_MESSAGE
 
       isShowErrorToast && showErrorToast(message)

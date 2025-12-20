@@ -49,7 +49,7 @@ export const AuthProvider = ({ children, onAuth, redirectTo = '/login' }: AuthPr
   }, [router, onAuth, lang, redirectTo])
 
   if (isLoading) {
-    console.log('isLoading', isLoading)
+    //console.log('isLoading', isLoading)
     return <Loading />
   }
 

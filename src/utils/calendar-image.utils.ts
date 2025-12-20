@@ -31,7 +31,7 @@ export const getCachedItemImage = async (itemId: number): Promise<string> => {
             return data.src
         }
     } catch (error) {
-        console.warn(`Failed to fetch image for item ${itemId}`, error)
+        //console.warn(`Failed to fetch image for item ${itemId}`, error)
     }
 
     return ''
@@ -71,7 +71,7 @@ export const getCachedOutfitImage = async (outfitId: number): Promise<string> =>
             return data.src
         }
     } catch (error) {
-        console.warn(`Failed to fetch image for outfit ${outfitId}`, error)
+        //console.warn(`Failed to fetch image for outfit ${outfitId}`, error)
     }
 
     return ''

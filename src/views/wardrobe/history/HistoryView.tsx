@@ -64,11 +64,11 @@ const HistoryView: React.FC = () => {
         setLoading(true)
         setError(null)
 
-       // console.log('📜 Fetching history images for user:', userId)
+      //  console.log('📜 Fetching history images for user:', userId)
 
         const historyImages = await historyService.getHistoryBoardImages(userId, 240)
 
-       // console.log('📜 History images received:', historyImages)
+      //  console.log('📜 History images received:', historyImages)
 
         setImages(historyImages)
 
@@ -81,7 +81,7 @@ const HistoryView: React.FC = () => {
 
         //console.log(`✅ Loaded ${historyImages.length} history images`)
       } catch (err) {
-        console.error('Error fetching history images:', err)
+        // console.error('Error fetching history images:', err)
         setError(err instanceof Error ? err.message : 'Failed to load history images')
       } finally {
         setLoading(false)
@@ -127,34 +127,34 @@ const HistoryView: React.FC = () => {
 
   const handleImageClick = async (index: number) => {
     const selectedImage = paginatedData.paginatedImages[index]
-   // console.log('🖼️ Image clicked at index:', index)
-   // console.log('📸 Selected image object:', selectedImage)
+  //  console.log('🖼️ Image clicked at index:', index)
+  //  console.log('📸 Selected image object:', selectedImage)
     setCurrentImageIndex(index)
     setLightboxOpen(true)
 
     // Fetch image info
     if (selectedImage?.id) {
-      console.log('🔄 Fetching image info for ID:', selectedImage.id)
+      // console.log('🔄 Fetching image info for ID:', selectedImage.id)
       setLoadingImageInfo(true)
       try {
-       // console.log('📡 Calling getHistoryBoardImageInfo with ID:', selectedImage.id)
+      //  console.log('📡 Calling getHistoryBoardImageInfo with ID:', selectedImage.id)
         const info = await historyService.getHistoryBoardImageInfo(selectedImage.id)
-       // console.log('✅ getHistoryBoardImageInfo returned successfully')
-       // console.log('📦 Image info data:', info)
+      //  console.log('✅ getHistoryBoardImageInfo returned successfully')
+      //  console.log('📦 Image info data:', info)
         //console.log('📦 ItemsTemplate count:', info?.itemsTemplate?.length || 0)
         if (info?.itemsTemplate) {
-         // console.log('📦 ItemsTemplate details:', info.itemsTemplate)
+        //  console.log('📦 ItemsTemplate details:', info.itemsTemplate)
         }
         setCurrentImageInfo(info)
       } catch (err) {
       //  console.error('❌ Failed to fetch image info:', err)
-        console.error('   Error message:', err instanceof Error ? err.message : String(err))
+        // console.error('   Error message:', err instanceof Error ? err.message : String(err))
         setCurrentImageInfo(null)
       } finally {
         setLoadingImageInfo(false)
       }
     } else {
-      console.warn('⚠️ Selected image has no ID:', selectedImage)
+      // console.warn('⚠️ Selected image has no ID:', selectedImage)
     }
   }
 
@@ -175,7 +175,7 @@ const HistoryView: React.FC = () => {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load boards'
       setSaveError(errorMessage)
-      console.error('Failed to fetch boards:', err)
+      // console.error('Failed to fetch boards:', err)
     } finally {
       setLoadingBoards(false)
     }
@@ -201,8 +201,8 @@ const HistoryView: React.FC = () => {
     setSaveError(null)
 
     try {
-     // console.log('💾 Saving image to board:', boardId)
-     // console.log('📄 Filename:', selectedImage.fileName)
+    //  console.log('💾 Saving image to board:', boardId)
+    //  console.log('📄 Filename:', selectedImage.fileName)
 
       // Use ClientApi to call the save-url-to-board endpoint
       // Body should be JSON string of the URL (as per GuEmLaAI implementation)
@@ -218,7 +218,7 @@ const HistoryView: React.FC = () => {
       const result = response.getRaw()
       
       if (result?.success) {
-        console.log('✅ Image saved to board successfully!', result.data)
+        // console.log('✅ Image saved to board successfully!', result.data)
         showSuccessToast(t('tryOn.wardrobe.history.saveSuccess') || 'Image saved to board successfully!')
         setShowSaveBoardModal(false)
         setSelectedImage(null)
@@ -229,7 +229,7 @@ const HistoryView: React.FC = () => {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to save image'
       setSaveError(errorMessage)
-      console.error('Failed to save image to board:', err)
+      // console.error('Failed to save image to board:', err)
       showErrorToast(errorMessage)
     } finally {
       setSavingToBoard(false)

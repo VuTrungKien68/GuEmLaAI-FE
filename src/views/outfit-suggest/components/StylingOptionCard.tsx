@@ -79,15 +79,15 @@ export default function StylingOptionCard({ option, index, onSelect }: StylingOp
     : option.description;
 
   // Debug logs
-  console.log('🔍 StylingOptionCard Debug:', {
-    index,
-    optionIndex: option.optionIndex,
-    isFromWardrobe: option.isFromWardrobe,
-    originalTitle: option.title,
-    displayTitle,
-    originalDescription: option.description,
-    displayDescription,
-  });
+  // console.log('🔍 StylingOptionCard Debug:', {
+  //   index,
+  //   optionIndex: option.optionIndex,
+  //   isFromWardrobe: option.isFromWardrobe,
+  //   originalTitle: option.title,
+  //   displayTitle,
+  //   originalDescription: option.description,
+  //   displayDescription,
+  // });
 
   return (
     <motion.div

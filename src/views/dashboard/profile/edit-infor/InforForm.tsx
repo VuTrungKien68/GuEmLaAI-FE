@@ -67,7 +67,7 @@ const InforForm = ({ onSubmit, account }: { onSubmit: (data: any) => void; accou
     try {
       const url = await uploadAvatarImage(file)
 
-      console.log('🚀 ~ handleFileChange ~ url:', url)
+      //console.log('🚀 ~ handleFileChange ~ url:', url)
 
       form.setValue('avatar', url || '')
       setAvatarPreview(url || '')

@@ -817,7 +817,8 @@
       "removeLayer": "Xóa lớp",
       "removeOutfit": "Xóa outfit",
       "removePendingItem": "Xóa món đang chọn",
-      "empty": "Các món đã chọn sẽ hiển thị tại đây. Hãy chọn món hoặc outfit ở tủ đồ bên dưới."
+      "empty": "Các món đã chọn sẽ hiển thị tại đây. Hãy chọn món hoặc outfit ở tủ đồ bên dưới.",
+      "itemMissing": "Món đồ này không còn trong tủ đồ của bạn nữa"
     },
     "publicItemNotSaved": "Món hàng này sẽ không được lưu vào Outfit",
     "wardrobe": {
@@ -984,7 +985,8 @@
         "noOutfitToSave": "Không có kết quả thử trang phục. Vui lòng tạo một bộ trang phục trước.",
         "outfitNameRequired": "Vui lòng nhập tên bộ trang phục",
         "saveOutfitFailed": "Lỗi khi lưu bộ trang phục",
-        "cannotSaveOnlyPublicItems": "Không thể lưu bộ trang phục chỉ chứa các mục từ bộ sưu tập công khai. Vui lòng thêm các mục từ tủ quần áo của bạn."
+        "cannotSaveOnlyPublicItems": "Không thể lưu bộ trang phục chỉ chứa các mục từ bộ sưu tập công khai. Vui lòng thêm các mục từ tủ quần áo của bạn.",
+        "itemAlreadyInOutfit": "Món đồ này đã có trong bộ trang phục"
       },
       "success": {
         "createBoard": "Board created successfully!",
@@ -1274,7 +1276,8 @@
       "cannotSaveOnlyPublicItems": "Không thể lưu outfit chỉ với các món đồ mẫu công khai. Vui lòng thêm các món đồ từ tủ quần áo của bạn.",
       "generationFailed": "Tạo ảnh thất bại! Hãy chắc chắn tải lên một người có thể nhìn thấy và phù hợp!",
       "noImageDetected": "Không thể xử lý hình ảnh. Vui lòng tải lên một hình ảnh rõ ràng hơn với một người có thể nhìn thấy.",
-      "maxModelsReached": "Bạn đã đạt số lượng ảnh mô hình tối đa. Vui lòng xóa một số mô hình hiện có để thêm mô hình mới."
+      "maxModelsReached": "Bạn đã đạt số lượng ảnh mô hình tối đa. Vui lòng xóa một số mô hình hiện có để thêm mô hình mới.",
+      "somethingWentWrongTryAgain": "Đã xảy ra lỗi. Vui lòng thử lại."
     },
     "modelChangeWarning": {
       "title": "Đổi mẫu?",
@@ -1461,7 +1464,8 @@
       "failedLoadModels": "Không thể tải thư viện mẫu",
       "invalidModelUrl": "URL mẫu không hợp lệ",
       "failedSetDefaultModel": "Không thể đặt mẫu mặc định",
-      "loginRequired": "Vui lòng đăng nhập để tiếp tục."
+      "loginRequired": "Vui lòng đăng nhập để tiếp tục.",
+      "tryOnLimitReached": "Đã đạt giới hạn thử đồ hàng ngày. Vui lòng thử lại vào ngày mai!"
     }
   },
   "productToModel": {

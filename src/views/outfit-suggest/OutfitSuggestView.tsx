@@ -50,6 +50,7 @@ const OutfitSuggestView = () => {
   const [modelImageUrl, setModelImageUrl] = useState<string | null>(null);
   const [modelUserData, setModelUserData] = useState<ModelUserResponse | null>(null);
   const [isLoadingModelUser, setIsLoadingModelUser] = useState(true);
+  const [userProfile, setUserProfile] = useState<{ maxImageGeneratePerDay?: number } | null>(null);
   const [isRestarting, setIsRestarting] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
   const [historyEntries, setHistoryEntries] = useState<OutfitSuggestionHistory[]>([]);
@@ -66,7 +67,7 @@ const OutfitSuggestView = () => {
       const url = await outfitSuggestService.getPresignedUrl(imageName);
       return url || null;
     } catch (err) {
-      console.error("Failed to resolve presigned URL for history image:", err);
+      //error("Failed to resolve presigned URL for history image:", err);
       return null;
     }
   }, []);
@@ -143,7 +144,7 @@ const OutfitSuggestView = () => {
           clearTasks();
         }
       } catch (err: any) {
-        console.error("Failed to delete history entry:", err);
+        // console.error("Failed to delete history entry:", err);
         showErrorToast(err?.message || "Failed to delete history");
       }
     },
@@ -157,7 +158,7 @@ const OutfitSuggestView = () => {
       setSelectedHistoryTask(null);
       clearTasks();
     } catch (err: any) {
-      console.error("Failed to clear history:", err);
+      //console.error("Failed to clear history:", err);
       showErrorToast(err?.message || "Failed to clear history");
     }
   }, [clearTasks]);
@@ -236,7 +237,7 @@ const OutfitSuggestView = () => {
             category: raw.categoryName?.trim() || null 
           });
         } catch (err) {
-          console.error("Failed to fetch item data for id", id, err);
+          // console.error("Failed to fetch item data for id", id, err);
           cache.set(id, { imageUrl: "", name: undefined, category: null });
         }
       })
@@ -412,8 +413,12 @@ const OutfitSuggestView = () => {
     try {
       const data = await userService.getModelUser();
       setModelUserData(data);
+      
+      // Fetch user profile to get actual max limits
+      const profile = await userService.getUserProfileFromBackend();
+      setUserProfile(profile);
     } catch (err) {
-      console.error("Failed to fetch model user data:", err);
+      // console.error("Failed to fetch model user data:", err);
     } finally {
       setIsLoadingModelUser(false);
     }
@@ -424,7 +429,7 @@ const OutfitSuggestView = () => {
       const data = await outfitSuggestService.getModelUser();
       setUserModels(data);
     } catch (err) {
-      console.error("Failed to fetch user models:", err);
+      // console.error("Failed to fetch user models:", err);
       showErrorToast(t("outfitSuggest.errors.failedLoadModels"));
     } finally {
       setIsLoadingUserModels(false);
@@ -478,13 +483,15 @@ const OutfitSuggestView = () => {
         modelImageUrl={modelImageUrl}
         isLoadingModels={isLoadingUserModels}
         defaultModelName={userModels?.defaultModelName ?? null}
+        modelUserData={modelUserData}
+        userProfile={userProfile}
         onModelSelect={async (url) => {
           // Extract filename from URL
           const match = url.match(/\/([^/\?]+\.(jpg|jpeg|png|gif|webp|bmp))(?:\?|$)/i);
           const fileName = match ? match[1] : null;
           
           if (!fileName) {
-            console.error("Failed to extract filename from URL:", url);
+            // console.error("Failed to extract filename from URL:", url);
             showErrorToast("Invalid model URL");
             return;
           }
@@ -494,7 +501,7 @@ const OutfitSuggestView = () => {
             // Refresh models list
             await fetchUserModels();
           } catch (err: any) {
-            console.error("Failed to set default model:", err);
+            // console.error("Failed to set default model:", err);
             showErrorToast(err?.message || "Failed to set default model");
           }
         }}

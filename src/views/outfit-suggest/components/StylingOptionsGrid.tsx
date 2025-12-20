@@ -122,7 +122,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
       const errorMessage =
         error instanceof Error ? error.message : t("outfitSuggest.errors.failedToSave");
       showErrorToast(errorMessage);
-      console.error("Failed to save outfit:", error);
+     // console.error("Failed to save outfit:", error);
     } finally {
       setIsSaving(false);
     }
@@ -234,7 +234,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
   const isGenerating = task.isLoading || task.options.some(opt => opt.isLoading);
 
   return (
-    <Box sx={{ width: "100%", pb: 4, overflow: "visible" }}>
+    <Box sx={{ width: "100%", pb:"4", overflow: "visible" }}>
       {/* Styled Container with Background */}
       <Box
         sx={{
@@ -325,7 +325,7 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
               md: "repeat(2, 1fr)",
               lg: "repeat(3, 1fr)",
             },
-            gap: { xs: 3, md: 4 },
+            gap: { xs: 3, md: 3, lg: 3 },
           }}
         >
           {task.options.map((option, index) => (
@@ -502,8 +502,10 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                     <Box
                       sx={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(2, 1fr)",
-                        gap: 2,
+                        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                        gap: 1,
+                        maxWidth: 320,
+                        mx: "auto",
                       }}
                     >
                       {selectedOption.option.outfitItems.map((item) => (
@@ -512,11 +514,12 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                           sx={{
                             display: "flex",
                             flexDirection: "column",
-                            p: 2,
+                            p: 1,
                             borderRadius: 2,
                             bgcolor: isDark ? "rgba(255,255,255,0.05)" : "grey.50",
                             border: "1px solid",
                             borderColor: "divider",
+                            width: "100%",
                           }}
                         >
                           <Box
@@ -525,12 +528,13 @@ export default function StylingOptionsGrid({ task, onRegenerate, modelImageUrl: 
                             alt={item.name}
                             sx={{
                               width: "100%",
+                              height: "auto",
                               aspectRatio: "1",
                               borderRadius: 1.5,
                               objectFit: "cover",
                               border: "1px solid",
                               borderColor: "divider",
-                              mb: 1.5,
+                              mb: 1,
                             }}
                           />
                           <Typography 

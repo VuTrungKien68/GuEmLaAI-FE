@@ -93,7 +93,7 @@ const AddItemView: React.FC = () => {
 
         setOccasionData(Array.from(new Set(occasionNames)).sort())
       } catch (error) {
-        console.error('Failed to load item data:', error)
+        // console.error('Failed to load item data:', error)
         showErrorToast(t('tryOn.wardrobe.addItem.errors.loadDataFailed') || 'Failed to load item data')
       }
     }
@@ -105,14 +105,14 @@ const AddItemView: React.FC = () => {
     // Calculate approximate base64 size (base64 is ~33% larger than binary)
     const base64Size = (imageDataUrl.length * 3) / 4 / (1024 * 1024) // Size in MB
 
-    console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
+    // console.log(`📏 Image base64 size: ${base64Size.toFixed(2)} MB`)
 
     if (base64Size <= maxSizeMB) {
-      console.log('✅ Image size is acceptable, no compression needed')
+      // console.log('✅ Image size is acceptable, no compression needed')
       return imageDataUrl
     }
 
-    console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
+    // console.log(`⚠️ Image too large (${base64Size.toFixed(2)} MB), compressing...`)
 
     return new Promise((resolve, reject) => {
       const img = new Image()
@@ -148,7 +148,7 @@ const AddItemView: React.FC = () => {
         }
 
         const finalSize = (compressed.length * 3) / 4 / (1024 * 1024)
-        console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
+        // console.log(`✅ Compressed to ${finalSize.toFixed(2)} MB (quality: ${(quality * 100).toFixed(0)}%)`)
 
         resolve(compressed)
       }
@@ -182,7 +182,7 @@ const AddItemView: React.FC = () => {
       try {
         imageUrl = await compressImageIfNeeded(imageUrl, 4) // 4MB limit for API payload
       } catch (error) {
-        console.error('Image compression failed:', error)
+        // console.error('Image compression failed:', error)
         webcam.setError('Failed to process image. Please try a different image.')
         return
       }
@@ -236,11 +236,11 @@ const AddItemView: React.FC = () => {
       try {
         imageBase64 = await compressImageIfNeeded(imageBase64, 4) // 4MB limit for API
       } catch (error) {
-        console.error('Failed to compress image:', error)
+        // console.error('Failed to compress image:', error)
         throw new Error('Image is too large to process. Please use a smaller image.')
       }
 
-      console.log('🤖 Sending AI garment segmentation request...')
+      // console.log('🤖 Sending AI garment segmentation request...')
 
       const result = await wardrobeService.generateCleanGarment(imageBase64, itemData)
 
@@ -262,7 +262,7 @@ const AddItemView: React.FC = () => {
         if (validColors.length > 0) {
           itemForm.setSelectedColors(validColors)
         } else {
-          console.warn('⚠️ AI returned colors not in our list:', result.colors)
+          // console.warn('⚠️ AI returned colors not in our list:', result.colors)
         }
       }
 
@@ -276,10 +276,10 @@ const AddItemView: React.FC = () => {
 
       // Process categories
       if (result.categories && Array.isArray(result.categories) && result.categories.length > 0 && itemData) {
-        console.log('🔍 Processing AI categories:', result.categories)
+        // console.log('🔍 Processing AI categories:', result.categories)
         const validCategories: string[] = []
         for (const apiCategory of result.categories) {
-          console.log(`🔍 Checking category: "${apiCategory}"`)
+          // console.log(`🔍 Checking category: "${apiCategory}"`)
           // Handle both "MainCategory - SubCategory" format and direct matches
           let categoryToCheck = apiCategory
           let mainCategoryHint = null
@@ -290,7 +290,7 @@ const AddItemView: React.FC = () => {
             if (parts.length === 2) {
               mainCategoryHint = parts[0].trim()
               categoryToCheck = parts[1].trim()
-              console.log(`🔍 Parsed as: main="${mainCategoryHint}", sub="${categoryToCheck}"`)
+              // console.log(`🔍 Parsed as: main="${mainCategoryHint}", sub="${categoryToCheck}"`)
             }
           }
 
@@ -308,14 +308,14 @@ const AddItemView: React.FC = () => {
                 item.category_code.toLowerCase() === apiCategory.toLowerCase()
             )
             if (item) {
-              console.log(`✅ Found match: "${apiCategory}" -> "${item.name}" (${item.category_code})`)
+              // console.log(`✅ Found match: "${apiCategory}" -> "${item.name}" (${item.category_code})`)
               validCategories.push(item.category_code)
               found = true
               break
             }
           }
           if (!found) {
-            console.log(`❌ No match found for: "${apiCategory}"`)
+            // console.log(`❌ No match found for: "${apiCategory}"`)
           }
         }
 
@@ -347,7 +347,7 @@ const AddItemView: React.FC = () => {
           itemForm.setSelectedSizes(validSizes)
           itemForm.setSelectedSize(validSizes[0])
         } else {
-          console.warn('⚠️ AI returned sizes not in our list:', result.sizes)
+          // console.warn('⚠️ AI returned sizes not in our list:', result.sizes)
         }
       }
 
@@ -359,7 +359,7 @@ const AddItemView: React.FC = () => {
         if (validSeasons.length > 0) {
           itemForm.setSelectedSeasons(validSeasons)
         } else {
-          console.warn('⚠️ AI returned seasons not in our list:', result.seasons)
+          // console.warn('⚠️ AI returned seasons not in our list:', result.seasons)
         }
       }
 
@@ -377,11 +377,11 @@ const AddItemView: React.FC = () => {
         if (validOccasions.length > 0) {
           itemForm.setSelectedOccasions(validOccasions)
         } else {
-          console.warn('⚠️ AI returned occasions not in our list:', result.occasions)
+          // console.warn('⚠️ AI returned occasions not in our list:', result.occasions)
         }
       }
     } catch (error) {
-      console.error('Error in AI segmentation:', error)
+      // console.error('Error in AI segmentation:', error)
       const errorMessage =
         error instanceof Error
           ? error.message
@@ -438,7 +438,7 @@ const AddItemView: React.FC = () => {
         showSuccessToast(t('tryOn.wardrobe.addItem.success.backgroundRemoved') || 'Background removed successfully!')
       }
     } catch (err) {
-      console.error('Error removing background:', err)
+      // console.error('Error removing background:', err)
       const errorMessage =
         err instanceof Error
           ? err.message
@@ -515,7 +515,7 @@ const AddItemView: React.FC = () => {
       // Navigate back to wardrobe
       router.push(`/${lang}/wardrobe?tab=items`)
     } catch (err) {
-      console.error('Error saving item:', err)
+      // console.error('Error saving item:', err)
       const errorMessage =
         err instanceof Error ? err.message : t('tryOn.wardrobe.addItem.errors.saveFailed') || 'Failed to save item'
       showErrorToast(errorMessage)

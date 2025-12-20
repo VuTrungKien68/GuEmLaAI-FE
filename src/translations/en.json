@@ -817,7 +817,8 @@
       "removeLayer": "Remove layer",
       "removeOutfit": "Remove outfit",
       "removePendingItem": "Remove pending item",
-      "empty": "Your stacked items will appear here. Select items or an outfit from the wardrobe below."
+      "empty": "Your stacked items will appear here. Select items or an outfit from the wardrobe below.",
+      "itemMissing": "This item is no longer available in your wardrobe"
     },
     "publicItemNotSaved": "This item will not be saved in Outfit",
     "wardrobe": {
@@ -986,7 +987,8 @@
         "noOutfitToSave": "No try-on result to save. Please generate an outfit first.",
         "outfitNameRequired": "Please enter an outfit name",
         "saveOutfitFailed": "Failed to save outfit",
-        "cannotSaveOnlyPublicItems": "Cannot save outfit with only public collection items. Please add items from your wardrobe."
+        "cannotSaveOnlyPublicItems": "Cannot save outfit with only public collection items. Please add items from your wardrobe.",
+        "itemAlreadyInOutfit": "This item is already in the outfit"
       },
       "success": {
         "createBoard": "Board created successfully!",
@@ -1276,7 +1278,8 @@
       "generationFailed": "Generation failed! Make sure to upload with a visible and appropriate person!",
       "noImageDetected": "The image could not be processed. Please try uploading a clearer image with a visible person.",
       "maxModelsReached": "You have reached the maximum number of model pictures. Please delete some existing models to add a new one.",
-      "cannotSaveOnlyPublicItems": "Cannot save outfit with only public collection items. Please add items from your wardrobe."
+      "cannotSaveOnlyPublicItems": "Cannot save outfit with only public collection items. Please add items from your wardrobe.",
+      "somethingWentWrongTryAgain": "Something went wrong. Please try again."
     },
     "modelChangeWarning": {
       "title": "Change Model?",
@@ -1510,7 +1513,8 @@
       "failedLoadModels": "Failed to load model gallery",
       "invalidModelUrl": "Invalid model URL",
       "failedSetDefaultModel": "Failed to set default model",
-      "loginRequired": "Please log in to continue."
+      "loginRequired": "Please log in to continue.",
+      "tryOnLimitReached": "Daily try-on limit reached. Try again tomorrow!"
     }
   },
   "referral": {

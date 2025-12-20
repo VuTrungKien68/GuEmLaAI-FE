@@ -96,7 +96,7 @@ const CreatePublicItemModal: React.FC<CreatePublicItemModalProps> = ({ open, onC
 
         setOccasionData(Array.from(new Set(occasionNames)).sort())
       } catch (error) {
-        console.error('Failed to load item data:', error)
+       // console.error('Failed to load item data:', error)
         showErrorToast(t('tryOn.wardrobe.addItem.errors.loadDataFailed') || 'Failed to load item data')
       } finally {
         setLoadingItemData(false)
@@ -165,7 +165,7 @@ const CreatePublicItemModal: React.FC<CreatePublicItemModalProps> = ({ open, onC
 
       handleClose()
     } catch (err) {
-      console.error('Error saving public item:', err)
+     // console.error('Error saving public item:', err)
       const errorMessage = err instanceof Error ? err.message : t('admin.createPublicItem.error') || 'Failed to create public item'
       showErrorToast(errorMessage)
     }

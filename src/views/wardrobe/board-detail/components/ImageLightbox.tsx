@@ -330,7 +330,7 @@ const ImageLightbox: React.FC<ImageLightboxProps> = ({
                     }}
                     onError={(e) => {
                       const target = e.target as HTMLImageElement
-                      console.warn(`Failed to load image for item: ${item.name}`)
+                      // console.warn(`Failed to load image for item: ${item.name}`)
                       target.style.display = 'none'
                     }}
                   />

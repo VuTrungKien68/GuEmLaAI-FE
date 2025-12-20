@@ -69,7 +69,7 @@ const AdminDashboard: React.FC = () => {
 
       setChartData(data)
     } catch (err) {
-      console.error(t('admin.dashboard.errors.loadChart'), err)
+      // console.error(t('admin.dashboard.errors.loadChart'), err)
     }
   }, [user?.accessToken, chartDays, t])
 

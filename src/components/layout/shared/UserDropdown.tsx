@@ -83,7 +83,7 @@ const UserDropdown = ({ layout = 'vertical' }: UserDropdownProps) => {
         setItemLimit(profileData.maxItemGeneratePerDay || 10)
         setModelLimit(profileData.maxModelCreatePerDay || 20)
       } catch (err) {
-        console.error('Failed to load model user counts:', err)
+        //console.error('Failed to load model user counts:', err)
       }
     }
 

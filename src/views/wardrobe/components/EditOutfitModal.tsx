@@ -50,7 +50,7 @@ const EditOutfitModal: React.FC<EditOutfitModalProps> = ({ outfit, open, onClose
         const data = await loadItemData()
         setSeasonData(data.seasons || [])
       } catch (error) {
-        console.error('Failed to load season data:', error)
+        // console.error('Failed to load season data:', error)
       }
     }
     loadData()
@@ -92,7 +92,7 @@ const EditOutfitModal: React.FC<EditOutfitModalProps> = ({ outfit, open, onClose
       )
       onUpdate()
     } catch (error) {
-      console.error('Error toggling favorite:', error)
+      // console.error('Error toggling favorite:', error)
       setIsFavorite(!newFavoriteStatus) // Revert on error
       showErrorToast(t('tryOn.wardrobe.errors.toggleFavorite') || 'Failed to update favorite status')
     }
@@ -129,7 +129,7 @@ const EditOutfitModal: React.FC<EditOutfitModalProps> = ({ outfit, open, onClose
       onUpdate()
       onClose()
     } catch (error) {
-      console.error('Error updating outfit:', error)
+      // console.error('Error updating outfit:', error)
       showErrorToast(t('tryOn.wardrobe.errors.updateOutfit') || 'Failed to update outfit')
     } finally {
       setIsSaving(false)

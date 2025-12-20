@@ -61,7 +61,7 @@ const toWsUrl = (httpUrl?: string | null) => {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${url.origin}/hubs/notifications`
   } catch (error) {
-    console.error('Invalid API URL for SignalR:', error)
+    //console.error('Invalid API URL for SignalR:', error)
     return null
   }
 }
@@ -141,11 +141,11 @@ const formatNotificationMessage = (message: string | object, t: any, lang: strin
         
         return formatted
       } else {
-        console.warn(`[FORMAT] Translation not found for type: ${parsed.type}, template:`, template)
+        //console.warn(`[FORMAT] Translation not found for type: ${parsed.type}, template:`, template)
       }
     }
   } catch (error) {
-    console.error('[FORMAT] Parse error:', error)
+   // console.error('[FORMAT] Parse error:', error)
   }
   
   // Fallback: return original message if not JSON or translation not found
@@ -189,7 +189,7 @@ const RealtimeHeaderWidgets = () => {
         setItemLimit(profileData.maxItemGeneratePerDay || 10)
         setModelLimit(profileData.maxModelCreatePerDay || 20)
       } catch (error) {
-        console.error('Failed to load user data:', error)
+       // console.error('Failed to load user data:', error)
       }
     }
 
@@ -201,7 +201,7 @@ const RealtimeHeaderWidgets = () => {
     if (!isAuthenticated) return
 
     if (!hubUrl) {
-      console.warn('Missing SignalR hub url (NEXT_PUBLIC_API_URL)')
+      //console.warn('Missing SignalR hub url (NEXT_PUBLIC_API_URL)')
       return
     }
 
@@ -231,8 +231,8 @@ const RealtimeHeaderWidgets = () => {
         connection.onreconnected(() => setConnected(true))
 
         connection.on('ReceiveNotification', (payload: any) => {
-          console.log('[SignalR] ReceiveNotification payload:', payload)
-          console.log('[SignalR] payload.content:', payload?.content)
+          //console.log('[SignalR] ReceiveNotification payload:', payload)
+          //console.log('[SignalR] payload.content:', payload?.content)
           
           const newNotif: NotificationItem = {
             id: Date.now(),
@@ -272,18 +272,18 @@ const RealtimeHeaderWidgets = () => {
         })
 
         // Log all registered event handlers
-        console.log('✅ SignalR event handlers registered:', {
-          handlers: [
-            'ReceiveNotification',
-            'ReceiveImageGenerationCountUpdate', 
-            'ReceiveModelPictureCountUpdate',
-            'ReceiveItemGenerationCountUpdate',
-            'ReceiveDailyLimitCountUpdate'
-          ]
-        })
+        // console.log('✅ SignalR event handlers registered:', {
+        //   handlers: [
+        //     'ReceiveNotification',
+        //     'ReceiveImageGenerationCountUpdate', 
+        //     'ReceiveModelPictureCountUpdate',
+        //     'ReceiveItemGenerationCountUpdate',
+        //     'ReceiveDailyLimitCountUpdate'
+        //   ]
+        // })
 
         await connection.start()
-        console.log('🚀 SignalR connection started successfully')
+        //console.log('🚀 SignalR connection started successfully')
 
         if (cancelled) {
           connection.stop()
@@ -293,7 +293,7 @@ const RealtimeHeaderWidgets = () => {
         connectionRef.current = connection
         setConnected(true)
       } catch (error) {
-        console.error('SignalR connection error:', error)
+       // console.error('SignalR connection error:', error)
         showErrorToast('Không thể kết nối realtime, vui lòng thử lại sau.')
         setConnected(false)
       } finally {
@@ -328,8 +328,8 @@ const RealtimeHeaderWidgets = () => {
         const id = item.id ?? item.notificationId ?? Date.now()
         const type = (item.type || 'info').toLowerCase()
 
-        console.log('[API] Notification item:', item)
-        console.log('[API] item.content:', item.content)
+        //console.log('[API] Notification item:', item)
+        //console.log('[API] item.content:', item.content)
 
         return {
           id,
@@ -348,7 +348,7 @@ const RealtimeHeaderWidgets = () => {
         return merged.slice(0, 50)
       })
     } catch (error) {
-      console.error('Failed to load initial notifications:', error)
+      //console.error('Failed to load initial notifications:', error)
     }
   }, [isAuthenticated])
 
@@ -360,7 +360,7 @@ const RealtimeHeaderWidgets = () => {
     try {
       await ClientApi.patch(`/notification/${id}/read`)
     } catch (error) {
-      console.error('Failed to mark read:', error)
+      //console.error('Failed to mark read:', error)
     } finally {
       
     }
@@ -370,7 +370,7 @@ const RealtimeHeaderWidgets = () => {
     try {
       await ClientApi.patch('/notification/read-all')
     } catch (error) {
-      console.error('Failed to mark all as read:', error)
+      //console.error('Failed to mark all as read:', error)
     } finally {
       setNotifications(prev => prev.map(n => ({ ...n, read: true })))
     }

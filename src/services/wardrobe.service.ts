@@ -43,10 +43,10 @@ class WardrobeService {
     queryParams.append('pageNumber', pageNumber.toString())
     queryParams.append('pageSize', pageSize.toString())
 
-    console.log('🔧 [wardrobeService] getUserItems called')
-    console.log('👤 [wardrobeService] userId:', userId)
-    console.log('📄 [wardrobeService] pageNumber:', pageNumber, 'pageSize:', pageSize)
-    console.log('🔍 [wardrobeService] Filters object:', filters)
+    //console.log('🔧 [wardrobeService] getUserItems called')
+    //console.log('👤 [wardrobeService] userId:', userId)
+   //console.log('📄 [wardrobeService] pageNumber:', pageNumber, 'pageSize:', pageSize)
+   //console.log('🔍 [wardrobeService] Filters object:', filters)
 
     // Add optional filters if provided
     if (filters) {
@@ -70,7 +70,7 @@ class WardrobeService {
         queryParams.append('isPublic', filters.isPublic.toString())
       }
       if (filters.searchQuery) {
-        console.log('🔎 [wardrobeService] Search param found:', filters.searchQuery)
+       // console.log('🔎 [wardrobeService] Search param found:', filters.searchQuery)
         queryParams.append('searchQuery', filters.searchQuery)
       }
     }
@@ -78,12 +78,12 @@ class WardrobeService {
     const queryString = queryParams.toString()
     const fullUrl = `/Item/${userId}/items?${queryString}`
 
-    console.log('📡 [wardrobeService] Final URL:', fullUrl)
-    console.log('🔗 [wardrobeService] Query string:', queryString)
+   //console.log('📡 [wardrobeService] Final URL:', fullUrl)
+    //console.log('🔗 [wardrobeService] Query string:', queryString)
 
     const response = await ClientApi.get<PaginatedResponse<WardrobeItem>>(fullUrl)
 
-    console.log('📦 [wardrobeService] API Response:', response)
+    //console.log('📦 [wardrobeService] API Response:', response)
 
     const raw = response.getRaw()
     return raw?.data || null

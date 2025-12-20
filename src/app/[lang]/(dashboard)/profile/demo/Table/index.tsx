@@ -43,11 +43,11 @@ const TableDemo = () => {
   }
 
   const handleCheckedChange = (checked: ICheckedList) => {
-    console.log('🚀 ~ handleCheckedChange ~ checked:', checked)
+    //console.log('🚀 ~ handleCheckedChange ~ checked:', checked)
   }
 
   const handleRowClick = (row: ITableItem) => {
-    console.log('🚀 ~ handleRowClick ~ row:', row)
+    //console.log('🚀 ~ handleRowClick ~ row:', row)
   }
 
   const status = (row: ITableItem) => {

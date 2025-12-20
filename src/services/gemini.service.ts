@@ -151,7 +151,7 @@ export class GeminiService {
 
       return response.text || 'Không nhận được phản hồi từ AI'
     } catch (error) {
-      console.error('Lỗi khi gọi Gemini API:', error)
+      //console.error('Lỗi khi gọi Gemini API:', error)
       return 'Xin lỗi, tôi không thể xử lý yêu cầu này lúc này.'
     }
   }

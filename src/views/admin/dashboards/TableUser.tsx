@@ -26,7 +26,7 @@ const TableUser = () => {
 
   const fetchUsers = async (params: BaseQueryRequest = {}) => {
     ;(await ClientApi.post<IBaseResponseRecord<IAccount>>('/api/auth/get-all', params)).onSuccess(res => {
-      console.log(res)
+      //console.log(res)
 
       setTableData({
         data: res.records || [],
@@ -41,11 +41,11 @@ const TableUser = () => {
   }
 
   const handleCheckedChange = (checked: ICheckedList) => {
-    console.log('🚀 ~ handleCheckedChange ~ checked:', checked)
+    //console.log('🚀 ~ handleCheckedChange ~ checked:', checked)
   }
 
   const handleRowClick = (row: ITableItem) => {
-    console.log('🚀 ~ handleRowClick ~ row:', row)
+    //console.log('🚀 ~ handleRowClick ~ row:', row)
   }
 
   const handleChangeStatus = async (id: string, status: boolean) => {

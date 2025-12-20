@@ -33,6 +33,11 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
   isLoading = false
 }) => {
   const { t } = useTranslation()
+  const [brokenImages, setBrokenImages] = React.useState<Set<string>>(new Set())
+
+  const handleImageError = (identifier: string) => {
+    setBrokenImages(prev => new Set(prev).add(identifier))
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
@@ -83,19 +88,26 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                 {index + 1}
               </Box>
               {layer.garment && (
-                <Box
-                  component='img'
-                  src={layer.garment.url}
-                  alt={layer.garment.name}
-                  sx={{
-                    mr: 1.5,
-                    width: 48,
-                    height: 48,
-                    flexShrink: 0,
-                    borderRadius: 1,
-                    objectFit: 'cover'
-                  }}
-                />
+              
+                  <Box
+                    component='img'
+                    src={layer.garment.url }
+                    alt={layer.garment.name}
+                    onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+                      handleImageError(`layer-${index}`)
+                      e.currentTarget.src = '/placeholder.png'
+                      e.currentTarget.style.opacity = '0.5'
+                    }}
+                    sx={{
+                      mr: 1.5,
+                      width: 48,
+                      height: 48,
+                      flexShrink: 0,
+                      borderRadius: 1,
+                      objectFit: 'cover',
+                      opacity: (!layer.garment.url || brokenImages.has(`layer-${index}`)) ? 0.5 : 1,
+                    }}
+                  />
               )}
               <Typography
                 variant='body2'
@@ -148,21 +160,29 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
               >
                 {outfitHistory.length}
               </Box>
-              {selectedOutfit.imageUrl && (
+            
                 <Box
                   component='img'
-                  src={selectedOutfit.imageUrl}
+                  src={selectedOutfit.imageUrl || '/placeholder.png'}
                   alt={selectedOutfit.name || 'Outfit'}
+                  onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+                    handleImageError('selected-outfit')
+                    e.currentTarget.src = '/placeholder.png'
+                    e.currentTarget.style.opacity = '0.5'
+                    e.currentTarget.style.border = '1px dashed'
+                  }}
                   sx={{
                     mr: 1.5,
                     width: 48,
                     height: 48,
                     flexShrink: 0,
                     borderRadius: 1,
-                    objectFit: 'cover'
+                    objectFit: 'cover',
+                    opacity: (!selectedOutfit.imageUrl || brokenImages.has('selected-outfit')) ? 0.5 : 1,
+                    border: (!selectedOutfit.imageUrl || brokenImages.has('selected-outfit')) ? '1px dashed' : 'none',
+                    borderColor: 'warning.main'
                   }}
                 />
-              )}
               <Typography
                 variant='body2'
                 sx={{
@@ -241,7 +261,7 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                 </Box>
 
                 {/* Image with badge below */}
-                {item.imageUrl && (
+              
                   <Box
                     sx={{
                       position: 'relative',
@@ -250,13 +270,22 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                   >
                     <Box
                       component='img'
-                      src={item.imageUrl}
+                      src={item.imageUrl || '/placeholder.png'}
                       alt={item.categoryName || 'Item'}
+                      onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+                        handleImageError(`pending-${item.id}`)
+                        e.currentTarget.src = '/placeholder.png'
+                        e.currentTarget.style.opacity = '0.5'
+                        e.currentTarget.style.border = '1px dashed'
+                      }}
                       sx={{
                         width: 48,
                         height: 48,
                         borderRadius: 1,
-                        objectFit: 'cover'
+                        objectFit: 'cover',
+                        opacity: (!item.imageUrl || brokenImages.has(`pending-${item.id}`)) ? 0.5 : 1,
+                        border: (!item.imageUrl || brokenImages.has(`pending-${item.id}`)) ? '1px dashed' : 'none',
+                        borderColor: 'warning.main'
                       }}
                     />
                     {/* Public badge below image */}
@@ -283,8 +312,6 @@ const OutfitStack: React.FC<OutfitStackProps> = ({
                       </Tooltip>
                     )}
                   </Box>
-                )}
-
                 <Typography
                   variant='body2'
                   sx={{

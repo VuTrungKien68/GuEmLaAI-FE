@@ -110,7 +110,7 @@ const ReferralView: React.FC = () => {
 
         setReferralData(data)
       } catch (error) {
-        console.error('Error fetching referral info:', error)
+        // console.error('Error fetching referral info:', error)
         const errorMsg =
           error instanceof Error ? error.message : 'Failed to load referral info'
         setReferralError(errorMsg)
@@ -189,7 +189,7 @@ const ReferralView: React.FC = () => {
         setReferralData(data)
       }
     } catch (error) {
-      console.error('Error applying referral code:', error)
+      // console.error('Error applying referral code:', error)
       const errorMsg = error instanceof Error ? error.message : t('referral.manualCode.error')
       setSubmitCodeError(errorMsg)
     } finally {

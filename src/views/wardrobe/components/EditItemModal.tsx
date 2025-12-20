@@ -71,6 +71,7 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
   const [selectedCategoryCode, setSelectedCategoryCode] = useState('')
   const [selectedSubCategoryVn, setSelectedSubCategoryVn] = useState('')
   const [itemName, setItemName] = useState(item.comment || '')
+  const [description, setDescription] = useState(item.description || '')
   const [selectedSize, setSelectedSize] = useState(item.size || '')
   const [selectedColors, setSelectedColors] = useState<string[]>(item.itemColors || [])
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>(item.itemSeasons || [])
@@ -226,7 +227,8 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
         categoryName: selectedCategoryCode,
         size: selectedSize,
         isFavorite,
-        comment: itemName.trim(),
+        itemName: itemName.trim(),
+        description: description.trim() || undefined,
         colors: selectedColors.length > 0 ? selectedColors : undefined,
         seasons: selectedSeasons.length > 0 ? selectedSeasons : undefined,
         occasions: selectedOccasions.length > 0 ? selectedOccasions : undefined
@@ -425,10 +427,24 @@ const EditItemModal: React.FC<EditItemModalProps> = ({ item, open, onClose, onUp
           fullWidth
           label={t('tryOn.wardrobe.addItem.saveModal.itemName') || 'Item Name'}
           value={itemName}
-          onChange={(e) => setItemName(e.target.value.trim())}
+          onChange={(e) => setItemName(e.target.value)}
           required
           sx={{ mb: 3 }}
           helperText={`${itemName.length}/100`}
+        />
+
+        {/* Description Field */}
+        <TextField
+          fullWidth
+          label={t('tryOn.wardrobe.addItem.saveModal.description') || 'Description'}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          multiline
+          rows={3}
+          sx={{ display: 'none' }}
+          placeholder={t('tryOn.wardrobe.addItem.saveModal.descriptionPlaceholder') || 'Enter item description...'}
+          helperText={description ? `${description.length} characters` : ''}
+          
         />
 
         {/* Category Selection */}

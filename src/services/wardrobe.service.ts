@@ -512,11 +512,14 @@ class WardrobeService {
     if (data.size) formData.append('Size', data.size)
     if (data.isFavorite !== undefined) formData.append('IsFavorite', String(data.isFavorite))
 
-    // ItemName, Comment, and Description - use comment value
-    if (data.comment !== undefined) {
-      formData.append('ItemName', data.comment || '')
-      formData.append('Comment', data.comment || '')
-      formData.append('Description', data.comment || '')
+    // ItemName - the name of the item
+    if (data.itemName !== undefined) {
+      formData.append('ItemName', data.itemName || '')
+    }
+
+    // Description - optional description for the item
+    if (data.description !== undefined) {
+      formData.append('Description', data.description || '')
     }
 
     // Optional fields

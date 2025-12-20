@@ -20,6 +20,7 @@ export interface WardrobeItem {
   itemColors: string[]
   itemOccasions?: string[]
   size: string
+  description: string | null
 }
 
 /**
@@ -185,7 +186,8 @@ export interface UpdateItemRequest {
   imageFile?: File
   isPublic?: boolean
   isFavorite?: boolean
-  comment?: string
+  itemName?: string
+  description?: string
   seasons?: string[]
   colors?: string[]
   occasions?: string[]

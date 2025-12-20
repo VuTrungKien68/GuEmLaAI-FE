@@ -396,7 +396,8 @@ const WardrobeView: React.FC = () => {
         categoryName: item.categoryName,
         size: item.size,
         isFavorite: !item.isFavorite,
-        comment: item.comment || '',
+        itemName: item.comment || '',
+        description: item.description || undefined,
         colors: item.itemColors,
         seasons: item.itemSeasons
       })

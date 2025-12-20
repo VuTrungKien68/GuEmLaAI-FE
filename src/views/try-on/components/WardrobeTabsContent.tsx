@@ -289,7 +289,7 @@ export default function WardrobeTabsContent({
                 <MenuItem value='Outerwear'>{t('tryOn.wardrobe.categories.outerWear') || 'Outerwear'}</MenuItem>
                 <MenuItem value='Footwear'>{t('tryOn.wardrobe.categories.footWear') || 'Footwear'}</MenuItem>
                 <MenuItem value='Bag'>{t('tryOn.wardrobe.categories.bag') || 'Bag'}</MenuItem>
-                <MenuItem value='Accessories'>{t('tryOn.wardrobe.categories.accessories') || 'Accessories'}</MenuItem>
+                <MenuItem value='Accessory'>{t('tryOn.wardrobe.categories.accessories') || 'Accessories'}</MenuItem>
               </Select>
             </FormControl>
           </Box>

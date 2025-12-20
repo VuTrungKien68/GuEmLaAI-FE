@@ -763,7 +763,8 @@ const TryOnComponent: React.FC = () => {
         updatedAt: new Date().toISOString(),
         itemSeasons: [],
         itemColors: colors,
-        size: ''
+        size: '',
+        description:''
       }
 
       handleItemSelect(wardrobeItem)
@@ -823,7 +824,8 @@ const TryOnComponent: React.FC = () => {
             updatedAt: null,
             itemSeasons: [],
             itemColors: itemData.color ? [itemData.color] : [],
-            size: ''
+            size: '',
+            description: ''
           }
 
           // Call handleItemSelect to add the item

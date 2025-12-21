@@ -35,6 +35,8 @@ interface SuggestionInputMultiProps {
   modelImageUrl?: string | null;
   isLoadingModels?: boolean;
   onModelSelect?: (url: string) => void;
+  onAddModelFromPanel?: () => void;
+  onDeleteModel?: (url: string) => void;
   defaultModelName?: string | null;
   modelUserData?: ModelUserResponse | null;
   userProfile?: { maxImageGeneratePerDay?: number } | null;
@@ -58,7 +60,7 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
   const handleSend = props.handleSend ?? hook.handleSend;
   const handleRegenerate = props.handleRegenerate ?? hook.handleRegenerate;
   const clearTasks = props.clearTasks ?? hook.clearTasks;
-  const { onToggleHistory, isHistoryOpen, modelUrls = [], isLoadingModels = false, onModelSelect, defaultModelName, modelImageUrl, modelUserData, userProfile } = props;
+  const { onToggleHistory, isHistoryOpen, modelUrls = [], isLoadingModels = false, onModelSelect, onAddModelFromPanel, onDeleteModel, defaultModelName, modelImageUrl, modelUserData, userProfile } = props;
   const [input, setInput] = React.useState("");
   const [isModelPanelOpen, setIsModelPanelOpen] = React.useState(false);
   const [confirmDialog, setConfirmDialog] = React.useState<{ open: boolean; url: string; fileName: string } | null>(null);
@@ -310,13 +312,14 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                   <CircularProgress size={32} />
                 </Box>
               ) : (
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(3, 1fr)",
-                    gap: 1,
-                  }}
-                >
+                <>
+                  <Box
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(3, 1fr)",
+                      gap: 1,
+                    }}
+                  >
                   {/* Render model images and fill remaining slots with placeholders (max 6) */}
                   {[...Array(6)].map((_, idx) => {
                     const modelUrl = modelUrls[idx];
@@ -327,7 +330,6 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                       return (
                         <Box
                           key={idx}
-                          onClick={() => handleModelClick(modelUrl)}
                           sx={{
                             position: "relative",
                             aspectRatio: "9/16",
@@ -341,6 +343,9 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                               borderColor: "primary.main",
                               transform: "scale(1.05)",
                               boxShadow: 3,
+                              "& .delete-icon": {
+                                opacity: 1,
+                              },
                             },
                           }}
                         >
@@ -355,27 +360,60 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                             }}
                           />
                           
-                          {/* Default badge */}
-                          {isDefault && (
-                            <Box
-                              sx={{
-                                position: "absolute",
-                                top: 4,
-                                right: 4,
-                                bgcolor: "primary.main",
-                                color: "primary.contrastText",
-                                px: 1.5,
-                                py: 0.5,
-                                borderRadius: 1,
-                                fontSize: "0.65rem",
-                                fontWeight: 700,
-                                textTransform: "uppercase",
-                                boxShadow: 2,
-                              }}
-                            >
-                              Default
-                            </Box>
-                          )}
+                          {/* Delete icon - top left */}
+                          <IconButton
+                            className="delete-icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteModel?.(modelUrl);
+                            }}
+                            size="small"
+                            sx={{
+                              position: "absolute",
+                              top: 4,
+                              left: 4,
+                              opacity: 0,
+                              transition: "opacity 0.2s ease",
+                              bgcolor: "rgba(0, 0, 0, 0.6)",
+                              color: "white",
+                              padding: "2px",
+                              "&:hover": {
+                                bgcolor: "error.main",
+                              },
+                            }}
+                          >
+                            <i className="tabler-trash" style={{ fontSize: "14px" }} />
+                          </IconButton>
+
+                          {/* Set as Default button at bottom */}
+                          <Button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!isDefault) {
+                                handleModelClick(modelUrl);
+                              }
+                            }}
+                            sx={{
+                              position: "absolute",
+                              bottom: 0,
+                              left: 0,
+                              right: 0,
+                              bgcolor: isDefault ? "primary.main" : "rgba(255, 255, 255, 0.9)",
+                              color: isDefault ? "primary.contrastText" : "#000000",
+                              fontSize: "0.65rem",
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                              py: 0.5,
+                              borderRadius: 0,
+                              minHeight: "auto",
+                              cursor: isDefault ? "default" : "pointer",
+                              "&:hover": {
+                                bgcolor: isDefault ? "primary.main" : "rgba(255, 255, 255, 1)",
+                              },
+                            }}
+                          >
+                            {isDefault ? "Default" : t("outfitSuggest.buttons.setAsDefault") || "Set as Default"}
+                          </Button>
                         </Box>
                       );
                     }
@@ -393,7 +431,31 @@ export function SuggestionInputMulti(props: SuggestionInputMultiProps = {}) {
                       />
                     );
                   })}
-                </Box>
+                  </Box>
+
+                  {/* + Add Button */}
+                  <Button
+                    onClick={onAddModelFromPanel}
+                    variant="outlined"
+                    fullWidth
+                    startIcon={<span style={{ fontSize: "1.5rem" }}>+</span>}
+                    sx={{
+                      borderRadius: 1,
+                      borderStyle: "dashed",
+                      borderColor: "primary.main",
+                      color: "primary.main",
+                      fontWeight: 600,
+                      py: 1.25,
+                      mt: 2,
+                      "&:hover": {
+                        bgcolor: "primary.lighterOpacity",
+                        borderStyle: "dashed",
+                      },
+                    }}
+                  >
+                    {t("outfitSuggest.buttons.addModel") || "Add Model"}
+                  </Button>
+                </>
               )}
             </Paper>
           </Collapse>

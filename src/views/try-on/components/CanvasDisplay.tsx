@@ -10,6 +10,8 @@ import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import Collapse from '@mui/material/Collapse'
 import Skeleton from '@mui/material/Skeleton'
+import Dialog from '@mui/material/Dialog'
+import DialogContent from '@mui/material/DialogContent'
 import { AnimatePresence, motion } from 'framer-motion'
 import React, { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -49,6 +51,7 @@ interface CanvasDisplayProps {
   onAddModel?: () => void
   onAddModelFromPanel?: () => void
   onDeleteModel?: (model: ModelImage) => void
+  onSetDefaultModel?: (model: ModelImage) => void
   selectedModelId?: number | null
   showModelPanel?: boolean
   onModelPanelChange?: (isOpen: boolean) => void
@@ -76,6 +79,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   onAddModel,
   onAddModelFromPanel,
   onDeleteModel,
+  onSetDefaultModel,
   selectedModelId,
   showModelPanel = false,
   onModelPanelChange
@@ -91,6 +95,8 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
   const [mainImageError, setMainImageError] = useState(false)
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [modelPanelHoverTimeout, setModelPanelHoverTimeout] = useState<NodeJS.Timeout | null>(null)
+  const [showSetDefaultConfirm, setShowSetDefaultConfirm] = useState(false)
+  const [pendingDefaultModel, setPendingDefaultModel] = useState<ModelImage | null>(null)
 
   // Sync external showModelPanel prop with internal state
   useEffect(() => {
@@ -113,6 +119,26 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
     setIsModelPanelOpen(newState)
     onModelPanelChange?.(newState)
   }, [onModelPanelChange])
+
+  // Handle set default model confirmation
+  const handleSetDefaultClick = useCallback((model: ModelImage) => {
+    setPendingDefaultModel(model)
+    setShowSetDefaultConfirm(true)
+  }, [])
+
+  const handleConfirmSetDefault = useCallback(() => {
+    if (pendingDefaultModel) {
+      onSetDefaultModel?.(pendingDefaultModel)
+    }
+    setShowSetDefaultConfirm(false)
+    setPendingDefaultModel(null)
+  }, [pendingDefaultModel, onSetDefaultModel])
+
+  const handleCancelSetDefault = useCallback(() => {
+    setShowSetDefaultConfirm(false)
+    setPendingDefaultModel(null)
+  }, [])
+
   const [isIntroActive, setIsIntroActive] = useState(false)
 
   // Tự động mở menu pose khi Intro.js đang highlight phần pose selector
@@ -515,28 +541,49 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                             <Trash2Icon width={14} height={14} />
                           </IconButton>
 
-                          {/* Default badge - top right */}
-                          {model.isDefault && (
-                            <Box
-                              sx={{
-                                position: 'absolute',
-                                top: 4,
-                                right: 4,
-                                bgcolor: 'primary.main',
-                                color: 'white',
-                                fontSize: '0.65rem',
-                                fontWeight: 700,
-                                px: 1,
-                                py: 0.5,
-                                borderRadius: 1,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
-                                boxShadow: '0 2px 4px rgba(0, 0, 0, 0.2)'
-                              }}
-                            >
-                              Default
-                            </Box>
-                          )}
+                          {/* Set as Default button - bottom */}
+                          <Button
+                            onClick={e => {
+                              e.stopPropagation()
+                              if (!isLoading && !model.isDefault) {
+                                handleSetDefaultClick(model)
+                              }
+                            }}
+                            disabled={isLoading}
+                            size='small'
+                            sx={{
+                              position: 'absolute',
+                              bottom: 0,
+                              left: 0,
+                              right: 0,
+                              bgcolor: model.isDefault 
+                                ? 'primary.main' 
+                                : isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.7)',
+                              color: model.isDefault ? 'white' : '#000000',
+                              fontSize: '0.65rem',
+                              fontWeight: 700,
+                              py: 0.75,
+                              borderRadius: 0,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.5px',
+                              backdropFilter: 'blur(4px)',
+                              borderTop: '1px solid',
+                              borderColor: model.isDefault ? 'primary.dark' : 'divider',
+                              cursor: model.isDefault ? 'default' : 'pointer',
+                              '&:hover': {
+                                bgcolor: model.isDefault 
+                                  ? 'primary.main' 
+                                  : isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.9)',
+                              },
+                              '&.Mui-disabled': {
+                                opacity: 0.5,
+                                cursor: 'not-allowed',
+                                color: model.isDefault ? 'white' : '#000000'
+                              }
+                            }}
+                          >
+                            {model.isDefault ? 'Default' : 'Set as Default'}
+                          </Button>
 
                         </Box>
                       )
@@ -1034,6 +1081,46 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
           </IconButton>
         </Box>
       </Box>
+
+      {/* Set Default Confirmation Dialog */}
+      <Dialog
+        open={showSetDefaultConfirm}
+        onClose={handleCancelSetDefault}
+        maxWidth='xs'
+        fullWidth
+      >
+        <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: '50%',
+                bgcolor: 'primary.lighterOpacity',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <i className='tabler-star' style={{ fontSize: '2rem', color: 'var(--mui-palette-primary-main)' }} />
+            </Box>
+            <Typography variant='h6' sx={{ fontWeight: 700, textAlign: 'center' }}>
+              {t('tryOn.modals.setDefaultModel')}
+            </Typography>
+            <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
+              {t('tryOn.modals.setDefaultModelDesc')}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 2, width: '100%', mt: 1 }}>
+              <Button onClick={handleCancelSetDefault} variant='outlined' fullWidth>
+                {t('tryOn.buttons.cancel')}
+              </Button>
+              <Button onClick={handleConfirmSetDefault} variant='contained' color='primary' fullWidth>
+                {t('tryOn.modals.confirmSet')}
+              </Button>
+            </Box>
+          </Box>
+        </DialogContent>
+      </Dialog>
     </Box>
   )
 }

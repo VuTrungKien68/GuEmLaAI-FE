@@ -142,6 +142,19 @@ class WorkshopService {
   }
 
   /**
+   * Set default model picture
+   */
+  async setDefaultModel(fileName: string): Promise<void> {
+    const response = await ClientApi.get<void>(
+      `/OutfitSuggest/setDefaultModel?fileName=${encodeURIComponent(fileName)}`
+    )
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to set default model')
+    }
+  }
+
+  /**
    * Save try-on result as outfit
    */
   async saveTryOnOutfit(data: SaveTryOnOutfitRequest): Promise<SaveTryOnOutfitResponse> {

@@ -1294,7 +1294,10 @@
     "deleteWarning": {
       "title": "Delete Model?",
       "message": "Are you sure you want to delete this model picture? This action cannot be undone.",
-      "confirm": "Delete"
+      "confirm": "Delete",
+      "cannotDeleteDefault": "Cannot Delete Default Model",
+      "cannotDeleteDefaultDesc": "The default model cannot be deleted. Please set another model as default first before deleting this one.",
+      "understood": "Understood"
     },
     "startOverWarning": {
       "title": "Start Over?",
@@ -1335,6 +1338,14 @@
       "jump": "Jumping in the air, mid-action shot",
       "walking": "Walking towards camera",
       "leaning": "Leaning against a wall"
+    },
+    "modals": {
+      "setDefaultModel": "Set Default Model",
+      "setDefaultModelDesc": "This model will be used for all future try-on sessions. You can change this later.",
+      "confirmSet": "Set as Default"
+    },
+    "buttons": {
+      "cancel": "Cancel"
     }
   },
   "productToModel": {
@@ -1461,7 +1472,9 @@
       "hideModels": "Hide Models",
       "showModels": "Show Models",
       "hideHistory": "Hide History",
-      "showHistory": "Show History"
+      "showHistory": "Show History",
+      "addModel": "Add Model",
+      "setAsDefault": "Set as Default"
     },
     "modals": {
       "setDefaultModel": "Set Default Model",
@@ -1471,6 +1484,14 @@
       "outfitName": "Outfit Name",
       "outfitNamePlaceholder": "Enter a name for this outfit",
       "modelGallery": "Model Gallery"
+    },
+    "dialogs": {
+      "deleteModel": "Delete Model?",
+      "deleteModelDesc": "This will permanently remove this model from your gallery.",
+      "deleteConfirm": "Delete",
+      "cannotDeleteDefault": "Cannot Delete Default Model",
+      "cannotDeleteDefaultDesc": "You cannot delete your default model. Please set a different model as default first, then try again.",
+      "understood": "Understood"
     },
     "labels": {
       "activeSession": "You asked : ",

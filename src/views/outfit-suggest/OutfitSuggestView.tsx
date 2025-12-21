@@ -5,6 +5,11 @@ import { useAuth } from "@/@core/contexts/AuthContext";
 import { useTranslation } from "@/@core/hooks/useTranslation";
 import { SuggestionInputMulti } from "./components/SuggestionInputMulti";
 import StartScreen from "@/views/try-on/components/StartScreen";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import Button from "@mui/material/Button";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { workshopService } from "@/services/workshop.service";
 import { userService } from "@/services/user.service";
 import type { ModelUserResponse } from "@/services/user.types";
@@ -58,6 +63,10 @@ const OutfitSuggestView = () => {
   const [selectedHistoryTask, setSelectedHistoryTask] = useState<SuggestTask | null>(null);
   const [userModels, setUserModels] = useState<{ defaultModelName?: string | null; modelUrls?: string[] | null } | null>(null);
   const [isLoadingUserModels, setIsLoadingUserModels] = useState(true);
+  const [showStartScreen, setShowStartScreen] = useState(false);
+  const [showDeleteWarning, setShowDeleteWarning] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [pendingDeleteModel, setPendingDeleteModel] = useState<{ url: string; fileName: string } | null>(null);
 
   const resolveImageUrl = useCallback(async (imageName?: string | null) => {
     if (!imageName) return null;
@@ -205,6 +214,72 @@ const OutfitSuggestView = () => {
     setSelectedHistoryTask(null);
     clearTasks();
   }, [clearTasks]);
+
+  const handleAddModelFromPanel = useCallback(() => {
+    setShowStartScreen(true);
+  }, []);
+
+  const fetchUserModels = useCallback(async () => {
+    try {
+      const data = await outfitSuggestService.getModelUser();
+      setUserModels(data);
+    } catch (err) {
+      // console.error("Failed to fetch user models:", err);
+      showErrorToast(t("outfitSuggest.errors.failedLoadModels"));
+    } finally {
+      setIsLoadingUserModels(false);
+    }
+  }, [t]);
+
+  const handleDeleteModel = useCallback((url: string) => {
+    // Extract filename from URL
+    const match = url.match(/\/([^\/\?]+\.(jpg|jpeg|png|gif|webp|bmp))(?:\?|$)/i);
+    const fileName = match ? match[1] : null;
+
+    if (!fileName) {
+      showErrorToast("Invalid model URL");
+      return;
+    }
+
+    // Check if this is the default model
+    const isDefault = fileName === userModels?.defaultModelName;
+
+    if (isDefault) {
+      // Show warning that default model cannot be deleted
+      setShowDeleteWarning(true);
+      return;
+    }
+
+    // Show confirmation dialog for non-default models
+    setPendingDeleteModel({ url, fileName });
+    setShowDeleteConfirm(true);
+  }, [userModels?.defaultModelName]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!pendingDeleteModel) return;
+
+    try {
+      await workshopService.deleteModelPicture(pendingDeleteModel.fileName);
+      
+      // Refresh models list
+      await fetchUserModels();
+      
+      // If the deleted model was currently selected, clear it
+      if (modelImageUrl === pendingDeleteModel.url) {
+        setModelImageUrl(null);
+      }
+    } catch (err: any) {
+      showErrorToast(err?.message || "Failed to delete model");
+    } finally {
+      setShowDeleteConfirm(false);
+      setPendingDeleteModel(null);
+    }
+  }, [pendingDeleteModel, fetchUserModels, modelImageUrl]);
+
+  const handleCancelDelete = useCallback(() => {
+    setShowDeleteConfirm(false);
+    setPendingDeleteModel(null);
+  }, []);
 
   const fetchOutfitItemData = useCallback(async (outfitItemIds?: number[][]) => {
     if (!outfitItemIds || !outfitItemIds.length) {
@@ -424,17 +499,24 @@ const OutfitSuggestView = () => {
     }
   }, []);
 
-  const fetchUserModels = useCallback(async () => {
-    try {
-      const data = await outfitSuggestService.getModelUser();
-      setUserModels(data);
-    } catch (err) {
-      // console.error("Failed to fetch user models:", err);
-      showErrorToast(t("outfitSuggest.errors.failedLoadModels"));
-    } finally {
-      setIsLoadingUserModels(false);
-    }
-  }, []);
+  const handleStartScreenModelFinalized = useCallback(
+    async (
+      modelUrl: string,
+      options?: { base64Data?: string; persist?: boolean; fileName?: string; originalFile?: File }
+    ) => {
+      setShowStartScreen(false);
+      setModelImageUrl(modelUrl);
+
+      if (options?.fileName) {
+        // Update the current model
+        await handleModelFinalized(modelUrl, options);
+      }
+
+      // Refresh models list to include the new model
+      await fetchUserModels();
+    },
+    [fetchUserModels, handleModelFinalized]
+  );
 
   useEffect(() => {
     if (isAuthenticated && isLoadingModelUser) {
@@ -485,6 +567,8 @@ const OutfitSuggestView = () => {
         defaultModelName={userModels?.defaultModelName ?? null}
         modelUserData={modelUserData}
         userProfile={userProfile}
+        onAddModelFromPanel={handleAddModelFromPanel}
+        onDeleteModel={handleDeleteModel}
         onModelSelect={async (url) => {
           // Extract filename from URL
           const match = url.match(/\/([^/\?]+\.(jpg|jpeg|png|gif|webp|bmp))(?:\?|$)/i);
@@ -551,6 +635,119 @@ const OutfitSuggestView = () => {
         />
         
       </div>
+
+      {/* StartScreen Modal - shown when "Add Model" is clicked */}
+      <Dialog
+        open={showStartScreen}
+        onClose={() => setShowStartScreen(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            maxHeight: "90vh",
+            overflow: "auto",
+          },
+        }}
+      >
+        <DialogContent sx={{ p: 0 }}>
+          <StartScreen
+            onModelFinalized={handleStartScreenModelFinalized}
+            onGenerateModel={handleGenerateModel}
+            isAuthenticated={isAuthenticated}
+            modelUserData={modelUserData}
+            isRestarting={true}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Warning Dialog - Cannot delete default model */}
+      <Dialog
+        open={showDeleteWarning}
+        onClose={() => setShowDeleteWarning(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: "50%",
+                bgcolor: "warning.lighterOpacity",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <i className="tabler-alert-triangle" style={{ fontSize: "2rem", color: "var(--mui-palette-warning-main)" }} />
+            </Box>
+            <Typography variant="h6" sx={{ fontWeight: 700, textAlign: "center" }}>
+              {t("outfitSuggest.dialogs.cannotDeleteDefault")}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+              {t("outfitSuggest.dialogs.cannotDeleteDefaultDesc")}
+            </Typography>
+            <Button
+              onClick={() => setShowDeleteWarning(false)}
+              variant="contained"
+              fullWidth
+              sx={{ mt: 1 }}
+            >
+              {t("outfitSuggest.dialogs.understood")}
+            </Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={showDeleteConfirm}
+        onClose={handleCancelDelete}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: "50%",
+                bgcolor: "error.lighterOpacity",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <i className="tabler-trash" style={{ fontSize: "2rem", color: "var(--mui-palette-error-main)" }} />
+            </Box>
+            <Typography variant="h6" sx={{ fontWeight: 700, textAlign: "center" }}>
+              {t("outfitSuggest.dialogs.deleteModel")}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+              {t("outfitSuggest.dialogs.deleteModelDesc")}
+            </Typography>
+            <Box sx={{ display: "flex", gap: 2, width: "100%", mt: 1 }}>
+              <Button
+                onClick={handleCancelDelete}
+                variant="outlined"
+                fullWidth
+              >
+                {t("outfitSuggest.buttons.cancel")}
+              </Button>
+              <Button
+                onClick={handleConfirmDelete}
+                variant="contained"
+                color="error"
+                fullWidth
+              >
+                {t("outfitSuggest.dialogs.deleteConfirm")}
+              </Button>
+            </Box>
+          </Box>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -140,6 +140,7 @@ const TryOnComponent: React.FC = () => {
   const [pendingModelSelection, setPendingModelSelection] = useState<ModelImage | null>(null)
   const [showGenerateWarning, setShowGenerateWarning] = useState(false)
   const [showDeleteWarning, setShowDeleteWarning] = useState(false)
+  const [showDeleteDefaultWarning, setShowDeleteDefaultWarning] = useState(false)
   const [pendingDeleteModel, setPendingDeleteModel] = useState<ModelImage | null>(null)
   const [isDeletingModel, setIsDeletingModel] = useState(false)
   const [showStartOverWarning, setShowStartOverWarning] = useState(false)
@@ -788,8 +789,15 @@ const TryOnComponent: React.FC = () => {
   // Confirm public collection selection and clear stack/poses
   const handleConfirmPublicCollection = useCallback(() => {
     if (pendingPublicCollection) {
-      // Clear outfit stack and poses
-      setOutfitHistory([])
+      // Preserve the base model layer (first layer) when clearing
+      const baseModelLayer = outfitHistory.length > 0 ? outfitHistory[0] : null
+      
+      // Clear outfit stack and poses, but keep base model
+      if (baseModelLayer) {
+        setOutfitHistory([baseModelLayer])
+      } else {
+        setOutfitHistory([])
+      }
       setCurrentOutfitIndex(0)
       setPendingGarments([])
       setSelectedOutfit(null)
@@ -803,7 +811,7 @@ const TryOnComponent: React.FC = () => {
 
     setShowPublicCollectionWarning(false)
     setPendingPublicCollection(null)
-  }, [pendingPublicCollection, applyPublicCollectionSelection])
+  }, [pendingPublicCollection, applyPublicCollectionSelection, outfitHistory])
 
   const handleCancelPublicCollection = useCallback(() => {
     setShowPublicCollectionWarning(false)
@@ -1121,6 +1129,13 @@ const TryOnComponent: React.FC = () => {
         return
       }
 
+      // Check if this is the default model
+      if (model.isDefault) {
+        // Show warning that default model cannot be deleted
+        setShowDeleteDefaultWarning(true)
+        return
+      }
+
       setPendingDeleteModel(model)
       setShowDeleteWarning(true)
     },
@@ -1201,6 +1216,23 @@ const TryOnComponent: React.FC = () => {
     setShowDeleteWarning(false)
     setPendingDeleteModel(null)
   }, [])
+
+  const handleSetDefaultModel = useCallback(async (model: ModelImage) => {
+    if (!model.fileName) {
+      showErrorToast('Invalid model: missing filename')
+      return
+    }
+
+    try {
+      await workshopService.setDefaultModel(model.fileName)
+      
+      // Refresh model images to update the default badge
+      setIsLoadingModelUser(true)
+      await fetchModelUserData()
+    } catch (err: any) {
+      showErrorToast(err?.message || 'Failed to set default model')
+    }
+  }, [fetchModelUserData])
 
   const handleRemoveGarment = (index: number) => {
     setOutfitHistory(prev => prev.filter((_, i) => i !== index))
@@ -1528,6 +1560,7 @@ const TryOnComponent: React.FC = () => {
               onAddModel={handleAddModel}
               onAddModelFromPanel={handleAddModelFromPanel}
               onDeleteModel={handleDeleteModel}
+              onSetDefaultModel={handleSetDefaultModel}
               selectedModelId={selectedModelIndex}
               showModelPanel={showModelPanel}
               onModelPanelChange={setShowModelPanel}
@@ -2216,31 +2249,83 @@ const TryOnComponent: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Delete Model Warning Modal */}
-      <Dialog open={showDeleteWarning} onClose={handleCancelDelete} maxWidth='xs' fullWidth>
-        <DialogTitle component='div' sx={{ pb: 1 }}>
-          {t('tryOn.deleteWarning.title') || 'Delete Model?'}
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant='body2' color='text.secondary'>
-            {t('tryOn.deleteWarning.message') ||
-              'Are you sure you want to delete this model picture? This action cannot be undone.'}
-          </Typography>
+      {/* Delete Default Model Warning Modal - Cannot delete */}
+      <Dialog open={showDeleteDefaultWarning} onClose={() => setShowDeleteDefaultWarning(false)} maxWidth='xs' fullWidth>
+        <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: '50%',
+                bgcolor: 'warning.lighterOpacity',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <i className='tabler-alert-triangle' style={{ fontSize: '2rem', color: 'var(--mui-palette-warning-main)' }} />
+            </Box>
+            <Typography variant='h6' sx={{ fontWeight: 700, textAlign: 'center' }}>
+              {t('tryOn.deleteWarning.cannotDeleteDefault') || 'Cannot Delete Default Model'}
+            </Typography>
+            <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
+              {t('tryOn.deleteWarning.cannotDeleteDefaultDesc') ||
+                'The default model cannot be deleted. Please set another model as default first before deleting this one.'}
+            </Typography>
+            <Button
+              onClick={() => setShowDeleteDefaultWarning(false)}
+              variant='contained'
+              fullWidth
+              sx={{ mt: 1 }}
+            >
+              {t('tryOn.deleteWarning.understood') || 'Understood'}
+            </Button>
+          </Box>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCancelDelete} color='inherit' disabled={isDeletingModel}>
-            {t('common.cancel') || 'Cancel'}
-          </Button>
-          <Button
-            onClick={handleConfirmDelete}
-            variant='contained'
-            color='error'
-            disabled={isDeletingModel}
-            startIcon={isDeletingModel ? <CircularProgress size={16} color='inherit' /> : undefined}
-          >
-            {t('tryOn.deleteWarning.confirm') || 'Delete'}
-          </Button>
-        </DialogActions>
+      </Dialog>
+
+      {/* Delete Model Confirmation Modal */}
+      <Dialog open={showDeleteWarning} onClose={handleCancelDelete} maxWidth='xs' fullWidth>
+        <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: '50%',
+                bgcolor: 'error.lighterOpacity',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <i className='tabler-trash' style={{ fontSize: '2rem', color: 'var(--mui-palette-error-main)' }} />
+            </Box>
+            <Typography variant='h6' sx={{ fontWeight: 700, textAlign: 'center' }}>
+              {t('tryOn.deleteWarning.title') || 'Delete Model?'}
+            </Typography>
+            <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
+              {t('tryOn.deleteWarning.message') ||
+                'Are you sure you want to delete this model picture? This action cannot be undone.'}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 2, width: '100%', mt: 1 }}>
+              <Button onClick={handleCancelDelete} variant='outlined' fullWidth disabled={isDeletingModel}>
+                {t('common.cancel') || 'Cancel'}
+              </Button>
+              <Button
+                onClick={handleConfirmDelete}
+                variant='contained'
+                color='error'
+                fullWidth
+                disabled={isDeletingModel}
+                startIcon={isDeletingModel ? <CircularProgress size={16} color='inherit' /> : undefined}
+              >
+                {t('tryOn.deleteWarning.confirm') || 'Delete'}
+              </Button>
+            </Box>
+          </Box>
+        </DialogContent>
       </Dialog>
 
       {/* Start Over Warning Modal */}

@@ -208,6 +208,16 @@ export const outfitSuggestService = {
     }
   },
 
+  deleteModel: async (fileName: string): Promise<void> => {
+    const response = await ClientApi.delete<void>(
+      `/OutfitSuggest/deleteModel?fileName=${encodeURIComponent(fileName)}`
+    )
+    const raw = response.getRaw()
+    if (!raw?.success) {
+      throw new Error(raw?.message || 'Failed to delete model')
+    }
+  },
+
   saveOutfitFromSuggestion: async (request: SaveSuggestionOutfitRequest): Promise<SaveSuggestionOutfitResponse> => {
     const response = await ClientApi.post<SaveSuggestionOutfitResponse>('/OutfitSuggest/save-from-suggestion', request)
     const raw = response.getRaw()

@@ -1292,7 +1292,10 @@
     "deleteWarning": {
       "title": "Xóa mẫu?",
       "message": "Bạn có chắc chắn muốn xóa ảnh mẫu này? Hành động này không thể hoàn tác.",
-      "confirm": "Xóa"
+      "confirm": "Xóa",
+      "cannotDeleteDefault": "Không Thể Xóa Mẫu Mặc định",
+      "cannotDeleteDefaultDesc": "Mẫu mặc định không thể bị xóa. Vui lòng đặt mẫu khác làm mặc định trước khi xóa mẫu này.",
+      "understood": "Đã hiểu"
     },
     "startOverWarning": {
       "title": "Bắt đầu lại?",
@@ -1333,6 +1336,14 @@
       "jump": "Nhảy giữa không trung",
       "walking": "Bước tới camera",
       "leaning": "Tựa vào tường"
+    },
+    "modals": {
+      "setDefaultModel": "Đặt Mẫu Mặc định",
+      "setDefaultModelDesc": "Mẫu này sẽ được sử dụng cho tất cả các phiên thử đồ trong tương lai. Bạn có thể thay đổi điều này sau.",
+      "confirmSet": "Đặt làm Mặc định"
+    },
+    "buttons": {
+      "cancel": "Hủy"
     }
   },
   "outfitSuggest": {
@@ -1412,7 +1423,9 @@
       "hideModels": "Ẩn Mẫu",
       "showModels": "Hiện Mẫu",
       "hideHistory": "Ẩn Lịch sử",
-      "showHistory": "Hiện Lịch sử"
+      "showHistory": "Hiện Lịch sử",
+      "addModel": "Thêm Mẫu",
+      "setAsDefault": "Đặt làm Mặc định"
     },
     "modals": {
       "setDefaultModel": "Đặt Mẫu Mặc định",
@@ -1422,6 +1435,14 @@
       "outfitName": "Tên Trang phục",
       "outfitNamePlaceholder": "Nhập tên cho trang phục này",
       "modelGallery": "Thư viện Mẫu"
+    },
+    "dialogs": {
+      "deleteModel": "Xóa Mẫu?",
+      "deleteModelDesc": "Thao tác này sẽ xóa vĩnh viễn mẫu này khỏi thư viện của bạn.",
+      "deleteConfirm": "Xóa",
+      "cannotDeleteDefault": "Không Thể Xóa Mẫu Mặc định",
+      "cannotDeleteDefaultDesc": "Bạn không thể xóa mẫu mặc định. Vui lòng đặt một mẫu khác làm mặc định trước, sau đó thử lại.",
+      "understood": "Đã hiểu"
     },
     "labels": {
       "activeSession": "Bạn hỏi : ",

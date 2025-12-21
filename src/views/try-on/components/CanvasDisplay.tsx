@@ -436,7 +436,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                           }}
                           sx={{
                             position: 'relative',
-                            aspectRatio: '1',
+                            aspectRatio: '9/16',
                             borderRadius: 1,
                             overflow: 'hidden',
                             cursor: isLoading ? 'not-allowed' : 'pointer',
@@ -547,7 +547,7 @@ const CanvasDisplay: React.FC<CanvasDisplayProps> = ({
                       <Box
                         key={`placeholder-${idx}`}
                         sx={{
-                          aspectRatio: '1',
+                          aspectRatio: '9/16',
                           borderRadius: 1,
                           bgcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
                           border: '1px dashed',

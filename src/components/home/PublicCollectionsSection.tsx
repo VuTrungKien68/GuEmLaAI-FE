@@ -6,6 +6,8 @@ import InputAdornment from '@mui/material/InputAdornment'
 import Skeleton from '@mui/material/Skeleton'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
+import { useTheme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from '@/@core/hooks/useTranslation'
 import { ClientApi } from '@/services/client-api.service'
 import PublicCollectionPreviewModal from './PublicCollectionPreviewModal'
@@ -42,6 +44,14 @@ interface CollectionWithOutfits {
 
 const PublicCollectionsSection: React.FC = () => {
   const { t } = useTranslation()
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm')) // < 600px
+  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md')) // 600-900px
+  const isMedium = useMediaQuery(theme.breakpoints.between('md', 'lg')) // 900-1200px
+  
+  // Determine cards per view based on screen size
+  const cardsPerView = isMobile ? 1 : isTablet ? 2 : isMedium ? 3 : 5
+  
   const [collections, setCollections] = useState<CollectionWithOutfits[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedOutfit, setSelectedOutfit] = useState<PublicOutfitCard | null>(null)
@@ -264,7 +274,7 @@ const PublicCollectionsSection: React.FC = () => {
                   onClick={handlePrevious}
                   sx={{
                     position: 'absolute',
-                    left: -20,
+                    left: { xs: 4, sm: -20 },
                     top: '50%',
                     transform: 'translateY(-50%)',
                     zIndex: 10,
@@ -282,7 +292,7 @@ const PublicCollectionsSection: React.FC = () => {
                   onClick={handleNext}
                   sx={{
                     position: 'absolute',
-                    right: -20,
+                    right: { xs: 4, sm: -20 },
                     top: '50%',
                     transform: 'translateY(-50%)',
                     zIndex: 10,
@@ -304,7 +314,7 @@ const PublicCollectionsSection: React.FC = () => {
               <div
                 className='flex'
                 style={{
-                  transform: `translateX(calc(-${currentIndex * (100 / 5)}%))`,
+                  transform: `translateX(calc(-${currentIndex * (100 / cardsPerView)}%))`,
                   transition: isTransitioning ? 'transform 500ms ease-in-out' : 'none'
                 }}
               >
@@ -313,7 +323,7 @@ const PublicCollectionsSection: React.FC = () => {
                   <div
                     key={`${collection.id}-${index}`}
                     className='flex-shrink-0'
-                    style={{ width: 'calc(100% / 5)' }}
+                    style={{ width: `calc(100% / ${cardsPerView})` }}
                   >
                     <div className='px-3'>
                       <div

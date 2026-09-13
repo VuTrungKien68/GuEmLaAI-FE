@@ -1,3 +1,77 @@
+# GuEmLaAI — Frontend
+
+> "Gu em là AI" — an AI-powered personal styling & wardrobe platform.
+> Graduation thesis project, FPT University (12/2025).
+
+Companion backend: [GuEmLaAI-BE](https://github.com/VuTrungKien68/GuEmLaAI-BE)
+
+## Overview
+
+This is the web client for GuEmLaAI — lets users digitize their wardrobe,
+get AI outfit suggestions, virtually try on looks, and browse/share public
+collections, talking to the .NET backend over REST + SignalR.
+
+## Tech stack
+
+- **Framework:** Next.js 15 (App Router) + React 18, TypeScript
+- **UI:** MUI 6, Tailwind CSS, Emotion, Framer Motion, Iconify
+- **Forms/validation:** react-hook-form + zod
+- **Real-time:** @microsoft/signalr (notifications)
+- **Canvas/editing:** Fabric.js (image/outfit editing)
+- **AI:** @google/genai (Gemini client)
+- **i18n:** built-in `translations/` (Vietnamese/English)
+- **Charts:** react-apexcharts
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 18+ and npm
+
+### Install & run
+
+```bash
+npm install
+npm run dev
+```
+
+The app runs at `http://localhost:3000` by default. Set the backend API
+URL and any other required config in a local `.env.local` file (not
+committed) before running.
+
+### Useful scripts
+
+```bash
+npm run build       # production build
+npm run start        # run the production build
+npm run lint         # lint
+npm run lint:fix      # lint + autofix
+npm run format        # prettier format
+npm run json-server    # local mock API server (db.json)
+```
+
+## Project structure
+
+```
+src/
+  app/            Next.js App Router pages/routes
+  views/          Page-level view components
+  components/     Shared/reusable UI components
+  services/       API clients (ClientApi, etc.) — see guide below
+  hooks/          Custom React hooks
+  configs/        App configuration
+  translations/   i18n resources
+  middlewares/    Next.js middleware
+```
+
+## Developer guide
+
+The rest of this document is the internal base-project guide: how to call
+the API, and how to use the shared form, table, dialog and toast
+components.
+
+---
+
 # Hướng Dẫn Sử Dụng Base Dự Án
 
 Tài liệu này mô tả cách sử dụng các component base, cách gọi API, form, table và các utilities trong dự án.
